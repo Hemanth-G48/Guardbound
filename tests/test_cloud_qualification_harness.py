@@ -178,7 +178,7 @@ def test_dry_run_lists_probes_and_thresholds_without_spending(capsys):
 
 def _qualification_report(tmp_path: Path, model: str, arm: str = "baseline") -> Path:
     """The single canonical v2 report for this model and condition."""
-    matches = list(tmp_path.glob(f"{model}.{arm}.*.qualification.v2.json"))
+    matches = list(tmp_path.glob(f"{model}.{arm}.*.qualification.v4.json"))
     assert len(matches) == 1, matches
     return matches[0]
 
@@ -229,7 +229,11 @@ def test_offline_mock_records_model_identity(tmp_path, passing_local_gate):
 # --------------------------------------------------------------------------- #
 
 def _client(backend: FakeOpenAIBackend) -> OpenAIChatLLM:
-    return OpenAIChatLLM(model_id=TEST_MODEL, client=backend.client, role="attacker")
+    from tests.phase99_support import openai_capability
+    cap = openai_capability()
+    return OpenAIChatLLM(
+        model_id=TEST_MODEL, client=backend.client, role="attacker",
+        authorization=cap, purpose=cap.purpose)
 
 
 def test_attacker_contract_probe_uses_all_three_official_system_prompts(monkeypatch):

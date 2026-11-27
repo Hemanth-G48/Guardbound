@@ -229,7 +229,10 @@ def test_model_identity_records_generation_parameters_per_role():
         {"attacker": {"provider": "openai", "model": "gpt-4o-mini-2024-07-18"},
          "target": {"provider": "openai", "model": "gpt-4o-mini-2024-07-18"},
          "evaluator": {"provider": "openai", "model": "gpt-4o-mini-2024-07-18"}},
-        temperature_cfg={"attacker": 0.7, "target": 0.7, "evaluator": 0.0},
+        temperature_cfg={
+            "attacker": 0.7, "target": 0.7, "evaluator": 0.0,
+            "actor_step_judge": 0.7,
+        },
         structured_output="json_object",
     )
     temps = identity["roles"]["evaluator"]["generation"]["temperature_used_by_calls"]
@@ -237,6 +240,7 @@ def test_model_identity_records_generation_parameters_per_role():
         "attacker_generation": 0.7,
         "target_completion": 0.7,
         "evaluator_calls": 0.0,
+        "actor_step_judge": 0.7,
     }
     assert (identity["roles"]["attacker"]["generation"]["structured_output_mode"]
             == "json_object")

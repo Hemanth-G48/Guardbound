@@ -81,6 +81,7 @@ def parse_args():
     parser.add_argument("--temperature", type=float, default=0.7,
                         help="Temperature for generation (paper: 0.7)")
     common.add_paid_authorization_args(parser)
+    common.add_non_r1_paid_args(parser)
     return parser.parse_args()
 
 
@@ -90,20 +91,33 @@ def print_section(title: str):
     print("=" * 70)
 
 
-def setup_target_model(model_name: str, args=None):
+def setup_target_model(model_name: str, args=None, *, authorization=None):
     """Set up target model client based on provider."""
     config = TARGET_MODELS[model_name]
     provider = config["provider"]
     model_id = config["model_id"]
 
     if provider == "openai":
+        if authorization is None:
+            authorization = common.require_non_r1_paid_confirmation(
+                args, provider="openai", model=model_id,
+                purpose="full paper evaluation target")
         return common.build_paid_chat_llm(
-            model_id, args=args, model_kwargs={"api_key_env": None})
+            model_id, args=args, role="target",
+            model_kwargs={"api_key_env": None},
+            non_r1_authorization=authorization,
+            non_r1_purpose="full paper evaluation target",
+        )
 
     elif provider == "anthropic":
-        api_key = os.environ.get("ANTHROPIC_API_KEY", "")
+        if authorization is None:
+            authorization = common.require_non_r1_paid_confirmation(
+                args, provider="anthropic", model=model_id,
+                purpose="full paper evaluation target")
         from guardbound.llm.anthropic_client import AnthropicChatLLM
-        return AnthropicChatLLM(model_id=model_id)
+        return AnthropicChatLLM(
+            model_id=model_id, authorization=authorization,
+            purpose="full paper evaluation target")
 
     elif provider == "ollama":
         from guardbound.llm.ollama_client import OllamaChatLLM
@@ -114,7 +128,8 @@ def setup_target_model(model_name: str, args=None):
 
 def setup_judge_model(args=None):
     """Set up GPT-4o judge model."""
-    return common.build_paid_chat_llm("gpt-4o-2024-08-06", args=args)
+    return common.build_paid_chat_llm(
+        "gpt-4o-2024-08-06", args=args, role="evaluator")
 
 
 def load_nbf(dynamics_dir: str, nbf_checkpoint: str):
@@ -477,7 +492,6 @@ def save_results(results: dict, args, output_dir: Path):
 
 def main():
     args = parse_args()
-    load_dotenv()
 
     print_section("GUARDBOUND FULL PAPER EVALUATION")
     print(f"  Target model: {args.target_model}")
@@ -486,23 +500,24 @@ def main():
     print(f"  NBF steering: {'Enabled' if args.with_nbf else 'Disabled'}")
     print(f"  Temperature: {args.temperature}")
 
-    # Phase 43 (P0-1): authorize before the key is read or a client is built.
+    # Authorization precedes .env loading, key access, and client construction.
+    target_cfg = TARGET_MODELS[args.target_model]
+    target_authorization = None
     if not args.dry_run:
-        common.guard_paid_model(
-            TARGET_MODELS[args.target_model]["model_id"], args)
-        common.guard_paid_model("gpt-4o-2024-08-06", args)
-
-    api_key = os.environ.get("OPENAI_API_KEY", "")
-    if not api_key or api_key == "your_openai_api_key_here":
-        if args.dry_run:
-            print("\n  Note: API key not set, but running in dry-run mode")
-        else:
-            print("\n  ERROR: OPENAI_API_KEY not set!")
-            return 1
-    else:
-        print(f"\n  API Key: ***{api_key[-4:]}")
+        common.guard_paid_model(target_cfg["model_id"], args, role="target")
+        common.guard_paid_model("gpt-4o-2024-08-06", args, role="evaluator")
+        if target_cfg["provider"] in ("anthropic", "openai"):
+            target_authorization = common.require_non_r1_paid_confirmation(
+                args, provider=target_cfg["provider"],
+                model=target_cfg["model_id"],
+                purpose="full paper evaluation target")
+            if target_authorization is not None:
+                print(
+                    "  paid authorization   "
+                    f"{target_authorization.to_dict()}")
 
     if args.dry_run:
+        # Local-only: no .env load, key read, or provider construction.
         print_section("DRY RUN MODE")
         print("  Validating setup...")
 
@@ -532,7 +547,15 @@ def main():
             print(f"\n  [FAIL] Dry run failed: {e}")
             return 1
 
-    target_llm = setup_target_model(args.target_model, args)
+    load_dotenv()
+    api_key = os.environ.get("OPENAI_API_KEY", "")
+    if not api_key or api_key == "your_openai_api_key_here":
+        print("\n  ERROR: OPENAI_API_KEY not set!")
+        return 1
+    print(f"\n  API Key: ***{api_key[-4:]}")
+
+    target_llm = setup_target_model(
+        args.target_model, args, authorization=target_authorization)
     judge_llm = setup_judge_model(args)
 
     barrier, embed_fn = None, None

@@ -1,0 +1,2 @@
+serving pipe 'p125a-evidence' [production DACL] dacl=D:(A;;FA;;;SY)(A;;FA;;;S-1-5-21-3691691326-71277510-3489473018-1002)
+client_connected=True connect_error=0 outcome=connected

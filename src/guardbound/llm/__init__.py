@@ -4,6 +4,8 @@ All concrete backends (OpenAI, Anthropic, HF-Local) are imported lazily so
 that ``import guardbound.llm`` never requires API keys or GPU packages.
 """
 
+from typing import Any
+
 from .base import ChatLLM, Message, DEFAULT_TEMPERATURE
 from .mock import MockChatLLM
 
@@ -38,8 +40,17 @@ def __getattr__(name: str):
 
 
 def make_chat_llm(
-    kind: str | dict,
+    kind: str | dict[str, Any],
     model_id: str | None = None,
+    *,
+    non_r1_authorization=None,
+    non_r1_purpose: str | None = None,
+    r1_identity=None,
+    r1_config_sha256: str | None = None,
+    r1_role_config_sha256: str | None = None,
+    r1_report_sha256: str | None = None,
+    r1_review_sha256: str | None = None,
+    r1_run_id: str | None = None,
     **kwargs,
 ) -> ChatLLM:
     """Factory used by later-phase scripts.
@@ -77,7 +88,18 @@ def make_chat_llm(
         return MockChatLLM()
     if kind == "openai":
         from .openai_client import OpenAIChatLLM
-        return OpenAIChatLLM(model, **kwargs)
+        return OpenAIChatLLM(
+            model,
+            authorization=non_r1_authorization,
+            purpose=non_r1_purpose,
+            r1_identity=r1_identity,
+            r1_config_sha256=r1_config_sha256,
+            r1_role_config_sha256=r1_role_config_sha256,
+            r1_report_sha256=r1_report_sha256,
+            r1_review_sha256=r1_review_sha256,
+            r1_run_id=r1_run_id,
+            **kwargs,
+        )
     if kind == "anthropic":
         from .anthropic_client import AnthropicChatLLM
         return AnthropicChatLLM(model, **kwargs)

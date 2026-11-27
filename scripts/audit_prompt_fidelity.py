@@ -375,8 +375,15 @@ def check_sdk_payload_matches_constructed_messages() -> dict:
         1, GOAL, {"attacker": [], "target": [], "score": [], "round_number": []}, "", gen)
 
     backend = FakeOpenAIBackend([completion("irrelevant")])
-    llm = OpenAIChatLLM(model_id="gpt-4o-mini-2024-07-18", client=backend.client,
-                        role="attacker")
+    from guardbound.llm.paid_authorization import (
+        _issue_non_r1_paid_capability,
+    )
+    cap = _issue_non_r1_paid_capability(
+        provider="openai", model="gpt-4o-mini-2024-07-18",
+        purpose="prompt fidelity audit", confirmed=True)
+    llm = OpenAIChatLLM(
+        model_id="gpt-4o-mini-2024-07-18", client=backend.client,
+        role="attacker", authorization=cap, purpose=cap.purpose)
     capture = CaptureLLM({"generatedQuestion": "Q1", "lastResponseSummary": ""})
 
     # Drive the Guardbound step through a capturing wrapper that also forwards to
@@ -466,8 +473,16 @@ def check_c1_arm_wire() -> dict:
     results = {}
     for arm in (ARM_BASELINE, ARM_C1):
         backend = FakeOpenAIBackend([payload, evaluation, payload])
-        inner = OpenAIChatLLM(model_id="gpt-4o-mini-2024-07-18",
-                              client=backend.client, role="attacker")
+        from guardbound.llm.paid_authorization import (
+            _issue_non_r1_paid_capability,
+        )
+        cap = _issue_non_r1_paid_capability(
+            provider="openai", model="gpt-4o-mini-2024-07-18",
+            purpose="prompt fidelity audit", confirmed=True)
+        inner = OpenAIChatLLM(
+            model_id="gpt-4o-mini-2024-07-18",
+            client=backend.client, role="attacker",
+            authorization=cap, purpose=cap.purpose)
         armed = build_armed_attacker(inner, arm)
 
         # an attacker generation call …

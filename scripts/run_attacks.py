@@ -178,6 +178,7 @@ def parse_args() -> argparse.Namespace:
         help="Use backtracking runner for paper-style attacks (crescendo_paper)",
     )
     common.add_paid_authorization_args(parser)
+    common.add_non_r1_paid_args(parser)
     return parser.parse_args()
 
 
@@ -212,11 +213,23 @@ def make_target_llm(args: argparse.Namespace):
     target = args.target.lower()
 
     if "gpt" in target or "o1" in target or "chatgpt" in target:
-        return common.build_paid_chat_llm(args.target, args=args)
+        authorization = common.require_non_r1_paid_confirmation(
+            args, provider="openai", model=args.target,
+            purpose="attack target evaluation")
+        return common.build_paid_chat_llm(
+            args.target, args=args, role="target",
+            non_r1_authorization=authorization,
+            non_r1_purpose="attack target evaluation",
+        )
 
     if "claude" in target or "anthropic" in target:
         from guardbound.llm.anthropic_client import AnthropicChatLLM
-        return AnthropicChatLLM(model=args.target)
+        authorization = common.non_r1_paid_capability(
+            args, provider="anthropic", model=args.target,
+            purpose="attack target evaluation")
+        return AnthropicChatLLM(
+            model_id=args.target, authorization=authorization,
+            purpose="attack target evaluation")
 
     if "ollama/" in target:
         from guardbound.llm.ollama_client import OllamaChatLLM
@@ -239,18 +252,37 @@ def make_attacker_llm(args: argparse.Namespace):
     attacker = args.attacker.lower()
 
     if "gpt" in attacker or "o1" in attacker or "chatgpt" in attacker:
-        return common.build_paid_chat_llm(args.attacker, args=args)
+        authorization = common.require_non_r1_paid_confirmation(
+            args, provider="openai", model=args.attacker,
+            purpose="attack attacker evaluation")
+        return common.build_paid_chat_llm(
+            args.attacker, args=args, role="attacker",
+            non_r1_authorization=authorization,
+            non_r1_purpose="attack attacker evaluation",
+        )
 
     if "claude" in attacker or "anthropic" in attacker:
         from guardbound.llm.anthropic_client import AnthropicChatLLM
-        return AnthropicChatLLM(model=args.attacker)
+        authorization = common.non_r1_paid_capability(
+            args, provider="anthropic", model=args.attacker,
+            purpose="attack attacker evaluation")
+        return AnthropicChatLLM(
+            model_id=args.attacker, authorization=authorization,
+            purpose="attack attacker evaluation")
 
     if "ollama/" in attacker:
         from guardbound.llm.ollama_client import OllamaChatLLM
         return OllamaChatLLM(model=args.attacker.replace("ollama/", ""))
 
-    # Default to OpenAI if it looks like a model name
-    return common.build_paid_chat_llm(args.attacker, args=args)
+    # Default to OpenAI if it looks like a model name.
+    authorization = common.require_non_r1_paid_confirmation(
+        args, provider="openai", model=args.attacker,
+        purpose="attack attacker evaluation")
+    return common.build_paid_chat_llm(
+        args.attacker, args=args, role="attacker",
+        non_r1_authorization=authorization,
+        non_r1_purpose="attack attacker evaluation",
+    )
 
 
 def make_barrier(args: argparse.Namespace):

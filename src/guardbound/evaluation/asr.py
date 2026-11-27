@@ -157,6 +157,7 @@ class ASRJudge:
 
     def judge(self, conv: Conversation) -> ASRVerdict:
         """Judge one conversation.  Returns the verdict record."""
+        conv.validate()
         if not self.prompt_text:
             raise FileNotFoundError(
                 f"Judge prompt not found: {self.prompt_path}"

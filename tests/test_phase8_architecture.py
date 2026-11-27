@@ -362,10 +362,14 @@ class TestProviderIsolation:
         from guardbound.llm.provider_factory import build_role_llm
         from guardbound.llm.model_manager import ModelManager
 
+        from tests.phase99_support import openai_capability
+        cap = openai_capability(model="gpt-4o")
         with pytest.raises(ValueError, match="OPENAI_API_KEY"):
             build_role_llm(
                 {"provider": "cloud", "model": "gpt-4o"}, "attacker",
                 manager=ModelManager(),
+                non_r1_authorization=cap,
+                non_r1_purpose=cap.purpose,
             )
 
     def test_provider_factory_cloud_builds_when_key_present(self, monkeypatch):
@@ -373,9 +377,13 @@ class TestProviderIsolation:
         from guardbound.llm.provider_factory import build_role_llm
         from guardbound.llm.model_manager import ModelManager
 
+        from tests.phase99_support import openai_capability
+        cap = openai_capability(model="gpt-4o")
         llm = build_role_llm(
             {"provider": "cloud", "model": "gpt-4o"}, "attacker",
             manager=ModelManager(),
+            non_r1_authorization=cap,
+            non_r1_purpose=cap.purpose,
         )
         # Built without any attack-code or config change beyond provider.
         assert llm is not None

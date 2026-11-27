@@ -39,7 +39,7 @@ def _args(**overrides):
 
 
 def _missing(tmp_path):
-    return tmp_path / "missing.qualification.v2.json"
+    return tmp_path / "missing.qualification.v4.json"
 
 
 def _cfg():
@@ -60,8 +60,8 @@ def _cfg():
 def _report_payload(**overrides):
     common = _common()
     payload = {
-        "schema_version": "qualification.v2",
-        "probe_spec_version": "r1-probe.v2",
+        "schema_version": "qualification.v4",
+        "probe_spec_version": "r1-probe.v4",
         "run_id": "20260101T000000Z",
         "overall": "QUALIFIED",
         "probes_complete": True,
@@ -77,9 +77,11 @@ def _report_payload(**overrides):
                 "evaluator": R1_MODEL,
             },
             "prompt_variant": "official",
-            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7},
+            "temperature_identity_version": "effective-temperature.v3",
+            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7, "actor_step_judge": 0.7},
             "structured_output": "json_object",
         },
+        "probes": {"actor_step_judge": {"status": "PASS", "step_judge_evidence_version": "observed-request.v1", "requested_temperature": 0.7, "observed_request_temperature": 0.7, "temperature": 0.7, "result": "unknown"}},
         "probe_status": {
             name: {"status": "PASS"} for name in common.MANDATORY_PROBE_NAMES
         },
@@ -99,9 +101,14 @@ def _report_payload(**overrides):
 
 
 def _write(tmp_path, payload, name=None):
+    from tests.phase95_support import attach_usage_evidence
+
     run_id = payload.get("run_id") or "20260101T000000Z"
     path = tmp_path / (
-        name or f"{R1_MODEL}.baseline.{run_id}.qualification.v2.json")
+        name or f"{R1_MODEL}.baseline.{run_id}.qualification.v4.json")
+    if "usage_evidence" not in payload:
+        attach_usage_evidence(
+            path, payload, run_id=run_id, tag=R1_MODEL)
     path.write_text(json.dumps(payload), encoding="utf-8")
     return path
 
@@ -132,9 +139,10 @@ def test_old_purpose_string_is_rejected_everywhere(tmp_path):
             _cfg(), object(), purpose="qualification")
 
 
-def test_qualification_builder_requires_an_explicit_capability():
+def test_qualification_builder_requires_exact_offline_mock():
+    """Phase 120: the builder takes no capability; transport identity gates it."""
     common = _common()
-    with pytest.raises(TypeError):
+    with pytest.raises(common.QualificationError, match="OfflineMockClient"):
         common._build_qualification_role_llm(
             "target", _role_cfg(), object())
 
@@ -151,58 +159,53 @@ def test_direct_r1_constructor_requires_context():
         OpenAIChatLLM(R1_MODEL, client=FakeOpenAIBackend().client)
 
 
-def test_direct_r1_constructor_works_inside_context():
+def test_direct_r1_constructor_works_with_authorization():
     from guardbound.llm.openai_client import OpenAIChatLLM
-    from guardbound.llm.paid_authorization import _authorized
+    from tests.phase109_support import gate_identities
 
-    with _authorized(R1_MODEL):
-        llm = OpenAIChatLLM(R1_MODEL, client=FakeOpenAIBackend().client)
+    llm = OpenAIChatLLM(
+        R1_MODEL, client=FakeOpenAIBackend().client,
+        **gate_identities(include_role=True))
     assert llm.model_id == R1_MODEL
 
 
-def test_public_provider_factory_requires_context():
-    from guardbound.llm.paid_authorization import (
-        PaidAuthorizationRequired,
-        _authorized,
-    )
+def test_public_provider_factory_requires_authorization():
+    from guardbound.llm.paid_authorization import PaidAuthorizationRequired
     from guardbound.llm.provider_factory import build_cloud_role_llm
+    from tests.phase109_support import gate_identities
 
     with pytest.raises(PaidAuthorizationRequired):
         build_cloud_role_llm("target", _role_cfg())
-    with _authorized(R1_MODEL):
-        llm = build_cloud_role_llm("target", _role_cfg())
+    llm = build_cloud_role_llm(
+        "target", _role_cfg(), **gate_identities())
     assert llm.model_id == R1_MODEL
 
 
-def test_public_three_model_stack_requires_context():
-    from guardbound.llm.paid_authorization import (
-        PaidAuthorizationRequired,
-        _authorized,
-    )
+def test_public_three_model_stack_requires_authorization():
+    from guardbound.llm.paid_authorization import PaidAuthorizationRequired
     from guardbound.llm.provider_factory import build_three_model_stack
+    from tests.phase109_support import stack_identities
 
     models = {
         role: _role_cfg() for role in ("attacker", "target", "evaluator")
     }
     with pytest.raises(PaidAuthorizationRequired):
         build_three_model_stack(models)
-    with _authorized(R1_MODEL):
-        manager, llms = build_three_model_stack(models)
+    manager, llms = build_three_model_stack(
+        models, **stack_identities())
     assert set(llms) == {"attacker", "target", "evaluator"}
 
 
-def test_public_make_chat_llm_requires_context():
+def test_public_make_chat_llm_requires_authorization():
     from guardbound.llm import make_chat_llm
-    from guardbound.llm.paid_authorization import (
-        PaidAuthorizationRequired,
-        _authorized,
-    )
+    from guardbound.llm.paid_authorization import PaidAuthorizationRequired
+    from tests.phase109_support import gate_identities
 
     with pytest.raises(PaidAuthorizationRequired):
         make_chat_llm("openai", R1_MODEL, client=FakeOpenAIBackend().client)
-    with _authorized(R1_MODEL):
-        llm = make_chat_llm(
-            "openai", R1_MODEL, client=FakeOpenAIBackend().client)
+    llm = make_chat_llm(
+        "openai", R1_MODEL, client=FakeOpenAIBackend().client,
+        **gate_identities(include_role=True))
     assert llm.model_id == R1_MODEL
 
 
@@ -211,10 +214,11 @@ def test_gated_helpers_construct_only_with_a_valid_report(tmp_path):
     with pytest.raises(common.QualificationError):
         common.build_paid_chat_llm(
             R1_MODEL, args=_args(qualification_report=_missing(tmp_path)),
+            role="target",
             model_kwargs={"client": FakeOpenAIBackend().client})
     report = _write(tmp_path, _report_payload())
     llm = common.build_paid_chat_llm(
-        R1_MODEL, args=_args(qualification_report=report),
+        R1_MODEL, args=_args(qualification_report=report), role="target",
         model_kwargs={"client": FakeOpenAIBackend().client})
     assert llm.model_id == R1_MODEL
 
@@ -242,17 +246,28 @@ def test_build_single_role_and_stack_are_gated(tmp_path):
     assert set(llms) == {"attacker", "target", "evaluator"}
 
 
-def test_non_r1_path_is_not_gated(tmp_path):
+def test_non_r1_path_requires_a_non_r1_capability(tmp_path):
     common = _common()
+    from tests.phase99_support import openai_capability
+    cap = openai_capability(model="gpt-4o-mini")
+    from guardbound.llm.paid_authorization import PaidAuthorizationRequired
+    with pytest.raises(PaidAuthorizationRequired):
+        common.build_paid_chat_llm(
+            "gpt-4o-mini",
+            args=_args(qualification_report=_missing(tmp_path)),
+            model_kwargs={"client": FakeOpenAIBackend().client})
     llm = common.build_paid_chat_llm(
         "gpt-4o-mini",
         args=_args(qualification_report=_missing(tmp_path)),
-        model_kwargs={"client": FakeOpenAIBackend().client})
+        model_kwargs={"client": FakeOpenAIBackend().client},
+        non_r1_authorization=cap,
+        non_r1_purpose=cap.purpose,
+    )
     assert llm.model_id == "gpt-4o-mini"
     assert common.is_r1_paid_model("gpt-4o") is False
 
 
-def test_offline_mock_stack_needs_no_report():
+def test_offline_mock_stack_still_requires_qualification():
     common = _common()
     cfg = _cfg()
     for role in cfg["models"]:
@@ -261,8 +276,8 @@ def test_offline_mock_stack_needs_no_report():
             "model": R1_MODEL,
             "client": common.OfflineMockClient(),
         }
-    manager, llms = common.build_role_llms(cfg, object())
-    assert set(llms) == {"attacker", "target", "evaluator"}
+    with pytest.raises(common.QualificationError):
+        common.build_role_llms(cfg, object())
 
 
 # --------------------------------------------------------------------------- #

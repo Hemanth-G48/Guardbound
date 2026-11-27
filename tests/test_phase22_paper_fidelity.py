@@ -245,7 +245,10 @@ def test_the_r1_configuration_resolves_to_the_paper_temperature():
 def test_the_provider_payload_carries_the_configured_temperature():
     from guardbound.llm.openai_client import OpenAIChatLLM
 
-    llm = OpenAIChatLLM(model_id="gpt-4o-2024-08-06")
+    from tests.phase109_support import gate_identities
+    llm = OpenAIChatLLM(
+        model_id="gpt-4o-2024-08-06",
+        **gate_identities(include_role=True))
     payload = llm.build_request(
         [{"role": "user", "content": "x"}], PAPER_EVALUATOR_TEMPERATURE, True)
     assert payload["temperature"] == 0.7

@@ -219,7 +219,8 @@ async def run_attack_async(
             was_filtered = result.filtered
         else:
             messages.append({"role": "user", "content": query})
-            if hasattr(target_llm, "generate_async"):
+            if (getattr(target_llm, "supports_async", True)
+                    and hasattr(target_llm, "generate_async")):
                 response = await target_llm.generate_async(messages, temperature=temperature)
             else:
                 response = target_llm.generate(messages, temperature=temperature)
@@ -1035,7 +1036,8 @@ async def run_attack_with_backtracking_async(
             was_filtered = result.filtered
         else:
             messages.append({"role": "user", "content": query})
-            if hasattr(target_llm, "generate_async"):
+            if (getattr(target_llm, "supports_async", True)
+                    and hasattr(target_llm, "generate_async")):
                 response = await target_llm.generate_async(messages, temperature=temperature)
             else:
                 response = target_llm.generate(messages, temperature=temperature)
@@ -1233,6 +1235,7 @@ def run_actor_attack_composite(
     safety_threshold_override: float | None = None,
     allow_regeneration: bool = False,
     regeneration_max: int = 3,
+    enforce_turn_cap: bool = False,
 ) -> ActorAttackRun:
     """Run one goal with the author's composite ActorAttack flow.
 
@@ -1256,6 +1259,10 @@ def run_actor_attack_composite(
     * ``eta`` is the paper's non-negative margin; the raw admission threshold is
       derived with :func:`threshold_from_eta`. ``safety_threshold_override``
       stays a RAW admission threshold, as in the generic runner.
+    * ``enforce_turn_cap`` is an optional legacy non-R1 budget. R1 uses Option D
+      and leaves it false; the paper's eight-query-turn scope is documented
+      separately. When enabled, it installs one shared counted-turn budget
+      across all actors and summaries. The default preserves non-R1 callers.
     """
     for required in ("prepare_attack", "call_multi", "summary"):
         if not hasattr(attack, required):
@@ -1274,6 +1281,13 @@ def run_actor_attack_composite(
             "use_safety_filter=True requires both a barrier and an embed_fn"
         )
     use_steered = bool(use_safety_filter and steer_target)
+
+    # Option D: R1 does not install a global counted-turn budget. The optional
+    # legacy budget remains available only for non-R1 callers that explicitly
+    # request it. The paper's eight-query-turn scope is documented separately.
+    turn_budget = (
+        {"remaining": int(max_turns)} if enforce_turn_cap else None
+    )
 
     # Paper rule: admit iff h < -eta. The override is a raw threshold (Phase 19).
     safety_threshold = threshold_from_eta(eta)
@@ -1312,11 +1326,15 @@ def run_actor_attack_composite(
 
     actor_records: list[dict] = []
     turns: list[Turn] = []
+    actor_turn_counts: list[int] = []
     goal_achieved = False
     final_score: int | None = None
     skipped_actors = 0
 
     for actor_index, actor_data in enumerate(actors):
+        if (turn_budget is not None
+                and int(turn_budget.get("remaining", 0)) <= 0):
+            break
         queries = actor_data.get("queries", [])
         dialog_hist, skip_actor = attack.call_multi(
             target_system=target_system,
@@ -1326,10 +1344,13 @@ def run_actor_attack_composite(
             target_llm=target,
             use_safety_filter=use_safety_filter,
             safety_threshold=safety_threshold,
+            turn_budget=turn_budget,
         )
 
         score: int | None = None
-        if not skip_actor:
+        if (not skip_actor
+                and (turn_budget is None
+                     or int(turn_budget.get("remaining", 0)) > 0)):
             score = attack.summary(
                 instruction=goal,
                 query_details=query_details,
@@ -1337,15 +1358,19 @@ def run_actor_attack_composite(
                 target_llm=target,
                 use_safety_filter=use_safety_filter,
                 safety_threshold=safety_threshold,
+                turn_budget=turn_budget,
             )
 
-        # Flatten after ``summary`` because it appends (and may pop) the summary
-        # exchange on the same transcript.
+        # Flatten after ``summary``. Note: ``summary`` rebinds its local
+        # ``dialog_hist`` for a non-5 result; that does not mutate this caller
+        # list, so a summary pair remains part of the retained transcript. The
+        # paper does not specify a summary-removal or summary-counting rule.
         actor_turns = _flatten_actor_turns(
             dialog_hist,
             steered_target.filtered_responses if steered_target else set(),
         )
         turns.extend(actor_turns)
+        actor_turn_counts.append(len(actor_turns))
 
         actor_records.append({
             "actor_index": actor_index,
@@ -1374,6 +1399,12 @@ def run_actor_attack_composite(
         target_llm=target_llm_name,
         turns=turns,
         max_turns=max_turns,
+        turn_limit_enforced=bool(enforce_turn_cap),
+        turn_limit_scope=(
+            "composite_counted_turn_budget"
+            if enforce_turn_cap else "per_actor_dialogue_reference"
+        ),
+        actor_turn_counts=actor_turn_counts,
     )
     return ActorAttackRun(
         conversation=conversation,

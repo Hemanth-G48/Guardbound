@@ -11,6 +11,22 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 
+def pytest_configure(config):
+    """Register Phase 137's evidence-tier markers.
+
+    These separate what was actually executed from what requires an operator or a
+    genuine second Windows logon, so a skip is never read as a passing security
+    property.
+    """
+    for marker, description in (
+        ("real_acl", "executes against genuine Windows kernel ACLs"),
+        ("requires_second_logon",
+         "requires a genuine second non-admin Windows logon"),
+        ("operator_only", "requires an elevated operator to provision a SID"),
+    ):
+        config.addinivalue_line("markers", f"{marker}: {description}")
+
+
 @pytest.fixture()
 def fake_backend():
     """A scripted OpenAI endpoint behind the real SDK (no network).
@@ -36,6 +52,8 @@ def _authorize_frozen_r1_for_legacy_tests(request):
             "test_phase47_authorization_lifecycle",
             "test_phase51_runtime_identity",
             "test_phase53_identity_correction",
+            "test_phase99_paid_authorization_boundary",
+            "test_phase101_authorization_hardening",
         )
     ):
         yield

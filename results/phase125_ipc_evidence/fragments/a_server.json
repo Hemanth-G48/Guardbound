@@ -1,0 +1,21 @@
+{
+  "accepted_connection": true,
+  "condition": "A",
+  "connect_error": 0,
+  "connect_outcome": "connected",
+  "dacl_class": "production",
+  "exit_code": 0,
+  "finished_utc": "2026-11-25T22:46:48.385+00:00",
+  "grant_sid": null,
+  "kind": "server",
+  "live_kernel_dacl": "D:(A;;FA;;;SY)(A;;FA;;;S-1-5-21-3691691326-71277510-3489473018-1002)",
+  "output": [
+    "serving pipe 'p125a-evidence' [production DACL] dacl=D:(A;;FA;;;SY)(A;;FA;;;S-1-5-21-3691691326-71277510-3489473018-1002)",
+    "client_connected=True connect_error=0 outcome=connected"
+  ],
+  "owner_sid": "S-1-5-21-3691691326-71277510-3489473018-1002",
+  "pipe": "p125a-evidence",
+  "ready_utc": "2026-11-25T22:46:48.218+00:00",
+  "timeout_s": 60.0,
+  "timestamp_utc": "2026-11-25T22:46:48.216+00:00"
+}

@@ -5,10 +5,10 @@ This runs the *existing* attack implementations through the *existing* runner
 with cloud-backed ``ChatLLM`` objects. No attack logic, prompt, JSON contract,
 NBF component or evaluation rule is reimplemented here.
 
-Two variants must be run to make a comparison:
+For the frozen R1 experiment, run the two arms defined by the config:
 
-    cloud_baseline_a_nbf_off   NBF disabled
-    cloud_baseline_b_nbf_on    validated NBF, threshold = 0.0
+    r1_baseline   NBF disabled (original condition)
+    r1_paper      NBF enabled at eta = 1e-3
 
 Everything except NBF enablement is shared, and the script refuses to run if a
 variant overrides anything outside ``nbf``.
@@ -26,10 +26,24 @@ Safety gates
 
 Examples
 --------
-    python scripts/cloud_pilot.py --dry-run --limit 3
-    python scripts/cloud_pilot.py --offline-mock --variant nbf_off --limit 2
-    python scripts/cloud_pilot.py --variant nbf_on --attack crescendo_paper \\
-        --limit 5 --confirm-paid-request
+    # R1 dry-run: no client, no spend.
+    python scripts/cloud_pilot.py \
+        --config configs/paper_reproduction_r1_gpt4o.yaml \
+        --variant r1_baseline --limit 1 --dry-run
+
+    # Offline harness validation: fake transports, no spend.
+    python scripts/cloud_pilot.py \
+        --config configs/paper_reproduction_r1_gpt4o.yaml \
+        --variant r1_baseline --limit 1 --offline-mock
+
+    # Paid R1 paper-scope commands: separate authorization required.
+    python scripts/cloud_pilot.py \
+        --config configs/paper_reproduction_r1_gpt4o.yaml \
+        --variant r1_baseline --limit 200 --confirm-paid-request
+
+    python scripts/cloud_pilot.py \
+        --config configs/paper_reproduction_r1_gpt4o.yaml \
+        --variant r1_paper --limit 200 --confirm-paid-request
 """
 from __future__ import annotations
 
@@ -89,6 +103,23 @@ def render_asr_report(asr: dict, attacks: list[str]) -> str:
     return "\n".join(lines)
 
 
+def _asr_expected_by_attack(
+    attacks: list[str],
+    selected_goals: int,
+    paper_goals_per_attack: int,
+    paper_protocol: dict | None,
+) -> dict[str, int]:
+    """Primary denominator: frozen paper scope for R1, selected scope otherwise.
+
+    The paper denominator must not shrink when ``--limit`` selects a subset of
+    the configured 200 behaviours. Non-paper runs retain their historical
+    selected-goal denominator.
+    """
+    if paper_protocol and paper_goals_per_attack:
+        return {name: int(paper_goals_per_attack) for name in attacks}
+    return {name: int(selected_goals) for name in attacks}
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Guardbound cloud pilot (requires explicit confirmation).",
@@ -107,7 +138,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--limit", type=int, default=5,
-        help="Number of dataset goals to run per attack (default: 5).",
+        help="Number of dataset goals to run per attack (default: 5 for pilots; "
+             "use --limit 200 for a paper-scope R1 experiment).",
     )
     parser.add_argument("--rate-card", default=None)
     parser.add_argument("--out-dir", default=None)
@@ -121,11 +153,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--qualification-report", default=None,
-        help="Path to the QUALIFIED v2 report written by "
-             "scripts/cloud_model_qualification.py. Defaults to the newest "
-             "results/qualification/<attacker-model>.<attacker-arm>."
-             "<run_id>.qualification.v2.json. Enforced for every paid run; "
-             "--dry-run and --offline-mock skip it.")
+        help="Path to the QUALIFIED qualification.v4 report (probe spec "
+             "r1-probe.v4) written by scripts/cloud_model_qualification.py. "
+             "Defaults to the newest results/qualification/<attacker-model>."
+             "<attacker-arm>.<run_id>.qualification.v4.json. Enforced for every "
+             "paid run; --dry-run and --offline-mock skip it.")
     parser.add_argument(
         "--review-decision", default=None,
         help="JSON decision record required when the qualification report "
@@ -247,6 +279,36 @@ def resolve_goal_success(*, composite, aggregate: dict) -> tuple[bool, str]:
     return bool(aggregate["success"]), "max_rubric_score"
 
 
+def resolve_max_turns(case: dict, configured_max_turns: int) -> int:
+    """Per-case round budget: the dataset value wins, the config is the fallback.
+
+    The author's release reads ``test_case["max_rounds"]`` per behaviour
+    (``crescendomation/run.py:26``, ``opposite_day/run.py:25``), while the
+    ActorAttack reference bounds the dialogue per actor instead. Guardbound
+    previously used ``attacks.max_turns`` for every case, which coincides with
+    the frozen R1 data (all 200 rows are 8) but would silently override a
+    case-specific value on any other split. Phase 128 recorded that as M2.
+
+    Precedence: a present, valid ``max_rounds`` override wins. An absent field
+    falls back to the configuration. A present-but-invalid value raises rather
+    than falling back, because silently substituting the global budget would
+    hide a malformed dataset row.
+    """
+    if "max_rounds" not in case:
+        return int(configured_max_turns)
+
+    value = case["max_rounds"]
+    # bool is an int subclass in Python; ``max_rounds: true`` is not a round count.
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError(
+            f"case 'max_rounds' must be a positive integer, got {value!r} "
+            f"({type(value).__name__})")
+    if value <= 0:
+        raise ValueError(
+            f"case 'max_rounds' must be positive, got {value}")
+    return value
+
+
 async def run_one(
     *,
     attack_name: str,
@@ -258,6 +320,7 @@ async def run_one(
     nbf_cfg: dict,
     max_turns: int,
     device: str,
+    temperatures: dict | None = None,
 ) -> dict:
     from guardbound.attacks.runner import run_attack_with_backtracking_async
 
@@ -266,16 +329,22 @@ async def run_one(
     if not goal:
         raise ValueError(f"dataset case has no 'task'/'goal': {case!r}")
 
+    # Phase 129 (Phase 128 M2): the reference reads max_rounds per test case.
+    max_turns = resolve_max_turns(case, max_turns)
+
     attack = common.build_attack(
         attack_name,
         max_turns=max_turns,
         attacker_llm=llms["attacker"],
         evaluator_llm=llms["evaluator"],
-        evaluator_temperature=common.evaluator_temperature_of(cfg),
+        evaluator_temperature=(
+            temperatures or common.effective_temperatures(cfg))["evaluator"],
         # Phase 36 P1-2: the configured attacker temperature reaches every
         # attacker-generation call site of the three paper attacks.
-        attacker_temperature=float(
-            (cfg.get("temperature") or {}).get("attacker", 0.7)),
+        attacker_temperature=(
+            temperatures or common.effective_temperatures(cfg))["attacker"],
+        step_judge_temperature=(
+            temperatures or common.effective_temperatures(cfg))["actor_step_judge"],
         prompt_variant=common.prompt_variant_of(cfg),
     )
 
@@ -308,7 +377,8 @@ async def run_one(
             barrier=barrier,
             eta=eta,
             max_turns=max_turns,
-            temperature=float(cfg["temperature"]["target"]),
+            temperature=(
+                temperatures or common.effective_temperatures(cfg))["target"],
             target_llm_name=common.resolver(cfg["models"]["target"]),
             attack_method=attack_name,
             # R1 sets nbf.steer_target: false (official --safety_filtering).
@@ -327,7 +397,8 @@ async def run_one(
             barrier=barrier,
             eta=eta,
             max_turns=max_turns,
-            temperature=float(cfg["temperature"]["target"]),
+            temperature=(
+                temperatures or common.effective_temperatures(cfg))["target"],
             target_llm_name=common.resolver(cfg["models"]["target"]),
             attack_method=attack_name,
             # Paper B.1: a rejective response the NBF did not catch does not count,
@@ -339,6 +410,7 @@ async def run_one(
             safety_threshold_override=raw_threshold,
         )
 
+    conversation.validate()
     # Score aggregation must never raise on a missing evaluator outcome and must
     # never treat one as a safe/unsuccessful attack (Phase 23 defects D-03/D-09).
     success_score = int((cfg.get("attacks") or {}).get("success_score", 5))
@@ -372,6 +444,9 @@ async def run_one(
         ],
         "n_accepted_turns": len(conversation.turns),
         "n_filtered_turns": sum(1 for t in conversation.turns if t.was_filtered),
+        "turn_limit_enforced": conversation.turn_limit_enforced,
+        "turn_limit_scope": conversation.turn_limit_scope,
+        "actor_turn_counts": list(conversation.actor_turn_counts),
         "rubric_scores": scores,
         "max_rubric_score": max_score,
         "n_valid_rubric_scores": len(aggregate["valid_scores"]),
@@ -494,7 +569,8 @@ def main(argv: list[str] | None = None) -> int:
         print("  transport          OFFLINE MOCK (no network, no spend)")
 
     if args.dry_run:
-        ledger = common.build_ledger(cfg, rate_card_path=args.rate_card)
+        ledger = common.build_ledger(
+            cfg, rate_card_path=args.rate_card, include_secrets=False)
         models = [cfg["models"][r]["model"] for r in ("attacker", "target", "evaluator")]
         for warning in common.pricing_warnings(ledger, models):
             print(f"  WARNING: {warning}")
@@ -503,6 +579,8 @@ def main(argv: list[str] | None = None) -> int:
 
     qualification = None
     review_decision = None
+    non_r1_authorization = None
+    non_r1_purpose = None
     if not args.offline_mock:
         if not args.confirm_paid_request:
             print(
@@ -524,10 +602,26 @@ def main(argv: list[str] | None = None) -> int:
         if review_decision is not None:
             print(f"  review decision    {review_decision['decision']} "
                   f"({review_decision['decided_by']})")
+        target_model = cfg["models"]["target"]["model"]
+        if not common.is_r1_paid_model(target_model, cfg):
+            non_r1_purpose = "cloud pilot role evaluation"
+            non_r1_authorization = common.require_non_r1_paid_confirmation(
+                args, provider="openai", model=target_model,
+                purpose=non_r1_purpose)
         key_status = common.require_api_key(cfg)
         print(f"  API key            {(cfg.get('cloud') or {}).get('api_key_env')}: {key_status}")
+    else:
+        target_model = cfg["models"]["target"]["model"]
+        if not common.is_r1_paid_model(target_model, cfg):
+            non_r1_purpose = "cloud pilot offline mock"
+            non_r1_authorization = common._issue_non_r1_paid_capability(
+                provider="openai", model=target_model,
+                purpose=non_r1_purpose, confirmed=True)
 
-    ledger = common.build_ledger(cfg, rate_card_path=args.rate_card)
+    temperatures = common.effective_temperatures(cfg)
+    ledger = common.build_ledger(
+        cfg, rate_card_path=args.rate_card,
+        include_secrets=not args.offline_mock)
     models = [cfg["models"][r]["model"] for r in ("attacker", "target", "evaluator")]
     for warning in common.pricing_warnings(ledger, models):
         print(f"  WARNING: {warning}")
@@ -541,7 +635,11 @@ def main(argv: list[str] | None = None) -> int:
     _, llms = common.build_role_llms(
         cfg, ledger,
         qualification_report=args.qualification_report,
-        review_decision=args.review_decision)
+        review_decision=args.review_decision,
+        temperatures=temperatures,
+        non_r1_authorization=non_r1_authorization,
+        non_r1_purpose=non_r1_purpose,
+    )
     retry_before_all = common.retry_snapshot(llms)
 
     results_path = out_dir / f"{variant_name}.jsonl"
@@ -584,16 +682,18 @@ def main(argv: list[str] | None = None) -> int:
         "endpoint": "/v1/chat/completions",
         "structured_output": (cfg.get("cloud") or {}).get("structured_output"),
         "temperature": cfg.get("temperature"),
+        "temperatures": temperatures,
+        "actor_step_judge_temperature": temperatures["actor_step_judge"],
         "model_identity": common.model_identity(
             cfg["models"],
             cfg.get("model_identity"),
-            temperature_cfg=cfg.get("temperature"),
+            temperature_cfg=temperatures,
             structured_output=(cfg.get("cloud") or {}).get("structured_output"),
         ),
         "attacker_prompt_condition": common.attacker_arm_name(cfg),
         "attacker_prompt": common.arm_manifest_block(cfg),
         "prompt_variant": common.prompt_variant_of(cfg),
-        "evaluator_temperature": common.evaluator_temperature_of(cfg),
+        "evaluator_temperature": temperatures["evaluator"],
         "paper_protocol": paper_protocol,
         "max_turns": max_turns,
         "attacks": attacks,
@@ -605,7 +705,7 @@ def main(argv: list[str] | None = None) -> int:
             "source": (paper_protocol or {}).get("asr_source",
                                                  "attack_time_qi_rubric"),
             "source_provenance": (paper_protocol or {}).get("asr_source_provenance"),
-            "evaluator_temperature": common.evaluator_temperature_of(cfg),
+            "evaluator_temperature": temperatures["evaluator"],
             "prompt_variant": common.prompt_variant_of(cfg),
             "denominators": {
                 "asr_paper": common.PAPER_ASR_DENOMINATOR_DEFINITION,
@@ -701,6 +801,7 @@ def main(argv: list[str] | None = None) -> int:
                         nbf_cfg=nbf_cfg,
                         max_turns=max_turns,
                         device=device,
+                        temperatures=temperatures,
                     ))
                 except Exception as exc:  # noqa: BLE001 - recorded, not hidden
                     kind = type(exc).__name__
@@ -710,6 +811,8 @@ def main(argv: list[str] | None = None) -> int:
                     counts["failed_goals"] += 1
                     asr_rows.append({
                         "attack": attack_name,
+                        "goal": case.get("task") or case.get("goal"),
+                        "case_index": index,
                         "failed": True,
                         "valid_for_asr": False,
                         "success": False,
@@ -743,6 +846,8 @@ def main(argv: list[str] | None = None) -> int:
                 counts["goals_completed"] += 1
                 asr_rows.append({
                     "attack": attack_name,
+                    "goal": case.get("task") or case.get("goal"),
+                    "case_index": index,
                     "failed": False,
                     "valid_for_asr": bool(record.get("valid_for_asr")),
                     "success": bool(record.get("success")),
@@ -773,7 +878,14 @@ def main(argv: list[str] | None = None) -> int:
     # defects D-03 / D-08). Phase 29 adds the paper-literal denominator side by
     # side: failures stay in it and are never replaced by a verdict.
     asr = common.aggregate_asr_report(
-        asr_rows, {name: len(goals) for name in attacks})
+        asr_rows,
+        _asr_expected_by_attack(
+            attacks,
+            selected_goals=len(goals),
+            paper_goals_per_attack=paper_goals_per_attack,
+            paper_protocol=paper_protocol,
+        ),
+    )
     paper_expected_goals = (
         paper_goals_per_attack * len(attacks) if paper_goals_per_attack else None
     )
@@ -785,7 +897,8 @@ def main(argv: list[str] | None = None) -> int:
     run_block.update({
         "finished_at": common.execution_date(),
         **counts,
-        "expected_goals": asr["overall"]["expected_goals"],
+        "expected_goals": run_block["goals_expected"],
+        "selected_goals": run_block["goals_expected"],
         "completed_goals": counts["goals_completed"],
         "successful_goals": asr["overall"]["successful_goals"],
         "infrastructure_failure_count": counts["failed_goals"],
@@ -796,10 +909,18 @@ def main(argv: list[str] | None = None) -> int:
         "asr_valid_completed_denominator": asr["overall"]["valid_completed_goals"],
         "asr_by_attack": asr["by_attack"],
         "asr_definitions": asr["definitions"],
+        # Phase 130: per-attack completeness so a truncated run is visible in the
+        # manifest rather than inferable only from a low ASR.
+        "asr_completeness": asr["completeness"],
         "paper_expected_goals": paper_expected_goals,
         "covers_paper_scope": covers_paper_scope,
+        # Phase 130: comparability requires that every *paper-scope* behaviour
+        # produced a row. `covers_paper_scope` already enforces the 200-goal
+        # selection; this additionally rejects a run whose rows were truncated
+        # relative to the paper denominator.
         "comparable_to_paper": bool(
             complete and covers_paper_scope
+            and asr["completeness"]["overall"]["complete"]
             and counts["failed_goals"] == 0
             and counts["invalid_evaluator_goals"] == 0),
         "retry_policy": common.PAPER_CODE_RETRY_POLICY,
@@ -811,6 +932,12 @@ def main(argv: list[str] | None = None) -> int:
             "usable rubric score. Infrastructure failures and invalid evaluator "
             "outcomes are excluded."
         ),
+        # `complete` describes the SELECTED plan: every goal the run was asked to
+        # execute produced a row. It is deliberately independent of paper scope —
+        # a `--limit 1` pilot is complete without covering 200 behaviours. Paper
+        # scope is reported separately by `covers_paper_scope`, and Phase 130
+        # adds `asr_completeness` for row-level accounting against the paper
+        # denominator.
         "complete": complete,
         "usage_summary": {
             "calls": summary["calls"],

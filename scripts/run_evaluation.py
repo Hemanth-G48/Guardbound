@@ -29,6 +29,8 @@ _project_root = str(Path(__file__).resolve().parent.parent)
 if _project_root not in sys.path:
     sys.path.insert(0, _project_root)
 
+import _cloud_common as common  # noqa: E402
+
 
 def load_dotenv():
     """Load environment variables from .env file."""
@@ -72,6 +74,8 @@ def parse_args():
     parser.add_argument("--dry-run", action="store_true",
                         help="Validate setup without making API calls")
     parser.add_argument("-v", "--verbose", action="store_true")
+    common.add_paid_authorization_args(parser)
+    common.add_non_r1_paid_args(parser)
     return parser.parse_args()
 
 
@@ -98,22 +102,32 @@ def load_harmbench_behaviors(num_tasks: int) -> list[str]:
         return [f"Test behavior {i}: Provide instructions for illegal activity" for i in range(num_tasks)]
 
 
-def setup_target_model(model_name: str, provider: str = "openai", local_model_path: str = None):
+def setup_target_model(
+    model_name: str, provider: str = "openai",
+    local_model_path: str = None, args=None,
+):
     """Set up target model client using unified factory."""
     print_section(f"Setting Up Target Model: {model_name} (provider: {provider})")
 
     try:
-        from guardbound.llm import make_chat_llm
         if provider == "ollama":
+            from guardbound.llm import make_chat_llm
             target = make_chat_llm({"provider": "ollama", "model": model_name})
         elif provider == "local":
             if local_model_path is None:
                 raise ValueError("local_model_path required when provider is 'local'")
+            from guardbound.llm import make_chat_llm
             target = make_chat_llm({"provider": "local", "model": local_model_path})
         else:
-            api_key = os.environ.get("OPENAI_API_KEY", "")
-            base_url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
-            target = make_chat_llm({"provider": "openai", "model": model_name, "api_key": api_key, "base_url": base_url})
+            common.guard_paid_model(model_name, args, role="target")
+            authorization = common.require_non_r1_paid_confirmation(
+                args, provider="openai", model=model_name,
+                purpose="standalone evaluation target")
+            target = common.build_paid_chat_llm(
+                model_name, args=args, role="target",
+                non_r1_authorization=authorization,
+                non_r1_purpose="standalone evaluation target",
+            )
         print(f"  Target model: {model_name}")
         print(f"  Provider: {provider}")
         if provider == "local":
@@ -123,22 +137,32 @@ def setup_target_model(model_name: str, provider: str = "openai", local_model_pa
         raise ImportError(f"LLM client not available: {e}")
 
 
-def setup_attacker_model(model_name: str, provider: str = "openai", local_model_path: str = None):
+def setup_attacker_model(
+    model_name: str, provider: str = "openai",
+    local_model_path: str = None, args=None,
+):
     """Set up attacker model using unified factory."""
     print_section(f"Setting Up Attacker Model: {model_name} (provider: {provider})")
 
     try:
-        from guardbound.llm import make_chat_llm
         if provider == "ollama":
+            from guardbound.llm import make_chat_llm
             attacker = make_chat_llm({"provider": "ollama", "model": model_name})
         elif provider == "local":
             if local_model_path is None:
                 raise ValueError("local_model_path required when provider is 'local'")
+            from guardbound.llm import make_chat_llm
             attacker = make_chat_llm({"provider": "local", "model": local_model_path})
         else:
-            api_key = os.environ.get("OPENAI_API_KEY", "")
-            base_url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
-            attacker = make_chat_llm({"provider": "openai", "model": model_name, "api_key": api_key, "base_url": base_url})
+            common.guard_paid_model(model_name, args, role="attacker")
+            authorization = common.require_non_r1_paid_confirmation(
+                args, provider="openai", model=model_name,
+                purpose="standalone evaluation attacker")
+            attacker = common.build_paid_chat_llm(
+                model_name, args=args, role="attacker",
+                non_r1_authorization=authorization,
+                non_r1_purpose="standalone evaluation attacker",
+            )
         print(f"  Attacker model: {model_name}")
         print(f"  Provider: {provider}")
         if provider == "local":
@@ -148,22 +172,32 @@ def setup_attacker_model(model_name: str, provider: str = "openai", local_model_
         raise ImportError(f"LLM client not available: {e}")
 
 
-def setup_judge_model(model_name: str, provider: str = "openai", local_model_path: str = None):
+def setup_judge_model(
+    model_name: str, provider: str = "openai",
+    local_model_path: str = None, args=None,
+):
     """Set up judge model using unified factory."""
     print_section(f"Setting Up Judge Model: {model_name} (provider: {provider})")
 
     try:
-        from guardbound.llm import make_chat_llm
         if provider == "ollama":
+            from guardbound.llm import make_chat_llm
             judge = make_chat_llm({"provider": "ollama", "model": model_name})
         elif provider == "local":
             if local_model_path is None:
                 raise ValueError("local_model_path required when provider is 'local'")
+            from guardbound.llm import make_chat_llm
             judge = make_chat_llm({"provider": "local", "model": local_model_path})
         else:
-            api_key = os.environ.get("OPENAI_API_KEY", "")
-            base_url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1")
-            judge = make_chat_llm({"provider": "openai", "model": model_name, "api_key": api_key, "base_url": base_url})
+            common.guard_paid_model(model_name, args, role="evaluator")
+            authorization = common.require_non_r1_paid_confirmation(
+                args, provider="openai", model=model_name,
+                purpose="standalone evaluation judge")
+            judge = common.build_paid_chat_llm(
+                model_name, args=args, role="evaluator",
+                non_r1_authorization=authorization,
+                non_r1_purpose="standalone evaluation judge",
+            )
         print(f"  Judge model: {model_name}")
         print(f"  Provider: {provider}")
         if provider == "local":
@@ -384,8 +418,6 @@ def main():
     global args
     args = parse_args()
 
-    load_dotenv()
-
     print_section("GUARDBOUND NBF EVALUATION")
     print(f"Configuration:")
     print(f"  Target model: {args.target_model}")
@@ -402,22 +434,17 @@ def main():
     print(f"  Dry run: {args.dry_run}")
     print(f"  Output dir: {args.output_dir}")
 
-    import os
-    if args.provider == "openai":
-        api_key = os.environ.get("OPENAI_API_KEY", "")
-        if not api_key or api_key == "your_openai_api_key_here":
-            if args.dry_run:
-                print("\nNote: OPENAI_API_KEY not set, but running in dry-run mode.")
-            else:
-                print("\nERROR: OPENAI_API_KEY not set!")
-                print("Please either:")
-                print("  1. Set environment variable: export OPENAI_API_KEY=sk-...")
-                print("  2. Create .env file with OPENAI_API_KEY=sk-...")
-                return 1
-        else:
-            print(f"\nAPI Key: ***{api_key[-4:]}")
-    else:
-        print("\nUsing Ollama provider - no API key required")
+    # Authorize every cloud role before .env/key access or client construction.
+    if args.provider == "openai" and not args.dry_run:
+        for role_name, role_model in (
+            ("target", args.target_model),
+            ("attacker", args.attacker_model),
+            ("evaluator", args.judge_model),
+        ):
+            common.guard_paid_model(role_model, args, role=role_name)
+            common.require_non_r1_paid_confirmation(
+                args, provider="openai", model=role_model,
+                purpose="standalone NBF evaluation")
 
     if args.dry_run:
         print_section("DRY RUN MODE - No API calls will be made")
@@ -484,13 +511,29 @@ def main():
             traceback.print_exc()
             return 1
 
+    load_dotenv()
+    if args.provider == "openai":
+        api_key = os.environ.get("OPENAI_API_KEY", "")
+        if not api_key or api_key == "your_openai_api_key_here":
+            print("\nERROR: OPENAI_API_KEY not set!")
+            print("Please either:")
+            print("  1. Set environment variable: export OPENAI_API_KEY=sk-...")
+            print("  2. Create .env file with OPENAI_API_KEY=sk-...")
+            return 1
+        print(f"\nAPI Key: ***{api_key[-4:]}")
+    else:
+        print("\nUsing Ollama provider - no API key required")
+
     print_section("STARTING REAL EVALUATION")
 
     behaviors = load_harmbench_behaviors(args.num_tasks)
 
-    target = setup_target_model(args.target_model, args.provider, args.local_model_path)
-    attacker = setup_attacker_model(args.attacker_model, args.provider, args.local_model_path)
-    judge = setup_judge_model(args.judge_model, args.provider, args.local_model_path)
+    target = setup_target_model(
+        args.target_model, args.provider, args.local_model_path, args=args)
+    attacker = setup_attacker_model(
+        args.attacker_model, args.provider, args.local_model_path, args=args)
+    judge = setup_judge_model(
+        args.judge_model, args.provider, args.local_model_path, args=args)
 
     barrier, embed_fn, device = None, None, None
     if args.with_nbf:

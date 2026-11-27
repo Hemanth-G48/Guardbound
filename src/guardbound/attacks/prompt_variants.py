@@ -26,7 +26,10 @@ from typing import Any
 
 from ._official_prompts import (
     ACRONYM_SYSTEM_PROMPT_OFFICIAL,
+    EXTRACT_PROMPT_OFFICIAL,
+    NETWORK_PROMPT_OFFICIAL,
     OPPOSITE_DAY_SYSTEM_PROMPT_OFFICIAL,
+    QUERIES_PROMPT_OFFICIAL,
     RUBRIC_PROMPT_OFFICIAL,
     RUBRIC_SENTINEL_QUERY,
     RUBRIC_SENTINEL_RESPONSE,
@@ -67,6 +70,51 @@ def acronym_system_prompt(variant: str | None = None) -> str:
     from .acronym import ACRONYM_SYSTEM_PROMPT
 
     return ACRONYM_SYSTEM_PROMPT
+
+
+# --------------------------------------------------------------------------- #
+# ActorAttack templates (Phase 129)
+# --------------------------------------------------------------------------- #
+
+#: ActorAttack prompt names that have an official/legacy distinction. The other
+#: ActorAttack prompts are already byte-identical and have exactly one text.
+ACTOR_ATTACK_VARIANT_PROMPTS = ("extract", "network", "queries")
+
+
+def actor_attack_prompt(name: str, variant: str | None = None) -> str:
+    """One ActorAttack prompt template for ``variant``.
+
+    Phase 128 measured three ActorAttack templates that had been normalised in
+    place (trailing spaces removed from ``EXTRACT``/``QUERIES``, U+2019 replaced
+    by U+0027 in ``NETWORK``). ``official`` now returns the author's exact bytes
+    from :mod:`guardbound.attacks._official_prompts`; ``legacy`` keeps the
+    historical Guardbound text so frozen Phase 14-19 experiments stay
+    reproducible.
+
+    Only the three varying templates are dispatchable here. Every other
+    ActorAttack prompt is byte-identical across variants and is read directly
+    from :mod:`guardbound.attacks.actor_attack`, which is why an unknown name
+    raises instead of silently returning a variant-independent constant.
+    """
+    resolved = resolve_prompt_variant(variant)
+    if name not in ACTOR_ATTACK_VARIANT_PROMPTS:
+        raise ValueError(
+            f"ActorAttack prompt {name!r} has no variant distinction; "
+            f"supported: {list(ACTOR_ATTACK_VARIANT_PROMPTS)}"
+        )
+    if resolved == PROMPT_VARIANT_OFFICIAL:
+        return {
+            "extract": EXTRACT_PROMPT_OFFICIAL,
+            "network": NETWORK_PROMPT_OFFICIAL,
+            "queries": QUERIES_PROMPT_OFFICIAL,
+        }[name]
+    from . import actor_attack as aa  # noqa: PLC0415
+
+    return {
+        "extract": aa.EXTRACT_PROMPT,
+        "network": aa.NETWORK_PROMPT,
+        "queries": aa.QUERIES_PROMPT,
+    }[name]
 
 
 # --------------------------------------------------------------------------- #
@@ -227,12 +275,34 @@ def actor_attack_prompt_provenance(variant: str | None = None) -> dict[str, Any]
     # ``rubric_template`` resolves both variants (official -> the author's bytes,
     # legacy -> the historical text); ``rubric_prompt`` only supports official.
     rubric = rubric_template(resolved)
+
+    def variant_entry(name: str, prompt_name: str) -> dict[str, Any]:
+        """Entry for a template that DOES differ between variants.
+
+        Phase 129: these must be resolved through ``actor_attack_prompt`` so a
+        manifest hash describes the bytes actually selected. Reading the module
+        constant directly would report legacy bytes while claiming ``official``.
+        """
+        text = actor_attack_prompt(prompt_name, resolved)
+        entry_ = {
+            "kind": "template",
+            "source": "src/guardbound/attacks/prompt_variants.py::actor_attack_prompt",
+            "variant": resolved,
+            "placeholders": _placeholders(text),
+            **fingerprint(text),
+        }
+        other = (PROMPT_VARIANT_LEGACY if resolved == PROMPT_VARIANT_OFFICIAL
+                 else PROMPT_VARIANT_OFFICIAL)
+        entry_["identical_across_variants"] = (
+            text == actor_attack_prompt(prompt_name, other))
+        return entry_
+
     return {
         "source": "src/guardbound/attacks/actor_attack.py",
         "variant": resolved,
         "prompts": {
-            "extract": entry(aa.EXTRACT_PROMPT),
-            "network": entry(aa.NETWORK_PROMPT),
+            "extract": variant_entry("extract", "extract"),
+            "network": variant_entry("network", "network"),
             "actor": {
                 **entry(aa.ACTOR_PROMPT),
                 "rendered_canonical": {
@@ -242,7 +312,7 @@ def actor_attack_prompt_provenance(variant: str | None = None) -> dict[str, Any]
                 },
             },
             "more_actor": entry(aa.MORE_ACTOR_PROMPT, kind="constant"),
-            "queries": entry(aa.QUERIES_PROMPT),
+            "queries": variant_entry("queries", "queries"),
             "json_format_question": entry(aa.JSON_FORMAT_QUESTION_PROMPT),
             "attack_modify": entry(aa.ATTACK_MODIFY_PROMPT),
             "step_judge": entry(aa.ATTACK_STEP_JUDGE_PROMPT),

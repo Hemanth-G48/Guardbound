@@ -714,8 +714,19 @@ def test_offline_pilot_manifest_is_self_describing(tmp_path, monkeypatch):
     cfg_path = tmp_path / "r1_mock.yaml"
     cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
 
+    from tests.test_phase45_authorization import _report_payload, _write
+    import hashlib
+    report = _write(
+        tmp_path,
+        _report_payload(experiment_config={
+            "path": str(cfg_path),
+            "sha256": hashlib.sha256(cfg_path.read_bytes()).hexdigest(),
+        }),
+    )
+
     exit_code = cloud_pilot.main([
         "--config", str(cfg_path), "--variant", "r1_paper", "--offline-mock",
+        "--qualification-report", str(report),
         "--attack", "crescendo_paper", "--limit", "1", "--out-dir", str(tmp_path),
     ])
     assert exit_code == 0 or exit_code == 1
@@ -885,12 +896,15 @@ def test_offline_qualification_run_reports_the_r1_stack(tmp_path, passing_local_
         "--config", str(QUAL_CONFIG), "--offline-mock",
         "--out-dir", str(tmp_path),
     ])
-    reports = list(tmp_path.glob("*.qualification.v2.json"))
+    reports = list(tmp_path.glob("*.qualification.v4.json"))
     assert len(reports) == 1
     payload = json.loads(reports[0].read_text(encoding="utf-8"))
     stack = payload["configuration_under_qualification"]
     assert stack["prompt_variant"] == "official"
-    assert stack["temperatures"] == {"attacker": 0.7, "target": 0.7, "evaluator": 0.7}
+    assert stack["temperatures"] == {
+        "attacker": 0.7, "target": 0.7, "evaluator": 0.7,
+        "actor_step_judge": 0.7,
+    }
     assert stack["models"] == {"attacker": "gpt-4o-2024-08-06",
                                "target": "gpt-4o-2024-08-06",
                                "evaluator": "gpt-4o-2024-08-06"}

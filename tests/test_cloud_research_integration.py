@@ -174,7 +174,14 @@ def stub_embed_fn(text: str) -> torch.Tensor:
 # --------------------------------------------------------------------------- #
 
 def make_llms(backend: FakeOpenAIBackend, ledger: UsageLedger | None = None):
-    kwargs = {"client": backend.client, "ledger": ledger or UsageLedger()}
+    from tests.phase99_support import openai_capability
+    cap = openai_capability()
+    kwargs = {
+        "client": backend.client,
+        "ledger": ledger or UsageLedger(),
+        "authorization": cap,
+        "purpose": cap.purpose,
+    }
     return {
         "attacker": OpenAIChatLLM(model_id=TEST_MODEL, role="attacker", **kwargs),
         "target": OpenAIChatLLM(model_id=TEST_MODEL, role="target", **kwargs),
@@ -669,14 +676,14 @@ def test_smoke_test_refuses_to_run_without_confirmation(monkeypatch, capsys):
     assert "Refusing to send a paid request" in capsys.readouterr().err
 
 
-def test_smoke_test_dry_run_reports_missing_key_without_asking_for_it(
-    monkeypatch, capsys
-):
+def test_smoke_test_dry_run_does_not_read_key(monkeypatch, capsys):
     import cloud_smoke_test  # noqa: PLC0415
 
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    with pytest.raises(SystemExit) as excinfo:
-        cloud_smoke_test.main(["--dry-run"])
-    assert "not set" in str(excinfo.value.code)
-    # The message must never solicit the key on the command line or in config.
-    assert "never read from" in str(excinfo.value.code)
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("dry-run must not call require_api_key")
+
+    monkeypatch.setattr(cloud_smoke_test.common, "require_api_key", forbidden)
+    assert cloud_smoke_test.main(["--dry-run"]) == 0
+    assert "no key read" in capsys.readouterr().out

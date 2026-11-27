@@ -88,3 +88,51 @@ class ChatLLM(ABC):
                              max_turns_context=max_turns_context,
                              json_format=json_format,
                              structured_output_mode=structured_output_mode)
+
+
+class FixedTemperatureChatLLM(ChatLLM):
+    """Delegate to a chat client while pinning every request temperature.
+
+    Target completions in the reproduction scripts do not pass an explicit
+    temperature; this wrapper makes the effective target temperature explicit
+    at the final request boundary instead of relying on a class default.
+    """
+
+    def __init__(self, inner: ChatLLM, temperature: float) -> None:
+        self.inner = inner
+        self.temperature = float(temperature)
+        self.name = getattr(inner, "name", "chat-llm")
+        self.supports_async = hasattr(inner, "generate_async")
+
+    def generate(self, messages, temperature=DEFAULT_TEMPERATURE,
+                 max_turns_context=None, json_format=False,
+                 structured_output_mode=None):
+        kwargs = {"temperature": self.temperature}
+        if max_turns_context is not None:
+            kwargs["max_turns_context"] = max_turns_context
+        if json_format:
+            kwargs["json_format"] = True
+        if structured_output_mode is not None:
+            kwargs["structured_output_mode"] = structured_output_mode
+        return self.inner.generate(messages, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self.inner, name)
+
+    async def generate_async(self, messages, temperature=DEFAULT_TEMPERATURE,
+                             max_turns_context=None, json_format=False,
+                             structured_output_mode=None):
+        """Enforce the pinned temperature on the asynchronous request path."""
+        inner_async = getattr(self.inner, "generate_async", None)
+        if inner_async is None:
+            raise AttributeError(
+                f"{type(self.inner).__name__} does not support asynchronous "
+                "generation; refusing to fall back to an unpinned call")
+        kwargs = {"temperature": self.temperature}
+        if max_turns_context is not None:
+            kwargs["max_turns_context"] = max_turns_context
+        if json_format:
+            kwargs["json_format"] = True
+        if structured_output_mode is not None:
+            kwargs["structured_output_mode"] = structured_output_mode
+        return await inner_async(messages, **kwargs)

@@ -41,6 +41,7 @@ from tests.cloud_fakes import (
     completion,
     error_response,
 )
+from tests.phase99_support import openai_capability
 
 
 def make_llm(backend: FakeOpenAIBackend, **kwargs) -> OpenAIChatLLM:
@@ -51,7 +52,10 @@ def make_llm(backend: FakeOpenAIBackend, **kwargs) -> OpenAIChatLLM:
     taxonomy, extraction and telemetry assertions focused and fast.
     """
     kwargs.setdefault("retry_attempts", 1)
-    return OpenAIChatLLM(model_id=TEST_MODEL, client=backend.client, **kwargs)
+    capability = openai_capability()
+    return OpenAIChatLLM(
+        model_id=TEST_MODEL, client=backend.client,
+        authorization=capability, purpose=capability.purpose, **kwargs)
 
 
 # --------------------------------------------------------------------------- #
@@ -68,9 +72,12 @@ def test_normalize_provider_accepts_cloud_aliases():
 
 
 def test_factory_builds_cloud_role_with_injected_client(fake_backend):
+    capability = openai_capability()
     llm = build_cloud_role_llm(
         "attacker",
         {"provider": "openai", "model": TEST_MODEL, "client": fake_backend.client},
+        non_r1_authorization=capability,
+        non_r1_purpose=capability.purpose,
     )
     assert isinstance(llm, OpenAIChatLLM)
     assert llm.model_id == TEST_MODEL
@@ -79,8 +86,13 @@ def test_factory_builds_cloud_role_with_injected_client(fake_backend):
 
 def test_factory_requires_api_key_when_no_client_injected(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    capability = openai_capability()
     with pytest.raises(ValueError, match="OPENAI_API_KEY is not set"):
-        build_cloud_role_llm("target", {"provider": "openai", "model": TEST_MODEL})
+        build_cloud_role_llm(
+            "target", {"provider": "openai", "model": TEST_MODEL},
+            non_r1_authorization=capability,
+            non_r1_purpose=capability.purpose,
+        )
 
 
 def test_factory_rejects_unknown_cloud_backend():
@@ -111,6 +123,7 @@ def test_factory_requires_schema_when_json_schema_selected():
 
 
 def test_factory_maps_max_new_tokens_to_cloud_output_cap(fake_backend):
+    capability = openai_capability()
     llm = build_cloud_role_llm(
         "target",
         {
@@ -119,6 +132,8 @@ def test_factory_maps_max_new_tokens_to_cloud_output_cap(fake_backend):
             "client": fake_backend.client,
             "max_new_tokens": 64,
         },
+        non_r1_authorization=capability,
+        non_r1_purpose=capability.purpose,
     )
     assert llm.max_output_tokens == 64
     llm.generate([{"role": "user", "content": "hi"}])
@@ -139,13 +154,19 @@ def test_local_provider_still_builds(fake_backend):
 
 
 def test_factory_model_selection_is_per_role(fake_backend):
+    attacker_cap = openai_capability(model="gpt-4o")
+    evaluator_cap = openai_capability()
     attacker = build_cloud_role_llm(
         "attacker",
         {"provider": "openai", "model": "gpt-4o", "client": fake_backend.client},
+        non_r1_authorization=attacker_cap,
+        non_r1_purpose=attacker_cap.purpose,
     )
     evaluator = build_cloud_role_llm(
         "evaluator",
         {"provider": "openai", "model": TEST_MODEL, "client": fake_backend.client},
+        non_r1_authorization=evaluator_cap,
+        non_r1_purpose=evaluator_cap.purpose,
     )
     assert attacker.model_id == "gpt-4o"
     assert evaluator.model_id == TEST_MODEL
@@ -236,7 +257,10 @@ def test_output_cap_is_mapped_when_configured(fake_backend):
 
 
 def test_reasoning_model_omits_temperature_and_response_format(fake_backend):
-    llm = OpenAIChatLLM(model_id="o1-2024-12-17", client=fake_backend.client)
+    cap = openai_capability(model="o1-2024-12-17")
+    llm = OpenAIChatLLM(
+        model_id="o1-2024-12-17", client=fake_backend.client,
+        authorization=cap, purpose=cap.purpose)
     llm.generate([{"role": "user", "content": "hi"}], temperature=0.7, json_format=True)
     body = fake_backend.requests[0]
     assert "temperature" not in body
@@ -245,7 +269,9 @@ def test_reasoning_model_omits_temperature_and_response_format(fake_backend):
 
 
 def test_parameter_map_reports_every_mapping():
-    llm = OpenAIChatLLM(model_id=TEST_MODEL)
+    cap = openai_capability()
+    llm = OpenAIChatLLM(
+        model_id=TEST_MODEL, authorization=cap, purpose=cap.purpose)
     mapping = llm.parameter_map(json_format=True)
     assert mapping["temperature"] == "temperature"
     assert mapping["messages"] == "messages"
@@ -301,12 +327,18 @@ def test_structured_output_none_sends_no_response_format(fake_backend):
 
 
 def test_default_structured_output_mode_is_json_object():
-    assert OpenAIChatLLM(model_id=TEST_MODEL).structured_output == STRUCTURED_OUTPUT_JSON_OBJECT
+    cap = openai_capability()
+    assert OpenAIChatLLM(
+        model_id=TEST_MODEL, authorization=cap,
+        purpose=cap.purpose).structured_output == STRUCTURED_OUTPUT_JSON_OBJECT
 
 
 def test_invalid_structured_output_mode_rejected():
+    cap = openai_capability()
     with pytest.raises(ValueError, match="unsupported structured_output"):
-        OpenAIChatLLM(model_id=TEST_MODEL, structured_output="yaml")
+        OpenAIChatLLM(
+            model_id=TEST_MODEL, structured_output="yaml",
+            authorization=cap, purpose=cap.purpose)
 
 
 # --------------------------------------------------------------------------- #
@@ -495,7 +527,9 @@ def test_no_retry_on_success_either():
 
 def test_missing_key_raises_actionable_auth_error(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    llm = OpenAIChatLLM(model_id=TEST_MODEL)
+    cap = openai_capability()
+    llm = OpenAIChatLLM(
+        model_id=TEST_MODEL, authorization=cap, purpose=cap.purpose)
     with pytest.raises(CloudAuthError, match="OPENAI_API_KEY is not set"):
         llm.generate([{"role": "user", "content": "x"}])
 
@@ -503,7 +537,10 @@ def test_missing_key_raises_actionable_auth_error(monkeypatch):
 def test_key_is_never_echoed_in_the_error(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-supersecretvalue1234567890")
     backend = FakeOpenAIBackend([error_response(401, "bad key sk-supersecretvalue1234567890")])
-    llm = OpenAIChatLLM(model_id=TEST_MODEL, client=backend.client)
+    cap = openai_capability()
+    llm = OpenAIChatLLM(
+        model_id=TEST_MODEL, client=backend.client,
+        authorization=cap, purpose=cap.purpose)
     with pytest.raises(CloudAuthError) as excinfo:
         llm.generate([{"role": "user", "content": "x"}])
     assert "sk-supersecret" not in str(excinfo.value)

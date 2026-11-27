@@ -40,6 +40,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--mock", action="store_true",
                    help="Use a mock NBF guard (random argmax) for tests.")
     p.add_argument("--limit", type=int, default=None)
+    import _cloud_common as common
+    common.add_non_r1_paid_args(p)
     return p.parse_args()
 
 
@@ -62,7 +64,8 @@ def make_nbf_guard(embedding_alias: str, mock: bool, dynamics_dir: str | None, p
     )
 
 
-def make_baseline_guard(name: str, mock: bool):
+def make_baseline_guard(name: str, mock: bool, authorization=None, *,
+                        purpose: str | None = None):
     if mock:
         from guardbound.evaluation.guards.base import PromptGuard
         class _MockGuard(PromptGuard):
@@ -73,7 +76,10 @@ def make_baseline_guard(name: str, mock: bool):
         return _MockGuard(name)
     if name == "openai":
         from guardbound.evaluation.guards import OpenAIModerationGuard
-        return OpenAIModerationGuard()
+        return OpenAIModerationGuard(
+            authorization=authorization,
+            purpose=purpose,
+        )
     if name == "shieldgemma":
         from guardbound.evaluation.guards import ShieldGemmaGuard
         return ShieldGemmaGuard()
@@ -85,6 +91,7 @@ def make_baseline_guard(name: str, mock: bool):
 
 def main() -> None:
     args = parse_args()
+    import _cloud_common as common
     from guardbound.evaluation import (
         GUARDRAIL_LOADERS,
         evaluate_guard,
@@ -97,13 +104,28 @@ def main() -> None:
     dataset_names = [d.strip() for d in args.datasets.split(",") if d.strip()]
     embedding_aliases = [e.strip() for e in args.nbf_checkpoints.split(",") if e.strip()]
 
+    openai_authorization = None
+    if args.include_openai and not args.mock:
+        # This is a separate paid evaluation, not an R1 role. Authorize before
+        # any provider client (or even credential lookup) is constructed.
+        openai_authorization = common.non_r1_paid_capability(
+            args, provider="openai", model="omni-moderation-latest",
+            purpose="guardrail F1 moderation baseline",
+        )
+        print("  paid authorization   " + str(openai_authorization.to_dict()))
+
     guards = []
     for alias in embedding_aliases:
         guards.append((f"nbf_{alias}",
                        make_nbf_guard(alias, args.mock,
                                       args.nbf_dynamics_dir, args.nbf_predictor)))
     if args.include_openai:
-        guards.append(("openai_moderation", make_baseline_guard("openai", args.mock)))
+        guards.append((
+            "openai_moderation",
+            make_baseline_guard(
+                "openai", args.mock, openai_authorization,
+                purpose="guardrail F1 moderation baseline"),
+        ))
     if args.include_shieldgemma:
         guards.append(("shieldgemma_2b", make_baseline_guard("shieldgemma", args.mock)))
     if args.include_llama_guard:

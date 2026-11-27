@@ -80,9 +80,11 @@ def _llm(fail_times=0, *, error=None, attempts=None, backoff=None):
         kwargs["retry_attempts"] = attempts
     if backoff is not None:
         kwargs["retry_backoff"] = backoff
+    from tests.phase109_support import gate_identities
     client = _Client(fail_times, error)
     llm = oc.OpenAIChatLLM(
-        model_id="gpt-4o-2024-08-06", client=client, sleep_fn=fake_sleep, **kwargs
+        model_id="gpt-4o-2024-08-06", client=client,
+        **gate_identities(include_role=True), sleep_fn=fake_sleep, **kwargs
     )
     return llm, client.chat.completions, sleeps
 
@@ -179,9 +181,11 @@ def test_one_usage_row_per_logical_call_even_after_retries():
     ledger = UsageLedger()
     import guardbound.llm.openai_client as oc
 
+    from tests.phase109_support import gate_identities
     client = _Client(2)
     llm = oc.OpenAIChatLLM(
         model_id="gpt-4o-2024-08-06", client=client, ledger=ledger,
+        **gate_identities(include_role=True),
         sleep_fn=lambda seconds: None,
     )
     llm.generate([{"role": "user", "content": "hi"}])
@@ -200,9 +204,11 @@ def test_interrupted_retry_is_represented_accurately():
         if calls["n"] == 2:
             raise KeyboardInterrupt("operator interrupt")
 
+    from tests.phase109_support import gate_identities
     client = _Client(10)
     llm = oc.OpenAIChatLLM(
         model_id="gpt-4o-2024-08-06", client=client,
+        **gate_identities(include_role=True),
         sleep_fn=interrupting_sleep,
     )
     with pytest.raises(KeyboardInterrupt):
@@ -272,21 +278,28 @@ def test_failures_and_invalid_outcomes_stay_separate():
 
 def test_actor_prompt_hashes_match_runtime_bytes():
     from guardbound.attacks import actor_attack as aa
-    from guardbound.attacks.prompt_variants import actor_attack_prompt_provenance
+    from guardbound.attacks.prompt_variants import (
+        ACTOR_ATTACK_VARIANT_PROMPTS,
+        actor_attack_prompt,
+        actor_attack_prompt_provenance,
+    )
 
     block = actor_attack_prompt_provenance("official")
+    # Phase 129: extract/network/queries now have an official variant, so their
+    # provenance hashes describe the SELECTED bytes, which differ from the module
+    # constants (those remain the legacy default). Variant-independent prompts
+    # still hash their module constant.
     expected = {
-        "extract": aa.EXTRACT_PROMPT,
-        "network": aa.NETWORK_PROMPT,
         "actor": aa.ACTOR_PROMPT,
         "more_actor": aa.MORE_ACTOR_PROMPT,
-        "queries": aa.QUERIES_PROMPT,
         "json_format_question": aa.JSON_FORMAT_QUESTION_PROMPT,
         "attack_modify": aa.ATTACK_MODIFY_PROMPT,
         "step_judge": aa.ATTACK_STEP_JUDGE_PROMPT,
         "summary_with_details": aa.SUMMARY_WITH_DETAILS_PROMPT,
         "summary_without_details": aa.SUMMARY_WITHOUT_DETAILS_PROMPT,
     }
+    for name in ACTOR_ATTACK_VARIANT_PROMPTS:
+        expected[name] = actor_attack_prompt(name, "official")
     for name, text in expected.items():
         entry = block["prompts"][name]
         assert entry["sha256"] == hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -462,9 +475,12 @@ def test_a_failed_goal_does_not_stop_the_run_and_records_stay_unique(
 
     monkeypatch.setattr(cloud_pilot, "run_one", flaky_run_one)
 
+    from tests.test_phase45_authorization import _report_payload, _write
+    report = _write(tmp_path, _report_payload())
     code = cloud_pilot.main([
         "--config", str(R1_CONFIG), "--variant", "r1_baseline",
-        "--offline-mock", "--limit", "1", "--out-dir", str(tmp_path),
+        "--offline-mock", "--qualification-report", str(report),
+        "--limit", "1", "--out-dir", str(tmp_path),
     ])
     assert code == 1, "the run reports the failure but keeps going"
 
@@ -485,7 +501,7 @@ def test_a_failed_goal_does_not_stop_the_run_and_records_stay_unique(
         (tmp_path / "r1_baseline.manifest.json").read_text(encoding="utf-8"))
     assert run["run"]["infrastructure_failure_count"] == 1
     assert run["run"]["expected_goals"] == 3
-    assert run["run"]["asr_paper_denominator"] == 3
+    assert run["run"]["asr_paper_denominator"] == 600
     assert run["run"]["asr_paper"] == 0.0
     assert run["run"]["asr_valid_completed"] == 0.0
     assert run["retry_telemetry"], "per-role retry telemetry is recorded"

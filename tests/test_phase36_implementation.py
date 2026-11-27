@@ -253,12 +253,13 @@ def _qualified_payload(**overrides):
     root = Path(__file__).resolve().parents[1]
     r1_config = root / "configs" / "paper_reproduction_r1_gpt4o.yaml"
     payload = {
-        "schema_version": "qualification.v2",
-        "probe_spec_version": "r1-probe.v2",
+        "schema_version": "qualification.v4",
+        "probe_spec_version": "r1-probe.v4",
         "run_id": "20260101T000000Z",
         "overall": "QUALIFIED",
         "probes_complete": True,
         "attacker_prompt_condition": "baseline",
+        "probes": {"actor_step_judge": {"status": "PASS", "step_judge_evidence_version": "observed-request.v1", "requested_temperature": 0.7, "observed_request_temperature": 0.7, "temperature": 0.7, "result": "unknown"}},
         "probe_status": {
             name: {"status": "PASS"} for name in common.MANDATORY_PROBE_NAMES
         },
@@ -283,7 +284,8 @@ def _qualified_payload(**overrides):
                 "evaluator": "gpt-4o-2024-08-06",
             },
             "prompt_variant": "official",
-            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7},
+            "temperature_identity_version": "effective-temperature.v3",
+            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7, "actor_step_judge": 0.7},
             # Phase 38 P2-4 added this to the qualification identity.
             "structured_output": "json_object",
         },
@@ -293,11 +295,15 @@ def _qualified_payload(**overrides):
 
 
 def _write_report(tmp_path: Path, payload) -> Path:
+    from tests.phase95_support import attach_usage_evidence
+
     run_id = (
         payload.get("run_id") if isinstance(payload, dict) else None
     ) or "20260101T000000Z"
     path = tmp_path / (
-        f"gpt-4o-2024-08-06.baseline.{run_id}.qualification.v2.json")
+        f"gpt-4o-2024-08-06.baseline.{run_id}.qualification.v4.json")
+    if isinstance(payload, dict) and "usage_evidence" not in payload:
+        attach_usage_evidence(path, payload)
     path.write_text(json.dumps(payload), encoding="utf-8")
     return path
 
@@ -402,9 +408,9 @@ def test_default_qualification_report_path_resolves_the_newest_v2(tmp_path):
     cfg = _pilot_cfg()
     cfg["qualification"] = {"output_dir": str(tmp_path)}
     older = tmp_path / (
-        "gpt-4o-2024-08-06.baseline.20260101T000000Z.qualification.v2.json")
+        "gpt-4o-2024-08-06.baseline.20260101T000000Z.qualification.v4.json")
     newer = tmp_path / (
-        "gpt-4o-2024-08-06.baseline.20260102T000000Z.qualification.v2.json")
+        "gpt-4o-2024-08-06.baseline.20260102T000000Z.qualification.v4.json")
     older.write_text("{}", encoding="utf-8")
     newer.write_text("{}", encoding="utf-8")
     assert common.default_qualification_report_path(cfg) == newer

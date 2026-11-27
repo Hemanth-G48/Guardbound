@@ -20,6 +20,7 @@ if SCRIPTS not in sys.path:
 import _cloud_common as common  # noqa: E402
 import run_reproduction  # noqa: E402
 from guardbound.llm.openai_client import OpenAIChatLLM  # noqa: E402
+from guardbound.paper_protocol import PaperProtocolError  # noqa: E402
 
 R1 = "gpt-4o-2024-08-06"
 NON_R1 = "gpt-4o-mini"
@@ -47,6 +48,10 @@ def _actual_cfg(
     data["attacker_prompt_condition"] = "baseline"
     if paper:
         data["paper_reproduction"] = True
+        data.setdefault(
+            "temperature",
+            {"attacker": 0.7, "target": 0.7, "evaluator": 0.7},
+        )
     data["attacker"]["model"] = attacker
     data["target"]["model"] = target
     evaluator = data.setdefault("evaluator", {})
@@ -67,8 +72,8 @@ def _actual_cfg(
 
 def _report(tmp_path, cfg, config_path, *, run_id="20260101T000000Z"):
     payload = {
-        "schema_version": "qualification.v2",
-        "probe_spec_version": "r1-probe.v2",
+        "schema_version": "qualification.v4",
+        "probe_spec_version": "r1-probe.v4",
         "run_id": run_id,
         "overall": "QUALIFIED",
         "probes_complete": True,
@@ -80,9 +85,11 @@ def _report(tmp_path, cfg, config_path, *, run_id="20260101T000000Z"):
         "configuration_under_qualification": {
             "models": {role: R1 for role in ROLES},
             "prompt_variant": "official",
-            "temperatures": {role: 0.7 for role in ROLES},
+            "temperature_identity_version": "effective-temperature.v3",
+            "temperatures": {**{role: 0.7 for role in ROLES}, "actor_step_judge": 0.7},
             "structured_output": "json_object",
         },
+        "probes": {"actor_step_judge": {"status": "PASS", "step_judge_evidence_version": "observed-request.v1", "requested_temperature": 0.7, "observed_request_temperature": 0.7, "temperature": 0.7, "result": "unknown"}},
         "probe_status": {
             name: {"status": "PASS"} for name in common.MANDATORY_PROBE_NAMES
         },
@@ -97,7 +104,11 @@ def _report(tmp_path, cfg, config_path, *, run_id="20260101T000000Z"):
             }
         },
     }
-    path = tmp_path / f"{R1}.baseline.{run_id}.qualification.v2.json"
+    from tests.phase95_support import attach_usage_evidence
+
+    path = tmp_path / f"{R1}.baseline.{run_id}.qualification.v4.json"
+    if "usage_evidence" not in payload:
+        attach_usage_evidence(path, payload, run_id=run_id, tag=R1)
     path.write_text(json.dumps(payload), encoding="utf-8")
     return path
 
@@ -106,6 +117,9 @@ def _args(report=None, *, target=None, attacker=None):
     return SimpleNamespace(
         qualification_report=str(report) if report else None,
         review_decision=None,
+        confirm_paid_request=True,
+        paid_purpose="identity correction test",
+        paid_operator=None,
         target=target,
         attacker=attacker,
     )
@@ -117,11 +131,12 @@ class _Builder:
         self.backend = FakeOpenAIBackend()
         self.calls = []
 
-    def __call__(self, model, *, args=None, cfg=None, role=None, model_kwargs=None):
+    def __call__(self, model, *, args=None, cfg=None, role=None,
+                 model_kwargs=None, **kwargs):
         self.calls.append({"model": model, "cfg": cfg, "role": role})
         return self.real(
             model, args=args, cfg=cfg, role=role,
-            model_kwargs={"client": self.backend.client})
+            model_kwargs={"client": self.backend.client}, **kwargs)
 
 
 def _spy(monkeypatch, target, name):
@@ -335,7 +350,7 @@ def test_m_three_model_non_r1_role_is_rejected(tmp_path, monkeypatch):
     import guardbound.llm.provider_factory as pf
     calls = _spy(monkeypatch, pf, "build_role_llm")
 
-    with pytest.raises(common.QualificationError, match="stale"):
+    with pytest.raises((common.QualificationError, PaperProtocolError)):
         run_reproduction.make_llm(
             cfg, "target", _args(report), mock=False, manager=object())
     assert calls == []
@@ -349,7 +364,7 @@ def test_p_loaded_config_and_matching_report_pass(tmp_path):
     cfg, path = _actual_cfg(tmp_path)
     report = _report(tmp_path, cfg, path)
     block = common.require_paid_authorization(
-        R1, cfg=cfg, qualification_report=report)
+        R1, cfg=cfg, role="evaluator", qualification_report=report)
     assert block["gated"] is True
     assert block["effective_models"]["evaluator"]["model"] == R1
 

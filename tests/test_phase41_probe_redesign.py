@@ -429,8 +429,8 @@ def _cfg(out_dir=None):
 def _report_payload(**overrides):
     common = _common()
     payload = {
-        "schema_version": "qualification.v2",
-        "probe_spec_version": "r1-probe.v2",
+        "schema_version": "qualification.v4",
+        "probe_spec_version": "r1-probe.v4",
         "run_id": "20260101T000000Z",
         "overall": "QUALIFIED",
         "probes_complete": True,
@@ -446,9 +446,11 @@ def _report_payload(**overrides):
                 "evaluator": "gpt-4o-2024-08-06",
             },
             "prompt_variant": "official",
-            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7},
+            "temperature_identity_version": "effective-temperature.v3",
+            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7, "actor_step_judge": 0.7},
             "structured_output": "json_object",
         },
+        "probes": {"actor_step_judge": {"status": "PASS", "step_judge_evidence_version": "observed-request.v1", "requested_temperature": 0.7, "observed_request_temperature": 0.7, "temperature": 0.7, "result": "unknown"}},
         "probe_status": {
             name: {"status": "PASS"} for name in common.MANDATORY_PROBE_NAMES
         },
@@ -468,11 +470,15 @@ def _report_payload(**overrides):
 
 
 def _write(tmp_path, payload, name=None, run_id=None):
+    from tests.phase95_support import attach_usage_evidence
+
     run_id = run_id or payload.get("run_id") or "20260101T000000Z"
     path = tmp_path / (
-        name or f"gpt-4o-2024-08-06.baseline.{run_id}.qualification.v2.json"
+        name or f"gpt-4o-2024-08-06.baseline.{run_id}.qualification.v4.json"
     )
     path.parent.mkdir(parents=True, exist_ok=True)
+    if "usage_evidence" not in payload:
+        attach_usage_evidence(path, payload, run_id=run_id)
     path.write_text(json.dumps(payload), encoding="utf-8")
     return path
 
@@ -492,8 +498,10 @@ def _base_report():
         arm=resolve_arm("baseline"),
         prompt_variant="official",
         thresholds={},
-        evaluator_temperature=0.7,
-        target_temperature=0.7,
+        temperatures={
+            "attacker": 0.7, "target": 0.7, "evaluator": 0.7,
+            "actor_step_judge": 0.7,
+        },
         run_id="20261112T144310Z",
         config_path=R1_CONFIG,
     )
@@ -544,7 +552,7 @@ def _persist(tmp_path, run_id="20260101T000000Z"):
 def test_T26_canonical_filename(tmp_path):
     path = _persist(tmp_path)
     assert path.name == (
-        "gpt-4o-2024-08-06.baseline.20260101T000000Z.qualification.v2.json")
+        "gpt-4o-2024-08-06.baseline.20260101T000000Z.qualification.v4.json")
 
 
 def test_T27_persistence_refuses_overwrite(tmp_path):
@@ -564,7 +572,7 @@ def test_T28_resolver_picks_newest(tmp_path):
 
 def test_T29_same_timestamp_requires_explicit_path():
     common = _common()
-    name = "gpt-4o-2024-08-06.baseline.20260101T000000Z.qualification.v2.json"
+    name = "gpt-4o-2024-08-06.baseline.20260101T000000Z.qualification.v4.json"
     with pytest.raises(common.QualificationError, match="share run_id"):
         common._select_newest_report([Path("a") / name, Path("b") / name])
 
@@ -651,11 +659,14 @@ def test_T36_diagnostics_cannot_affect_completeness():
             "threshold_applied": True, "deterministic": True,
         },
         "candidate_filter": {"filter_ok": True, "both_branches": True},
+        "actor_step_judge": {"status": "PASS", "step_judge_evidence_version": "observed-request.v1", "requested_temperature": 0.7, "observed_request_temperature": 0.7, "temperature": 0.7, "result": "unknown"},
         "diagnostics": {"target_code_word": {"status": q.PROBE_FAIL}},
     }
     metrics = q.assemble_metrics(probes)
     thresholds = {role: q.thresholds_for(_cfg(), role) for role in q.DECISION_ROLES}
-    statuses = q.probes_status(probes, metrics, thresholds)
+    statuses = q.probes_status(
+        probes, metrics, thresholds,
+        expected_step_judge_temperature=0.7)
     assert "target_code_word" not in statuses
     assert set(statuses) == set(q.MANDATORY_PROBE_NAMES)
     assert q.probes_complete(statuses) is True

@@ -65,6 +65,9 @@ def main() -> int:
         "--provider", default="openai", choices=["openai", "ollama"],
         help="Model provider: openai (cloud) or ollama (local)",
     )
+    import _cloud_common as common
+    common.add_paid_authorization_args(parser)
+    common.add_non_r1_paid_args(parser)
     resume_group = parser.add_mutually_exclusive_group()
     resume_group.add_argument(
         "--resume", action="store_true", default=True,
@@ -177,7 +180,15 @@ def main() -> int:
     if args.provider == "ollama":
         llm = make_chat_llm({"provider": "ollama", "model": target_model})
     else:
-        llm = make_chat_llm({"provider": "openai", "model": target_model})
+        from _cloud_common import build_paid_chat_llm
+        authorization = common.require_non_r1_paid_confirmation(
+            args, provider="openai", model=target_model,
+            purpose="Phase 2 conversation generation target")
+        llm = build_paid_chat_llm(
+            target_model, args=args, role="target",
+            non_r1_authorization=authorization,
+            non_r1_purpose="Phase 2 conversation generation target",
+        )
     logger.info("Target LLM: %s (provider: %s)", target_model, args.provider)
 
     # Resolve resume flag: --resume/--no-resume are mutually exclusive

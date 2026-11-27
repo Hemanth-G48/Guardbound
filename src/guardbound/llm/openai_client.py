@@ -90,7 +90,17 @@ from typing import Any, Callable, Iterable, Sequence
 
 from ..logging_utils import get_logger
 from .base import ChatLLM, DEFAULT_TEMPERATURE, Message
-from .paid_authorization import require_construction_authorization
+from .paid_authorization import (
+    NonR1PaidCapability,
+    PaidAuthorizationRequired,
+    QualificationCapability,
+    R1ExecutionIdentity,
+    R1_ROLES,
+    _verify_qualification_capability,
+    is_r1_model,
+    require_non_r1_paid_authorization,
+    require_r1_execution_identity,
+)
 from .cloud_errors import (
     NON_RETRYABLE_CATEGORIES,
     CloudAuthError,
@@ -299,11 +309,153 @@ class OpenAIChatLLM(ChatLLM):
 
     name = "openai"
 
+    def __setattr__(self, name, value):
+        if (getattr(self, "_qualification_lock", False)
+                and name in (
+                    "_client", "_qualification_client",
+                    "_qualification_probe", "_qualification_lock",
+                )):
+            raise AttributeError(
+                "qualification probe transport is immutable after construction")
+        object.__setattr__(self, name, value)
+
     def __init__(
         self,
         model_id: str,
         api_key_env: str = "OPENAI_API_KEY",
         *,
+        base_url: str | None = None,
+        organization: str | None = None,
+        project: str | None = None,
+        timeout_s: float | None = None,
+        max_output_tokens: int | None = None,
+        top_p: float | None = None,
+        structured_output: str | None = None,
+        json_schema: dict[str, Any] | None = None,
+        json_schema_name: str = "guardbound_output",
+        role: str = "",
+        ledger: UsageLedger | None = None,
+        client: Any | None = None,
+        api_key: str | None = None,
+        authorization: NonR1PaidCapability | None = None,
+        purpose: str | None = None,
+        r1_identity: R1ExecutionIdentity | None = None,
+        r1_config_sha256: str | None = None,
+        r1_role_config_sha256: str | None = None,
+        r1_report_sha256: str | None = None,
+        r1_review_sha256: str | None = None,
+        r1_run_id: str | None = None,
+        supports_temperature: bool | None = None,
+        retry_attempts: int = OFFICIAL_RETRY_ATTEMPTS,
+        retry_backoff: Sequence[float] | None = None,
+        sleep_fn: Callable[[float], None] | None = None,
+    ) -> None:
+        if not model_id:
+            raise ValueError("model_id is required for OpenAIChatLLM")
+        # Qualification probes lock their transport after initialization.
+        # Normal experiment clients remain mutable for their existing lifecycle.
+        object.__setattr__(self, "_qualification_probe", False)
+        object.__setattr__(self, "_qualification_client", None)
+        object.__setattr__(self, "_qualification_lock", False)
+        # Phase 45/99: the lowest common enforcement point. R1 requires an
+        # active qualification scope; non-R1 requires a separate exact
+        # capability. Both checks run before any key or SDK client access.
+        if is_r1_model(model_id):
+            if authorization is not None:
+                raise PaidAuthorizationRequired(
+                    "R1 OpenAI construction must use the R1 qualification gate, "
+                    "not a NonR1PaidCapability")
+            if r1_identity is None:
+                raise PaidAuthorizationRequired(
+                    f"R1 construction of {model_id!r} requires the gate's "
+                    "validated execution identity from the qualification/review "
+                    "gate; _authorized scope is not sufficient and "
+                    "qualification construction uses a separate private "
+                    "probe constructor")
+            require_r1_execution_identity(
+                r1_identity, model=str(model_id).strip(),
+                role=(role or None), config_sha256=r1_config_sha256,
+                role_config_sha256_expected=r1_role_config_sha256,
+                report_sha256=r1_report_sha256,
+                review_sha256=r1_review_sha256,
+                run_id=r1_run_id)
+            self._paid_authorization = None
+            self._paid_purpose = None
+        else:
+            require_non_r1_paid_authorization(
+                authorization, provider="openai", model=model_id,
+                purpose=purpose,
+            )
+            self._paid_authorization = authorization
+            self._paid_purpose = purpose
+        self._initialize(
+            model_id=model_id,
+            api_key_env=api_key_env,
+            base_url=base_url,
+            organization=organization,
+            project=project,
+            timeout_s=timeout_s,
+            max_output_tokens=max_output_tokens,
+            top_p=top_p,
+            structured_output=structured_output,
+            json_schema=json_schema,
+            json_schema_name=json_schema_name,
+            role=role,
+            ledger=ledger,
+            client=client,
+            api_key=api_key,
+            supports_temperature=supports_temperature,
+            retry_attempts=retry_attempts,
+            retry_backoff=retry_backoff,
+            sleep_fn=sleep_fn,
+        )
+
+    @classmethod
+    def _construct_qualification_probe(
+        cls,
+        **kwargs: Any,
+    ) -> "OpenAIChatLLM":
+        """Harness-only offline probe constructor; no capability, no authority.
+
+        Phase 120 removed qualification capability issuance. A probe may now be
+        built only on the exact offline mock transport. Paid qualification is
+        owned exclusively by the trusted service's fixed offline-qualification
+        operation, which constructs and executes probes internally and returns
+        a sanitized result rather than a reusable capability.
+        """
+        role = str(kwargs.get("role") or "")
+        if role not in R1_ROLES:
+            raise PaidAuthorizationRequired(
+                f"qualification probe requires role in {sorted(R1_ROLES)}")
+        from _cloud_common import OfflineMockClient  # harness type identity
+        if type(kwargs.get("client")) is not OfflineMockClient:
+            raise PaidAuthorizationRequired(
+                "qualification probe construction is only available on the "
+                "exact OfflineMockClient transport; paid qualification is "
+                "owned by the trusted service and returns no capability")
+        obj = cls.__new__(cls)
+        obj._paid_authorization = None
+        obj._paid_purpose = None
+        object.__setattr__(obj, "_qualification_probe", False)
+        object.__setattr__(obj, "_qualification_client", None)
+        object.__setattr__(obj, "_qualification_lock", False)
+        for key in (
+            "authorization", "purpose", "r1_identity", "r1_config_sha256",
+            "r1_role_config_sha256", "r1_report_sha256", "r1_review_sha256",
+            "r1_run_id",
+        ):
+            kwargs.pop(key, None)
+        obj._initialize(**kwargs)
+        object.__setattr__(obj, "_qualification_client", obj._client)
+        object.__setattr__(obj, "_qualification_probe", True)
+        object.__setattr__(obj, "_qualification_lock", True)
+        return obj
+
+    def _initialize(
+        self,
+        *,
+        model_id: str,
+        api_key_env: str = "OPENAI_API_KEY",
         base_url: str | None = None,
         organization: str | None = None,
         project: str | None = None,
@@ -324,10 +476,6 @@ class OpenAIChatLLM(ChatLLM):
     ) -> None:
         if not model_id:
             raise ValueError("model_id is required for OpenAIChatLLM")
-        # Phase 45: the lowest common enforcement point. R1 paid construction
-        # requires an active authorization context opened by the audited
-        # builders; this runs before any key or client access.
-        require_construction_authorization(model_id)
         mode = (structured_output or STRUCTURED_OUTPUT_JSON_OBJECT).strip().lower()
         if mode not in STRUCTURED_OUTPUT_MODES:
             raise ValueError(
@@ -486,8 +634,21 @@ class OpenAIChatLLM(ChatLLM):
         Raises a classified ``CloudAuthError`` when the key is missing, instead
         of letting the SDK raise a message that can vary by version.
         """
+        if getattr(self, "_qualification_probe", False):
+            return self._qualification_client
         if self._client is not None:
             return self._client
+
+        # Phase 119: the application holds no provider execution authority. A
+        # frozen-R1 client may be constructed for identity/orchestration tests,
+        # but it can never synthesize an SDK client here: provider construction
+        # and credential access belong to the trusted service.
+        if is_r1_model(self.model_id):
+            raise PaidAuthorizationRequired(
+                f"R1 provider execution is owned by the trusted service; the "
+                f"application must not construct an SDK client for "
+                f"{self.model_id!r}. Submit a fixed operation to the service "
+                "instead.")
 
         try:
             import openai

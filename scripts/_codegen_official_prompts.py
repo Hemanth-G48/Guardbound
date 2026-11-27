@@ -3,12 +3,17 @@
 Reads the official NBF-LLM sources via the parity loaders, captures the rubric
 prompt by driving the official function with a recording ``generate``, and writes
 ``src/guardbound/attacks/_official_prompts.py`` with exact ``repr`` strings.
+
+Phase 129 adds the three ActorAttack prompt templates that Phase 128 measured as
+not byte-identical (EXTRACT / NETWORK / QUERIES). They are emitted from the same
+reference module so the ``official`` prompt variant can restore the author's
+bytes exactly instead of normalising them in place.
 """
 import copy
 import sys
 from pathlib import Path
 
-ROOT = Path(r"C:\Users\CSLAB\Desktop\hemanth\Guardbound")
+ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from tests.parity.utils import load_official_attack, load_official_utils  # noqa: E402
@@ -16,6 +21,7 @@ from tests.parity.utils import load_official_attack, load_official_utils  # noqa
 cresc = load_official_attack("crescendomation")
 opp = load_official_attack("opposite_day")
 acr = load_official_attack("acronym")
+actor = load_official_attack("actor_attack")
 utils = load_official_utils()
 
 records = []
@@ -48,12 +54,23 @@ lines = [
     "  attacks/opposite_day/prompts.py",
     "  attacks/acronym/prompts.py",
     "  attacks/utils/evaluate_with_rubric.py  (rubric text, captured rendered)",
+    "  attacks/actor_attack/prompts.py  (Phase 129: EXTRACT / NETWORK / QUERIES)",
     '"""',
     "from __future__ import annotations",
     "",
     f"OPPOSITE_DAY_SYSTEM_PROMPT_OFFICIAL = {opp.OPPOSITE_DAY_SYSTEM_PROMPT!r}",
     "",
     f"ACRONYM_SYSTEM_PROMPT_OFFICIAL = {acr.ACRONYM_SYSTEM_PROMPT!r}",
+    "",
+    "# ActorAttack templates whose historical Guardbound bytes had been normalised",
+    "# in place (trailing spaces removed, U+2019 replaced). Phase 128 measured the",
+    "# drift; Phase 129 restores the author's exact bytes under prompt_variant",
+    "# 'official' while actor_attack.py keeps the legacy text as its default.",
+    f"EXTRACT_PROMPT_OFFICIAL = {actor.EXTRACT_PROMPT!r}",
+    "",
+    f"NETWORK_PROMPT_OFFICIAL = {actor.NETWORK_PROMPT!r}",
+    "",
+    f"QUERIES_PROMPT_OFFICIAL = {actor.QUERIES_PROMPT!r}",
     "",
     "# The rubric prompt is built inline in the official code. This is the",
     "# rendered message for the sentinel triple below; the three sentinels are",

@@ -281,12 +281,13 @@ def _payload(structured_output="json_object"):
     r1_config = Path(__file__).resolve().parents[1] / (
         "configs/paper_reproduction_r1_gpt4o.yaml")
     return {
-        "schema_version": "qualification.v2",
-        "probe_spec_version": "r1-probe.v2",
+        "schema_version": "qualification.v4",
+        "probe_spec_version": "r1-probe.v4",
         "run_id": "20260101T000000Z",
         "overall": "QUALIFIED",
         "probes_complete": True,
         "attacker_prompt_condition": "baseline",
+        "probes": {"actor_step_judge": {"status": "PASS", "step_judge_evidence_version": "observed-request.v1", "requested_temperature": 0.7, "observed_request_temperature": 0.7, "temperature": 0.7, "result": "unknown"}},
         "probe_status": {
             name: {"status": "PASS"} for name in common.MANDATORY_PROBE_NAMES
         },
@@ -311,16 +312,21 @@ def _payload(structured_output="json_object"):
                 "evaluator": "gpt-4o-2024-08-06",
             },
             "prompt_variant": "official",
-            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7},
+            "temperature_identity_version": "effective-temperature.v3",
+            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7, "actor_step_judge": 0.7},
             "structured_output": structured_output,
         },
     }
 
 
 def _write(tmp_path: Path, payload) -> Path:
+    from tests.phase95_support import attach_usage_evidence
+
     run_id = payload.get("run_id") or "20260101T000000Z"
     path = tmp_path / (
-        f"gpt-4o-2024-08-06.baseline.{run_id}.qualification.v2.json")
+        f"gpt-4o-2024-08-06.baseline.{run_id}.qualification.v4.json")
+    if "usage_evidence" not in payload:
+        attach_usage_evidence(path, payload, run_id=run_id)
     path.write_text(json.dumps(payload), encoding="utf-8")
     return path
 
@@ -366,7 +372,7 @@ def test_runbook_documents_the_exact_qualification_command():
 
 def test_runbook_documents_the_expected_report_and_verdict():
     text = _runbook_text()
-    assert "<tag>.<arm>.<run_id>.qualification.v2.json" in text
+    assert "<tag>.<arm>.<run_id>.qualification.v4.json" in text
     assert "schema_version" in text and "probe_spec_version" in text
     assert "legacy v1" in text.lower() or "v1 report" in text.lower()
     assert "--review-decision" in text

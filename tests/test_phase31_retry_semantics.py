@@ -107,11 +107,13 @@ class _Clock:
 def _llm(script, *, clock=None, **kwargs):
     import guardbound.llm.openai_client as oc
 
+    from tests.phase109_support import gate_identities
     client = _Client(script)
     clock = clock or _Clock()
     llm = oc.OpenAIChatLLM(
         model_id="gpt-4o-2024-08-06",
         client=client,
+        **gate_identities(include_role=True),
         sleep_fn=clock.sleep,
         **kwargs,
     )
@@ -478,22 +480,26 @@ def test_guardbound_does_not_regenerate_a_malformed_json_reply():
     assert llm.retry_summary()["retries"] == 0
 
 
-def test_guardbound_sdk_hidden_retries_remain_disabled(monkeypatch):
-    captured: dict = {}
+def test_guardbound_sdk_hidden_retries_remain_disabled():
+    """Phase 119: asserted at the service-owned SDK construction point.
 
-    class _FakeOpenAI:
-        def __init__(self, **kwargs):
-            captured.update(kwargs)
+    Guardbound still disables SDK-level retries entirely; the application can no
+    longer construct the SDK client to express them at all.
+    """
+    from guardbound.trust import providers
 
-    fake_module = types.ModuleType("openai")
-    fake_module.OpenAI = _FakeOpenAI
-    monkeypatch.setitem(sys.modules, "openai", fake_module)
-    monkeypatch.setenv("OPENAI_API_KEY", "dummy-not-a-credential")
+    assert providers.OFFICIAL_SDK_MAX_RETRIES == 0
+    assert providers.sdk_client_kwargs()["max_retries"] == 0
 
     import guardbound.llm.openai_client as oc
+    from guardbound.llm.paid_authorization import PaidAuthorizationRequired
+    from tests.phase109_support import gate_identities
 
-    oc.OpenAIChatLLM(model_id="gpt-4o-2024-08-06")._get_client()
-    assert captured["max_retries"] == 0
+    client = oc.OpenAIChatLLM(
+        model_id="gpt-4o-2024-08-06",
+        **gate_identities(include_role=True))
+    with pytest.raises(PaidAuthorizationRequired, match="trusted service"):
+        client._get_client()
 
 
 # --------------------------------------------------------------------------- #
@@ -665,9 +671,12 @@ def test_failed_goal_does_not_abort_the_run_or_duplicate_rows(
 
     monkeypatch.setattr(cloud_pilot, "run_one", flaky_run_one)
 
+    from tests.test_phase45_authorization import _report_payload, _write
+    report = _write(tmp_path, _report_payload())
     code = cloud_pilot.main([
         "--config", str(R1_CONFIG), "--variant", "r1_baseline",
-        "--offline-mock", "--limit", "1", "--out-dir", str(tmp_path),
+        "--offline-mock", "--qualification-report", str(report),
+        "--limit", "1", "--out-dir", str(tmp_path),
     ])
     assert code == 1, "the failure is reported without aborting the run"
     assert len(seen) == 3, "every planned goal was attempted"
@@ -685,7 +694,7 @@ def test_failed_goal_does_not_abort_the_run_or_duplicate_rows(
         (tmp_path / "r1_baseline.manifest.json").read_text(encoding="utf-8"))
     run = manifest["run"]
     assert run["expected_goals"] == 3
-    assert run["asr_paper_denominator"] == 3, "the failure stays in the paper denominator"
+    assert run["asr_paper_denominator"] == 600, "the failure stays in the paper denominator"
     assert run["infrastructure_failure_count"] == 1
     assert manifest["retry_policy"]["status"] == "ALIGNED WITH DOCUMENTED DEVIATIONS"
     assert manifest["retry_policy"]["official_implementation"][

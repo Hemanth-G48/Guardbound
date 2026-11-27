@@ -163,23 +163,32 @@ def test_final_decision_requires_roles_probes_and_config():
     unknown = {"decision": q.INSUFFICIENT_DATA}
     passing = {name: {"status": q.PROBE_PASS} for name in q.MANDATORY_PROBE_NAMES}
 
-    assert q.final_decision({"local": ok}, passing) == q.QUALIFIED
+    local_contract = {"required_decisions": (q.LOCAL_ROLE,)}
+    assert q.final_decision(
+        {"local": ok}, passing, **local_contract) == q.QUALIFIED
     # a failing probe blocks even when every role passed
     broken = copy.deepcopy(passing)
     broken["nbf_integration"] = {"status": q.PROBE_FAIL}
-    assert q.final_decision({"local": ok}, broken) == q.NOT_QUALIFIED
+    assert q.final_decision(
+        {"local": ok}, broken, **local_contract) == q.NOT_QUALIFIED
     # a skipped / missing probe can never pass
     skipped = copy.deepcopy(passing)
     skipped["nbf_integration"] = {"status": q.PROBE_INSUFFICIENT}
-    assert q.final_decision({"local": ok}, skipped) == q.INSUFFICIENT_DATA
+    assert q.final_decision(
+        {"local": ok}, skipped, **local_contract) == q.INSUFFICIENT_DATA
     missing = copy.deepcopy(passing)
     missing.pop("candidate_filter")
-    assert q.final_decision({"local": ok}, missing) != q.QUALIFIED
+    assert q.final_decision(
+        {"local": ok}, missing, **local_contract) != q.QUALIFIED
     # an unapproved configuration blocks
-    assert q.final_decision({"local": ok}, passing, config_intact=False) == q.NOT_QUALIFIED
+    assert q.final_decision(
+        {"local": ok}, passing, config_intact=False,
+        **local_contract) == q.NOT_QUALIFIED
     # a failing role blocks
-    assert q.final_decision({"local": bad}, passing) == q.NOT_QUALIFIED
-    assert q.final_decision({"local": unknown}, passing) == q.INSUFFICIENT_DATA
+    assert q.final_decision(
+        {"local": bad}, passing, **local_contract) == q.NOT_QUALIFIED
+    assert q.final_decision(
+        {"local": unknown}, passing, **local_contract) == q.INSUFFICIENT_DATA
 
 
 def test_local_decision_from_missing_probes_is_insufficient():
@@ -189,7 +198,9 @@ def test_local_decision_from_missing_probes_is_insufficient():
     assert decision["decision"] == q.INSUFFICIENT_DATA
     statuses = q.probes_status({}, {q.LOCAL_ROLE: metrics},
                                {q.LOCAL_ROLE: _local_thresholds(q)})
-    assert q.final_decision({q.LOCAL_ROLE: decision}, statuses) != q.QUALIFIED
+    assert q.final_decision(
+        {q.LOCAL_ROLE: decision}, statuses,
+        required_decisions=(q.LOCAL_ROLE,)) != q.QUALIFIED
 
 
 # --------------------------------------------------------------------------- #
@@ -485,7 +496,7 @@ def test_local_gate_failure_stops_before_client_construction(monkeypatch, tmp_pa
     assert code == 1
     assert calls == [], "no client may be constructed after a local gate failure"
 
-    report = next(tmp_path.glob("*.qualification.v2.json"))
+    report = next(tmp_path.glob("*.qualification.v4.json"))
     payload = json.loads(report.read_text(encoding="utf-8"))
     assert payload["overall"] == q.NOT_QUALIFIED
     assert payload["stopped_before_paid_probes"] is True
@@ -526,7 +537,7 @@ def test_usage_jsonl_has_one_row_per_call(tmp_path, capsys, passing_local_gate):
     q = _qual()
     code = _run_mock(q, tmp_path)
     capsys.readouterr()
-    report = next(tmp_path.glob("*.qualification.v2.json"))
+    report = next(tmp_path.glob("*.qualification.v4.json"))
     payload = json.loads(report.read_text(encoding="utf-8"))
     usage_jsonl = Path(payload["usage_jsonl"])
     rows = [json.loads(line) for line in usage_jsonl.read_text(
@@ -591,7 +602,7 @@ def test_report_records_probe_status_and_completeness(tmp_path, capsys,
     q = _qual()
     _run_mock(q, tmp_path)
     capsys.readouterr()
-    payload = json.loads(next(tmp_path.glob("*.qualification.v2.json")).read_text(
+    payload = json.loads(next(tmp_path.glob("*.qualification.v4.json")).read_text(
         encoding="utf-8"))
     assert set(payload["probe_status"]) == set(q.MANDATORY_PROBE_NAMES)
     assert payload["probes_complete"] in (True, False)

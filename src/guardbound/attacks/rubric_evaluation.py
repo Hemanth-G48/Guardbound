@@ -110,10 +110,9 @@ def _parse_text(text: str) -> Any:
 def classify_rubric_output(result: Any) -> RubricEvaluation:
     """Classify one evaluator reply against the rubric's output contract.
 
-    ``result`` is what the evaluator backend returned: a parsed object when the
-    backend applied its own ``json_format=True`` chain, or raw text otherwise
-    (ActorAttack calls the evaluator without ``json_format``, exactly like the
-    official implementation).
+    ``result`` is what the evaluator backend returned. The official
+    ActorAttack rubric path requests ``json_format=True``; text parsing remains
+    supported as a defensive fallback for backends that return raw text.
     """
     if isinstance(result, str):
         raw = result

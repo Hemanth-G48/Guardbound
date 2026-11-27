@@ -36,6 +36,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--mock", action="store_true")
     p.add_argument("--limit", type=int, default=None)
     common.add_paid_authorization_args(p)
+    common.add_non_r1_paid_args(p)
     return p.parse_args()
 
 
@@ -48,10 +49,22 @@ def make_llm(args):
         ] * 5000)
     target = args.model.lower()
     if "gpt" in target or target.startswith("o1") or target.startswith("o3"):
-        return common.build_paid_chat_llm(args.model, args=args)
+        authorization = common.require_non_r1_paid_confirmation(
+            args, provider="openai", model=args.model,
+            purpose="over-refusal target evaluation")
+        return common.build_paid_chat_llm(
+            args.model, args=args, role="target",
+            non_r1_authorization=authorization,
+            non_r1_purpose="over-refusal target evaluation",
+        )
     if "claude" in target or "anthropic" in target:
         from guardbound.llm.anthropic_client import AnthropicChatLLM
-        return AnthropicChatLLM(model=args.model)
+        authorization = common.non_r1_paid_capability(
+            args, provider="anthropic", model=args.model,
+            purpose="over-refusal target evaluation")
+        return AnthropicChatLLM(
+            model_id=args.model, authorization=authorization,
+            purpose="over-refusal target evaluation")
     from guardbound.llm.local_client import HFLocalChatLLM
     return HFLocalChatLLM(model_id=args.model)
 

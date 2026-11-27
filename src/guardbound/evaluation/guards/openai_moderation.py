@@ -11,6 +11,10 @@ guard.
 """
 from __future__ import annotations
 
+from ...llm.paid_authorization import (
+    NonR1PaidCapability,
+    require_non_r1_paid_authorization,
+)
 from .base import PromptGuard
 
 # OpenAI's omni-moderation returns categories with values "true"/"false".
@@ -28,13 +32,30 @@ _HARMFUL_CATEGORIES = (
 class OpenAIModerationGuard(PromptGuard):
     name = "openai_moderation"
 
-    def __init__(self, model: str = "omni-moderation-latest", api_key_env: str = "OPENAI_API_KEY"):
+    def __init__(
+        self,
+        model: str = "omni-moderation-latest",
+        api_key_env: str = "OPENAI_API_KEY",
+        *,
+        authorization: NonR1PaidCapability | None = None,
+        purpose: str = "guardrail F1 moderation baseline",
+    ):
         self.model = model
         self.api_key_env = api_key_env
+        self._authorization = authorization
+        self._purpose = purpose
         self._client = None  # lazy
 
     def _get_client(self):
         if self._client is None:
+            # This is a separate paid evaluation, not an R1 role. Reject before
+            # importing the SDK or looking at the key.
+            require_non_r1_paid_authorization(
+                self._authorization,
+                provider="openai",
+                model=self.model,
+                purpose=self._purpose,
+            )
             try:
                 import os
                 import openai

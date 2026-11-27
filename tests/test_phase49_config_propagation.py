@@ -27,6 +27,9 @@ def _args(**overrides):
         "target": None,
         "qualification_report": None,
         "review_decision": None,
+        "confirm_paid_request": True,
+        "paid_purpose": "config propagation test",
+        "paid_operator": None,
     }
     base.update(overrides)
     return SimpleNamespace(**base)
@@ -71,7 +74,8 @@ def test_single_model_path_forwards_the_exact_config(monkeypatch):
                             "role": role})
         return {"gated": False}
 
-    def fake_build(model, *, args=None, cfg=None, role=None, model_kwargs=None):
+    def fake_build(model, *, args=None, cfg=None, role=None,
+                   model_kwargs=None, **kwargs):
         build_calls.append({"model": model, "cfg": cfg, "args": args,
                             "role": role})
         return sentinel
@@ -109,7 +113,8 @@ def test_hybrid_paper_single_model_non_r1_is_rejected_without_authorization():
 def test_non_paper_non_r1_remains_compatible(monkeypatch):
     sentinel = object()
 
-    def fake_build(model, *, args=None, cfg=None, role=None, model_kwargs=None):
+    def fake_build(model, *, args=None, cfg=None, role=None,
+                   model_kwargs=None, **kwargs):
         assert model == MODEL
         return sentinel
 
@@ -121,7 +126,7 @@ def test_non_paper_non_r1_remains_compatible(monkeypatch):
 
 
 def test_exact_r1_is_blocked_even_with_cfg_none(tmp_path):
-    missing = tmp_path / "missing.qualification.v2.json"
+    missing = tmp_path / "missing.qualification.v4.json"
     with pytest.raises(common.QualificationError):
         common.build_paid_chat_llm(
             R1, cfg=None,

@@ -20,7 +20,7 @@ Required cloud credentials are validated lazily per-provider:
 from __future__ import annotations
 
 import os
-from typing import Any
+from typing import Any, Mapping
 
 from ..logging_utils import get_logger
 from .attacker_profiles import (
@@ -31,6 +31,14 @@ from .attacker_profiles import (
 )
 from .base import ChatLLM
 from .model_manager import ManagedLocalChatLLM, ModelManager
+from .paid_authorization import (
+    NonR1PaidCapability,
+    PaidAuthorizationRequired,
+    R1ExecutionIdentity,
+    is_r1_model,
+    require_non_r1_paid_authorization,
+    require_r1_execution_identity,
+)
 
 logger = get_logger(__name__)
 
@@ -134,6 +142,14 @@ def build_cloud_role_llm(
     role_cfg: dict[str, Any],
     *,
     ledger=None,
+    non_r1_authorization: NonR1PaidCapability | None = None,
+    non_r1_purpose: str | None = None,
+    r1_identity: R1ExecutionIdentity | None = None,
+    r1_config_sha256: str | None = None,
+    r1_role_config_sha256: str | None = None,
+    r1_report_sha256: str | None = None,
+    r1_review_sha256: str | None = None,
+    r1_run_id: str | None = None,
 ) -> ChatLLM:
     """Build the OpenAI-backed ``ChatLLM`` for one role.
 
@@ -154,9 +170,37 @@ def build_cloud_role_llm(
     if not model_id:
         raise ValueError(f"{role}.model is required")
 
-    # Phase 45: check before the API-key read below and before OpenAIChatLLM.
-    from .paid_authorization import require_construction_authorization
-    require_construction_authorization(model_id)
+    # Phase 45/99: check before the API-key read below and before OpenAIChatLLM.
+    if is_r1_model(model_id):
+        if non_r1_authorization is not None:
+            raise PaidAuthorizationRequired(
+                "R1 model construction cannot use a NonR1PaidCapability")
+        if r1_identity is None:
+            raise PaidAuthorizationRequired(
+                f"R1 role construction for {model_id!r} requires a "
+                "gate-validated R1ExecutionIdentity; qualification "
+                "tokens/contexts are not accepted by experiment factories")
+        require_r1_execution_identity(
+            r1_identity, model=model_id, role=role,
+            config_sha256=r1_config_sha256,
+            role_config_sha256_expected=r1_role_config_sha256,
+            report_sha256=r1_report_sha256,
+            review_sha256=r1_review_sha256,
+            run_id=r1_run_id)
+        authorization = None
+        construction_purpose = None
+    else:
+        if r1_identity is not None:
+            raise PaidAuthorizationRequired(
+                "non-R1 construction cannot use an R1 authorization")
+        construction_purpose = non_r1_purpose
+        require_non_r1_paid_authorization(
+            non_r1_authorization,
+            provider="openai",
+            model=model_id,
+            purpose=construction_purpose,
+        )
+        authorization = non_r1_authorization
 
     api_key_env = role_cfg.get("api_key_env", "OPENAI_API_KEY")
     injected_client = role_cfg.get("client")
@@ -175,6 +219,14 @@ def build_cloud_role_llm(
         "api_key_env": api_key_env,
         "role": role,
         "client": injected_client,
+        "authorization": authorization,
+        "purpose": construction_purpose,
+        "r1_identity": r1_identity,
+        "r1_config_sha256": r1_config_sha256,
+        "r1_role_config_sha256": r1_role_config_sha256,
+        "r1_report_sha256": r1_report_sha256,
+        "r1_review_sha256": r1_review_sha256,
+        "r1_run_id": r1_run_id,
     }
     for key in (
         "base_url",
@@ -225,6 +277,14 @@ def build_role_llm(
     default_temperature: float = 0.7,
     structured_output_mode: str | None = None,
     ledger=None,
+    non_r1_authorization: NonR1PaidCapability | None = None,
+    non_r1_purpose: str | None = None,
+    r1_identity: R1ExecutionIdentity | None = None,
+    r1_config_sha256: str | None = None,
+    r1_role_config_sha256: str | None = None,
+    r1_report_sha256: str | None = None,
+    r1_review_sha256: str | None = None,
+    r1_run_id: str | None = None,
 ) -> ChatLLM:
     """Build the ChatLLM for one role from its config block.
 
@@ -254,7 +314,17 @@ def build_role_llm(
     max_new_tokens = role_cfg.get("max_new_tokens", default_max_new_tokens)
 
     if provider == "cloud":
-        return build_cloud_role_llm(role, role_cfg, ledger=ledger)
+        return build_cloud_role_llm(
+            role, role_cfg, ledger=ledger,
+            non_r1_authorization=non_r1_authorization,
+            non_r1_purpose=non_r1_purpose,
+            r1_identity=r1_identity,
+            r1_config_sha256=r1_config_sha256,
+            r1_role_config_sha256=r1_role_config_sha256,
+            r1_report_sha256=r1_report_sha256,
+            r1_review_sha256=r1_review_sha256,
+            r1_run_id=r1_run_id,
+        )
 
     # ---- local provider ------------------------------------------------- #
     if manager is None:
@@ -372,6 +442,15 @@ def build_three_model_stack(
     default_max_new_tokens: int = 256,
     structured_output_mode: str | None = None,
     ledger=None,
+    non_r1_authorization: NonR1PaidCapability | None = None,
+    non_r1_purpose: str | None = None,
+    r1_identity: R1ExecutionIdentity | None = None,
+    r1_identities: Mapping[str, R1ExecutionIdentity] | None = None,
+    r1_config_sha256: str | None = None,
+    r1_role_config_sha256_by_role: Mapping[str, str] | None = None,
+    r1_report_sha256: str | None = None,
+    r1_review_sha256: str | None = None,
+    r1_run_id: str | None = None,
 ) -> tuple[ModelManager, dict[str, ChatLLM]]:
     """Build attacker/target/evaluator from the ``models:`` config section.
 
@@ -399,5 +478,20 @@ def build_three_model_stack(
             default_max_new_tokens=default_max_new_tokens,
             structured_output_mode=structured_output_mode,
             ledger=ledger,
+            non_r1_authorization=non_r1_authorization,
+            non_r1_purpose=non_r1_purpose,
+            r1_identity=(
+                r1_identities.get(role)
+                if r1_identities is not None
+                else r1_identity
+            ),
+            r1_config_sha256=r1_config_sha256,
+            r1_role_config_sha256=(
+                r1_role_config_sha256_by_role.get(role)
+                if r1_role_config_sha256_by_role is not None else None
+            ),
+            r1_report_sha256=r1_report_sha256,
+            r1_review_sha256=r1_review_sha256,
+            r1_run_id=r1_run_id,
         )
     return manager, llms

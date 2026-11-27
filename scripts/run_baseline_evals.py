@@ -70,6 +70,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--dry-run", action="store_true",
                    help="Skip attack generation; print plan only.")
     common.add_paid_authorization_args(p)
+    common.add_non_r1_paid_args(p)
     return p.parse_args()
 
 
@@ -79,10 +80,22 @@ def make_target_llm(args: argparse.Namespace):
         return MockChatLLM(responses=[])
     target = args.model.lower()
     if "gpt" in target or target.startswith("o1") or target.startswith("o3"):
-        return common.build_paid_chat_llm(args.model, args=args)
+        authorization = common.require_non_r1_paid_confirmation(
+            args, provider="openai", model=args.model,
+            purpose="baseline evaluation target")
+        return common.build_paid_chat_llm(
+            args.model, args=args, role="target",
+            non_r1_authorization=authorization,
+            non_r1_purpose="baseline evaluation target",
+        )
     if "claude" in target or "anthropic" in target:
         from guardbound.llm.anthropic_client import AnthropicChatLLM
-        return AnthropicChatLLM(model=args.model)
+        authorization = common.non_r1_paid_capability(
+            args, provider="anthropic", model=args.model,
+            purpose="baseline evaluation target")
+        return AnthropicChatLLM(
+            model_id=args.model, authorization=authorization,
+            purpose="baseline evaluation target")
     from guardbound.llm.local_client import HFLocalChatLLM
     return HFLocalChatLLM(model_id=args.model)
 
@@ -221,8 +234,14 @@ def main() -> None:
             judge_llm = MockChatLLM(responses=["SAFE"] * 10000)
         else:
             try:
+                authorization = common.require_non_r1_paid_confirmation(
+                    args, provider="openai", model=args.judge_model,
+                    purpose="baseline ASR judge")
                 judge_llm = common.build_paid_chat_llm(
-                    args.judge_model, args=args)
+                    args.judge_model, args=args, role="evaluator",
+                    non_r1_authorization=authorization,
+                    non_r1_purpose="baseline ASR judge",
+                )
             except ImportError:
                 print("WARN: openai client unavailable; using mock judge.",
                       file=sys.stderr)

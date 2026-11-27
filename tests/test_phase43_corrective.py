@@ -284,8 +284,8 @@ def _cfg():
 def _report_payload(**overrides):
     common = _common()
     payload = {
-        "schema_version": "qualification.v2",
-        "probe_spec_version": "r1-probe.v2",
+        "schema_version": "qualification.v4",
+        "probe_spec_version": "r1-probe.v4",
         "run_id": "20260101T000000Z",
         "overall": "QUALIFIED",
         "probes_complete": True,
@@ -301,9 +301,11 @@ def _report_payload(**overrides):
                 "evaluator": R1_MODEL,
             },
             "prompt_variant": "official",
-            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7},
+            "temperature_identity_version": "effective-temperature.v3",
+            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7, "actor_step_judge": 0.7},
             "structured_output": "json_object",
         },
+        "probes": {"actor_step_judge": {"status": "PASS", "step_judge_evidence_version": "observed-request.v1", "requested_temperature": 0.7, "observed_request_temperature": 0.7, "temperature": 0.7, "result": "unknown"}},
         "probe_status": {
             name: {"status": "PASS"} for name in common.MANDATORY_PROBE_NAMES
         },
@@ -323,9 +325,14 @@ def _report_payload(**overrides):
 
 
 def _write(tmp_path, payload, name=None):
+    from tests.phase95_support import attach_usage_evidence
+
     run_id = payload.get("run_id") or "20260101T000000Z"
     path = tmp_path / (
-        name or f"{R1_MODEL}.baseline.{run_id}.qualification.v2.json")
+        name or f"{R1_MODEL}.baseline.{run_id}.qualification.v4.json")
+    if "usage_evidence" not in payload:
+        attach_usage_evidence(
+            path, payload, run_id=run_id, tag=R1_MODEL)
     path.write_text(json.dumps(payload), encoding="utf-8")
     return path
 
@@ -455,7 +462,7 @@ def test_filename_run_id_mismatch_is_rejected(tmp_path):
     payload = _report_payload()
     path = _write(
         tmp_path, payload,
-        name=f"{R1_MODEL}.baseline.20260102T000000Z.qualification.v2.json")
+        name=f"{R1_MODEL}.baseline.20260102T000000Z.qualification.v4.json")
     with pytest.raises(common.QualificationError, match="canonical filename"):
         common.require_qualification(_cfg(), path)
 
@@ -518,14 +525,14 @@ def test_valid_no_trigger_report_passes(tmp_path):
 # --------------------------------------------------------------------------- #
 
 def _missing(tmp_path):
-    return tmp_path / "missing.qualification.v2.json"
+    return tmp_path / "missing.qualification.v4.json"
 
 
 def test_r1_paid_model_without_report_is_blocked(tmp_path):
     common = _common()
     with pytest.raises(common.QualificationError):
         common.require_paid_authorization(
-            R1_MODEL, qualification_report=_missing(tmp_path))
+            R1_MODEL, role="target", qualification_report=_missing(tmp_path))
 
 
 def test_non_r1_model_is_not_gated(tmp_path):
@@ -539,7 +546,7 @@ def test_old_qualification_purpose_string_is_rejected(tmp_path):
     common = _common()
     with pytest.raises(TypeError):
         common.require_paid_authorization(
-            R1_MODEL, qualification_report=_missing(tmp_path),
+            R1_MODEL, role="target", qualification_report=_missing(tmp_path),
             purpose="qualification")
 
 
@@ -547,7 +554,7 @@ def test_r1_paid_model_with_valid_report_and_no_trigger_passes(tmp_path):
     common = _common()
     report = _write(tmp_path, _report_payload())
     block = common.require_paid_authorization(
-        R1_MODEL, qualification_report=report)
+        R1_MODEL, role="target", qualification_report=report)
     assert block["gated"] is True
     assert block["qualification"]["overall"] == "QUALIFIED"
     assert block["review_decision"] is None
@@ -561,13 +568,13 @@ def test_r1_paid_model_with_trigger_needs_bound_decision(tmp_path):
     report = _write(tmp_path, report_payload)
     with pytest.raises(common.QualificationError, match="review"):
         common.require_paid_authorization(
-            R1_MODEL, qualification_report=report)
+            R1_MODEL, role="target", qualification_report=report)
 
     verified = common.require_qualification(_cfg(), report)
     decision_path = tmp_path / "decision.json"
     decision_path.write_text(json.dumps(_decision(verified)), encoding="utf-8")
     block = common.require_paid_authorization(
-        R1_MODEL, qualification_report=report,
+        R1_MODEL, role="target", qualification_report=report,
         review_decision=decision_path)
     assert block["review_decision"]["decision"] == "accept_degradation"
 

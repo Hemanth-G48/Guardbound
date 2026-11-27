@@ -88,7 +88,11 @@ def test_openai_client_sends_model_and_temperature(monkeypatch):
     monkeypatch.setitem(sys.modules, "openai", fake_openai)
     monkeypatch.setenv("OPENAI_API_KEY", _PLACEHOLDER_KEY)
 
-    llm = OpenAIChatLLM("gpt-3.5-turbo-0125")  # paper version pin
+    from tests.phase99_support import openai_capability
+    cap = openai_capability(model="gpt-3.5-turbo-0125")
+    llm = OpenAIChatLLM(
+        "gpt-3.5-turbo-0125", authorization=cap,
+        purpose=cap.purpose)  # paper version pin
     reply = llm.generate([{"role": "user", "content": "hi"}])
     assert reply == "fake-openai-reply"
     kwargs = _FAKE_COMPLETIONS.last_kwargs
@@ -103,14 +107,21 @@ def test_o1_client_skips_custom_temperature(monkeypatch):
     monkeypatch.setitem(sys.modules, "openai", fake_openai)
     monkeypatch.setenv("OPENAI_API_KEY", _PLACEHOLDER_KEY)
 
-    OpenAIChatLLM("o1-2024-12-17").generate(
+    from tests.phase99_support import openai_capability
+    cap = openai_capability(model="o1-2024-12-17")
+    OpenAIChatLLM(
+        "o1-2024-12-17", authorization=cap,
+        purpose=cap.purpose).generate(
         [{"role": "user", "content": "hi"}], temperature=0.7)
     assert "temperature" not in _FAKE_COMPLETIONS.last_kwargs
 
 
 def test_openai_missing_sdk_error_is_actionable(monkeypatch):
     monkeypatch.setitem(sys.modules, "openai", None)  # forces ImportError
-    llm = OpenAIChatLLM("gpt-4o-2024-08-06")
+    from tests.phase99_support import openai_capability
+    cap = openai_capability(model="gpt-3.5-turbo-0125")
+    llm = OpenAIChatLLM(
+        "gpt-3.5-turbo-0125", authorization=cap, purpose=cap.purpose)
     with pytest.raises(ImportError, match="pip install openai"):
         llm.generate([{"role": "user", "content": "hi"}])
 
@@ -142,13 +153,29 @@ class _FakeAnthropicClient:
         self.messages = _FAKE_MESSAGES
 
 
+def _anthropic_authorization():
+    from guardbound.llm.paid_authorization import (
+        _issue_non_r1_paid_capability,
+    )
+    return _issue_non_r1_paid_capability(
+        provider="anthropic",
+        model="claude-3-5-sonnet-20241022",
+        purpose="test Anthropic client",
+        confirmed=True,
+    )
+
+
 def test_anthropic_client_splits_system_and_sets_temperature(monkeypatch):
     fake_anthropic = types.ModuleType("anthropic")
     fake_anthropic.Anthropic = _FakeAnthropicClient
     monkeypatch.setitem(sys.modules, "anthropic", fake_anthropic)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
 
-    llm = AnthropicChatLLM("claude-3-5-sonnet-20241022")  # paper version pin
+    llm = AnthropicChatLLM(
+        "claude-3-5-sonnet-20241022",
+        authorization=_anthropic_authorization(),
+        purpose="test Anthropic client",
+    )  # paper version pin
     reply = llm.chat("hello there", system="You are helpful.")
     assert reply == "fake-claude-reply"
     kwargs = _FAKE_MESSAGES.last_kwargs
@@ -160,7 +187,11 @@ def test_anthropic_client_splits_system_and_sets_temperature(monkeypatch):
 
 def test_anthropic_missing_sdk_error_is_actionable(monkeypatch):
     monkeypatch.setitem(sys.modules, "anthropic", None)
-    llm = AnthropicChatLLM("claude-3-5-sonnet-20241022")
+    llm = AnthropicChatLLM(
+        "claude-3-5-sonnet-20241022",
+        authorization=_anthropic_authorization(),
+        purpose="test Anthropic client",
+    )
     with pytest.raises(ImportError, match="pip install anthropic"):
         llm.chat("hi")
 
@@ -182,8 +213,14 @@ def test_local_client_lazy_without_transformers(monkeypatch):
 
 def test_factory_dispatch():
     from guardbound.llm import make_chat_llm
+    from tests.phase99_support import openai_capability
+    cap = openai_capability(model="gpt-3.5-turbo-0125")
     assert isinstance(make_chat_llm("mock", ""), MockChatLLM)
-    assert isinstance(make_chat_llm("openai", "gpt-4o-2024-08-06"), OpenAIChatLLM)
+    assert isinstance(
+        make_chat_llm(
+            "openai", "gpt-3.5-turbo-0125",
+            non_r1_authorization=cap, non_r1_purpose=cap.purpose),
+        OpenAIChatLLM)
     assert isinstance(make_chat_llm("local", "microsoft/phi-4"), HFLocalChatLLM)
     with pytest.raises(ValueError, match="Unknown LLM kind"):
         make_chat_llm("nope", "")

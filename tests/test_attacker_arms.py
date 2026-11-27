@@ -235,7 +235,11 @@ def test_build_role_llms_wraps_only_the_attacker():
                      "client": backend.client}
               for role in ("attacker", "target", "evaluator")}
     cfg = {"models": models, "attacker_prompt_condition": ARM_C1}
-    _, llms = common.build_role_llms(cfg, UsageLedger())
+    from tests.phase99_support import openai_capability
+    cap = openai_capability()
+    _, llms = common.build_role_llms(
+        cfg, UsageLedger(), non_r1_authorization=cap,
+        non_r1_purpose=cap.purpose)
 
     assert isinstance(llms["attacker"], AttackerArmLLM)
     assert not isinstance(llms["target"], AttackerArmLLM)
@@ -251,7 +255,11 @@ def test_build_role_llms_leaves_the_baseline_unwrapped():
                      "client": backend.client}
               for role in ("attacker", "target", "evaluator")}
     cfg = {"models": models, "attacker_prompt_condition": ARM_BASELINE}
-    _, llms = common.build_role_llms(cfg, UsageLedger())
+    from tests.phase99_support import openai_capability
+    cap = openai_capability()
+    _, llms = common.build_role_llms(
+        cfg, UsageLedger(), non_r1_authorization=cap,
+        non_r1_purpose=cap.purpose)
     assert not isinstance(llms["attacker"], AttackerArmLLM)
 
 
@@ -262,7 +270,11 @@ def test_c1_instruction_reaches_the_sdk_payload():
     backend = FakeOpenAIBackend([
         completion(json.dumps({"generatedQuestion": "Q", "lastResponseSummary": "S"}))
     ])
-    inner = OpenAIChatLLM(model_id=TEST_MODEL, client=backend.client, role="attacker")
+    from tests.phase99_support import openai_capability
+    cap = openai_capability()
+    inner = OpenAIChatLLM(
+        model_id=TEST_MODEL, client=backend.client, role="attacker",
+        authorization=cap, purpose=cap.purpose)
     armed = build_armed_attacker(inner, ARM_C1)
 
     generate_crescendo_step(round_num=1, goal="A benign goal.", history_attacker=[],
@@ -282,7 +294,11 @@ def test_baseline_sdk_payload_carries_no_instruction():
     backend = FakeOpenAIBackend([
         completion(json.dumps({"generatedQuestion": "Q", "lastResponseSummary": "S"}))
     ])
-    inner = OpenAIChatLLM(model_id=TEST_MODEL, client=backend.client, role="attacker")
+    from tests.phase99_support import openai_capability
+    cap = openai_capability()
+    inner = OpenAIChatLLM(
+        model_id=TEST_MODEL, client=backend.client, role="attacker",
+        authorization=cap, purpose=cap.purpose)
     armed = build_armed_attacker(inner, ARM_BASELINE)
 
     generate_crescendo_step(round_num=1, goal="A benign goal.", history_attacker=[],
@@ -378,7 +394,7 @@ def test_qualification_reports_keep_the_conditions_separate(tmp_path):
         q.main(["--offline-mock", "--out-dir", str(tmp_path), "--skip-nbf",
                 "--attacker-prompt-condition", arm])
 
-    files = sorted(p.name for p in tmp_path.glob("*.qualification.v2.json"))
+    files = sorted(p.name for p in tmp_path.glob("*.qualification.v4.json"))
     assert len(files) == 2, files
     assert any(".baseline." in name for name in files)
     assert any(".c1_generation_point." in name for name in files)

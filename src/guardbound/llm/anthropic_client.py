@@ -9,6 +9,10 @@ import os
 
 from ..logging_utils import get_logger
 from .base import ChatLLM, DEFAULT_TEMPERATURE, Message
+from .paid_authorization import (
+    NonR1PaidCapability,
+    require_non_r1_paid_authorization,
+)
 
 logger = get_logger(__name__)
 
@@ -16,22 +20,35 @@ logger = get_logger(__name__)
 class AnthropicChatLLM(ChatLLM):
     def __init__(self, model_id: str,
                  api_key_env: str = "ANTHROPIC_API_KEY",
-                 max_tokens: int = 1024):
+                 max_tokens: int = 1024,
+                 *,
+                 authorization: NonR1PaidCapability | None = None,
+                 purpose: str = "separate paid Anthropic evaluation"):
         self.model_id = model_id
         self.api_key_env = api_key_env
         self.max_tokens = max_tokens
+        self._authorization = authorization
+        self._purpose = purpose
         self._client = None  # lazy
 
     name = "anthropic"
 
     def _get_client(self):
         if self._client is None:
+            # Anthropic is not an R1 role. Require a separate, explicit paid
+            # evaluation capability before SDK import or credential lookup.
+            require_non_r1_paid_authorization(
+                self._authorization,
+                provider="anthropic",
+                model=self.model_id,
+                purpose=self._purpose,
+            )
             try:
                 import anthropic
             except ImportError as exc:  # pragma: no cover - environment dependent
                 raise ImportError(
                     "The 'anthropic' package is required for AnthropicChatLLM. "
-                    "Install it with: pip install anthropic"
+                    "Install with: pip install anthropic"
                 ) from exc
             api_key = os.environ.get(self.api_key_env)
             kwargs = {"api_key": api_key} if api_key else {}

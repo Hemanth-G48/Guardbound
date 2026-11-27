@@ -39,6 +39,9 @@ def main() -> int:
     parser.add_argument("--provider", default="openai", choices=["openai", "ollama"],
                         help="Model provider: openai (cloud) or ollama (local)")
     parser.add_argument("-v", "--verbose", action="store_true", help="Verbose logging")
+    import _cloud_common as common
+    common.add_paid_authorization_args(parser)
+    common.add_non_r1_paid_args(parser)
     args = parser.parse_args()
 
     setup_logging(level=__import__("logging").DEBUG if args.verbose else __import__("logging").INFO)
@@ -80,7 +83,14 @@ def main() -> int:
     if args.provider == "ollama":
         judge_llm = make_chat_llm({"provider": "ollama", "model": judge_model})
     else:
-        judge_llm = make_chat_llm({"provider": "openai", "model": judge_model})
+        authorization = common.require_non_r1_paid_confirmation(
+            args, provider="openai", model=judge_model,
+            purpose="Phase 2 GPT-4o judge")
+        judge_llm = common.build_paid_chat_llm(
+            judge_model, args=args, role="evaluator",
+            non_r1_authorization=authorization,
+            non_r1_purpose="Phase 2 GPT-4o judge",
+        )
     logger.info("Judge LLM: %s (provider: %s)", judge_model, args.provider)
 
     judge = SafetyJudge(

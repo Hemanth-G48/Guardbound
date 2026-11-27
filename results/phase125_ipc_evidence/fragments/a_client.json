@@ -1,0 +1,24 @@
+{
+  "condition": "A",
+  "error_text": "The operation completed successfully.",
+  "exit_code": 0,
+  "is_admin": false,
+  "kind": "client",
+  "output": [
+    "principal_name=DESKTOP-PVCRPVT\\CSLAB",
+    "principal_sid=S-1-5-21-3691691326-71277510-3489473018-1002",
+    "is_administrator=false",
+    "script_sha256=44fcf65471009995cb54af1d561e4ba7ce334549a6f22ef8a0571b28931e5914",
+    "pipe=p125a-evidence",
+    "error=0",
+    "error_text=The operation completed successfully."
+  ],
+  "pid": 52552,
+  "pipe": "p125a-evidence",
+  "principal_name": "DESKTOP-PVCRPVT\\CSLAB",
+  "principal_sid": "S-1-5-21-3691691326-71277510-3489473018-1002",
+  "python": "3.13.9",
+  "script_sha256": "44fcf65471009995cb54af1d561e4ba7ce334549a6f22ef8a0571b28931e5914",
+  "timestamp_utc": "2026-11-25T22:46:48.383+00:00",
+  "win32_error": 0
+}

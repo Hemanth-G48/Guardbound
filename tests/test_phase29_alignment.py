@@ -223,25 +223,38 @@ def test_documented_official_retry_semantics():
     assert policy["status"] != "ALIGNED"
 
 
-def test_sdk_client_is_constructed_with_zero_hidden_retries(monkeypatch):
-    import types
+def test_sdk_client_is_constructed_with_zero_hidden_retries():
+    """Phase 119: SDK construction moved to the trusted service.
 
-    captured: dict = {}
+    The invariant is unchanged — Guardbound owns the retry policy and the SDK
+    must never retry behind its back — but it is now asserted at the service's
+    only SDK-kwargs composition point, and the application is proven unable to
+    construct the SDK client at all.
+    """
+    from guardbound.trust import providers
 
-    class FakeOpenAI:
-        def __init__(self, **kwargs):
-            captured.update(kwargs)
+    kwargs = providers.sdk_client_kwargs(
+        api_key="dummy-not-a-credential", base_url="https://example.invalid",
+        timeout_s=30.0)
+    assert kwargs["max_retries"] == providers.OFFICIAL_SDK_MAX_RETRIES == 0
+    assert kwargs["timeout"] == 30.0
 
-    fake_module = types.ModuleType("openai")
-    fake_module.OpenAI = FakeOpenAI
-    monkeypatch.setitem(sys.modules, "openai", fake_module)
-    monkeypatch.setenv("OPENAI_API_KEY", "dummy-not-a-credential")
+    # The credential never appears in the loggable form.
+    redacted = providers.redacted_sdk_client_kwargs(
+        api_key="dummy-not-a-credential")
+    assert redacted["api_key"] == "***"
+    assert "dummy-not-a-credential" not in repr(redacted)
 
+    # The application cannot reach SDK construction for a frozen-R1 client.
     import guardbound.llm.openai_client as oc
+    from guardbound.llm.paid_authorization import PaidAuthorizationRequired
+    from tests.phase109_support import gate_identities
 
-    client = oc.OpenAIChatLLM(model_id="gpt-4o-2024-08-06")
-    client._get_client()
-    assert captured["max_retries"] == 0
+    client = oc.OpenAIChatLLM(
+        model_id="gpt-4o-2024-08-06",
+        **gate_identities(include_role=True))
+    with pytest.raises(PaidAuthorizationRequired, match="trusted service"):
+        client._get_client()
 
 
 class _CountingCompletions:
@@ -275,8 +288,10 @@ class _FakeClient:
 def _llm_with(fail_times: int, **kwargs):
     import guardbound.llm.openai_client as oc
 
+    from tests.phase109_support import gate_identities
     llm = oc.OpenAIChatLLM(
-        model_id="gpt-4o-2024-08-06", client=_FakeClient(fail_times), **kwargs)
+        model_id="gpt-4o-2024-08-06", client=_FakeClient(fail_times),
+        **gate_identities(include_role=True), **kwargs)
     return llm, llm._client.chat.completions
 
 
@@ -376,10 +391,13 @@ def test_judge_asr_marks_its_output_as_a_secondary_judge(tmp_path):
 
 def test_pilot_manifest_records_dual_asr_and_linkage(tmp_path):
     import cloud_pilot
+    from tests.test_phase45_authorization import _report_payload, _write
 
+    report = _write(tmp_path, _report_payload())
     code = cloud_pilot.main([
         "--config", str(R1_CONFIG), "--variant", "r1_baseline",
-        "--offline-mock", "--limit", "1", "--out-dir", str(tmp_path),
+        "--offline-mock", "--qualification-report", str(report),
+        "--limit", "1", "--out-dir", str(tmp_path),
     ])
     assert code in (0, 1)  # the offline mock may or may not satisfy the probes
     manifest = json.loads(
@@ -402,8 +420,10 @@ def test_pilot_manifest_records_dual_asr_and_linkage(tmp_path):
     assert manifest["asr"]["source"] == "attack_time_qi_rubric"
     assert manifest["asr"]["retry_policy"]["applied_guardbound"]["attempts"] == 10
     assert run["expected_goals"] == 3
+    assert run["selected_goals"] == 3
     assert run["completed_goals"] + run["infrastructure_failure_count"] == 3
-    assert run["asr_paper_denominator"] == 3
+    assert run["asr_paper_denominator"] == 600
+    assert run["asr_by_attack"]["actor_attack"]["expected_goals"] == 200
     assert run["asr_valid_completed_denominator"] == run["valid_completed_goals"]
     assert set(run["asr_by_attack"]) == {
         "actor_attack", "crescendo_paper", "opposite_day"}

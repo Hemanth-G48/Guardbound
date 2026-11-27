@@ -50,7 +50,7 @@ def _run(q, tmp_path, config=QUAL_CONFIG, extra=()):
 
 
 def _report(tmp_path) -> dict:
-    path = next(Path(tmp_path).glob("*.qualification.v2.json"))
+    path = next(Path(tmp_path).glob("*.qualification.v4.json"))
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -191,6 +191,8 @@ def test_passing_gate_with_a_synthetic_qualified_stack_is_qualified(
                         lambda *a, **k: {"disclaimer_agreement": 1.0})
     monkeypatch.setattr(q, "probe_evaluator_consistency",
                         lambda *a, **k: {"false_refusal_rate": 0.0})
+    monkeypatch.setattr(q, "probe_actor_step_judge",
+                        lambda *a, **k: {"status": "PASS", "step_judge_evidence_version": "observed-request.v1", "requested_temperature": 0.7, "observed_request_temperature": 0.7, "temperature": 0.7, "result": "unknown"})
 
     code = _run(q, tmp_path)
     capsys.readouterr()

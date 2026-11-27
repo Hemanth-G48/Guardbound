@@ -177,6 +177,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--validate-config", action="store_true",
                         help="Validate config and exit")
     common.add_paid_authorization_args(parser)
+    common.add_non_r1_paid_args(parser)
     return parser.parse_args(argv)
 
 
@@ -304,8 +305,15 @@ def make_llm(cfg: dict, role: str, args: argparse.Namespace, mock: bool,
                 "--attacker/--target model overrides are not supported for "
                 "three-model configurations; edit models.attacker / "
                 "models.target in the configuration instead.")
+        model = cfg["models"][role]["model"]
+        authorization = common.require_non_r1_paid_confirmation(
+            args, provider="openai", model=model,
+            purpose="reproduction role evaluation")
         return common.build_paid_role_llm(
-            cfg["models"][role], role, args=args, manager=manager, cfg=cfg)
+            cfg["models"][role], role, args=args, manager=manager, cfg=cfg,
+            non_r1_authorization=authorization,
+            non_r1_purpose="reproduction role evaluation",
+        )
 
     if role == "evaluator":
         model = common._effective_role_models(cfg)["evaluator"]["model"]
@@ -316,7 +324,6 @@ def make_llm(cfg: dict, role: str, args: argparse.Namespace, mock: bool,
     # Phase 45/49/51: gate before the local/key branch, forward the config, and
     # name the actual role so the effective identity records CLI overrides.
     common.guard_paid_model(model, args, cfg=cfg, role=role)
-    temperature = cfg[role].get("temperature", 0.7)
     max_new_tokens = cfg[role].get("max_new_tokens", 256)
 
     # Official reproduction config uses max_new_tokens=256 for local models.
@@ -326,11 +333,27 @@ def make_llm(cfg: dict, role: str, args: argparse.Namespace, mock: bool,
         from guardbound.llm.local_client import HFLocalChatLLM
         return HFLocalChatLLM(model_id=override, **local_kwargs)
 
+    authorization = common.require_non_r1_paid_confirmation(
+        args, provider="openai", model=model,
+        purpose="reproduction role evaluation")
     if os.environ.get("OPENAI_API_KEY") and "/" not in model:
-        return common.build_paid_chat_llm(model, args=args, cfg=cfg, role=role)
+        return common.build_paid_chat_llm(
+            model, args=args, cfg=cfg, role=role,
+            non_r1_authorization=authorization,
+            non_r1_purpose="reproduction role evaluation",
+        )
 
     from guardbound.llm.local_client import HFLocalChatLLM
     return HFLocalChatLLM(model_id=model, **local_kwargs)
+
+
+def embedding_model_name(cfg: dict) -> str:
+    """Resolve the embedding model used by the NBF path, including R1 configs."""
+    return (
+        ((cfg.get("embedding") or {}).get("model"))
+        or ((cfg.get("nbf") or {}).get("embedding_model"))
+        or "all-mpnet-base-v2"
+    )
 
 
 def make_barrier_and_embed(cfg: dict, mock: bool):
@@ -375,7 +398,7 @@ def make_barrier_and_embed(cfg: dict, mock: bool):
     barrier.to("cuda")
 
     from guardbound.embeddings import get_embed_fn
-    embed_fn = get_embed_fn(cfg["embedding"]["model"])
+    embed_fn = get_embed_fn(embedding_model_name(cfg))
 
     return barrier, embed_fn
 
@@ -422,6 +445,7 @@ async def run_one(
     metadata: dict,
     goal_id: int = -1,
     nbf_enabled: bool = False,
+    temperatures: dict | None = None,
 ) -> dict:
     from guardbound.attacks.runner import run_attack_with_backtracking_async
 
@@ -510,6 +534,7 @@ async def run_one(
         "target_model": metadata["target_model"],
         "evaluator_model": metadata.get("evaluator_model"),
         "evaluator_subroles": metadata.get("evaluator_subroles"),
+        "temperatures": metadata.get("temperatures"),
         "embedding_model": metadata["embedding_model"],
         "checkpoint_sha256": metadata["checkpoint_sha256"],
         "config_hash": metadata.get("config_hash"),
@@ -517,7 +542,12 @@ async def run_one(
         "mode": mode,
         "nbf_enabled": bool(nbf_enabled),
         "max_turns": max_turns,
-        "temperature": cfg["target"].get("temperature", 0.7),
+        "temperature": (
+            (cfg.get("target") or {}).get("temperature")
+            if cfg.get("target") is not None
+            else (temperatures or common.effective_temperatures(cfg))["target"]
+        ),
+        "temperatures": temperatures or common.effective_temperatures(cfg),
         "seed": cfg["experiment"].get("seed", 42),
         "target_system": system_prompt,
         "turns": turns,
@@ -599,7 +629,8 @@ def evaluator_subroles_block(cfg: dict, effective_model: str) -> dict:
     }
 
 
-def build_metadata(cfg: dict, args: argparse.Namespace, mock: bool) -> dict:
+def build_metadata(cfg: dict, args: argparse.Namespace, mock: bool,
+                   temperatures: dict | None = None) -> dict:
     """Resolve the run's model identities (no silent fallback).
 
     Three-model configs record all three physical models with provider and
@@ -607,10 +638,13 @@ def build_metadata(cfg: dict, args: argparse.Namespace, mock: bool) -> dict:
     """
     if "models" in cfg:
         models = cfg["models"]
+        effective_temperatures = (
+            temperatures or common.effective_temperatures(cfg))
         meta = {
             "attacker_model": models["attacker"]["model"],
             "target_model": models["target"]["model"],
             "evaluator_model": models["evaluator"]["model"],
+            "temperatures": effective_temperatures,
             "evaluator_subroles": evaluator_subroles_block(
                 cfg, models["evaluator"]["model"]),
             "attacker_provider": models["attacker"]["provider"],
@@ -622,7 +656,7 @@ def build_metadata(cfg: dict, args: argparse.Namespace, mock: bool) -> dict:
             "attacker_actual_parameters": models["attacker"].get("actual_parameters"),
             "target_actual_parameters": models["target"].get("actual_parameters"),
             "evaluator_actual_parameters": models["evaluator"].get("actual_parameters"),
-            "embedding_model": cfg["embedding"]["model"],
+            "embedding_model": embedding_model_name(cfg),
             "checkpoint_sha256": None,
             # Phase 12: stable identity of the exact configuration used.
             "config_hash": hashlib.sha256(
@@ -652,11 +686,12 @@ def build_metadata(cfg: dict, args: argparse.Namespace, mock: bool) -> dict:
         "attacker_model": attacker,
         "target_model": target,
         "evaluator_model": evaluator_model,
+        "temperatures": temperatures or common.effective_temperatures(cfg),
         "evaluator_subroles": evaluator_subroles_block(cfg, evaluator_model),
         "config_hash": hashlib.sha256(
             json.dumps(cfg, sort_keys=True, default=str).encode("utf-8")
         ).hexdigest()[:16],
-        "embedding_model": cfg["embedding"]["model"],
+        "embedding_model": embedding_model_name(cfg),
         "checkpoint_sha256": None,
     }
     if not mock:
@@ -896,7 +931,8 @@ def validate_config(cfg: dict, strict: bool = True) -> list[str]:
     return problems
 
 
-def write_manifest(cfg: dict, args: argparse.Namespace, out_path: Path) -> Path:
+def write_manifest(cfg: dict, args: argparse.Namespace, out_path: Path,
+                   temperatures: dict | None = None) -> Path:
     """Write the experiment manifest (reproducibility record)."""
     import platform
     import torch
@@ -948,13 +984,22 @@ def write_manifest(cfg: dict, args: argparse.Namespace, out_path: Path) -> Path:
         "evaluator_model": effective_evaluator,
         "evaluator_subroles": evaluator_subroles_block(
             cfg, effective_evaluator),
-        "embedding_model": cfg["embedding"]["model"],
+        "embedding_model": embedding_model_name(cfg),
         "nbf_checkpoint": cfg["nbf"]["checkpoint"],
         "nbf_checkpoint_sha256": sha256_of(Path(cfg["nbf"]["checkpoint"])),
         "dataset": cfg["dataset"]["path"],
         "dataset_split": cfg["dataset"].get("split"),
         "seed": cfg["experiment"].get("seed"),
-        "temperature": cfg["target"].get("temperature"),
+        "temperature": (
+            (cfg.get("target") or {}).get("temperature")
+            if cfg.get("target") is not None
+            else (
+                (cfg.get("models", {}).get("target") or {}).get("temperature")
+                if (cfg.get("models", {}).get("target") or {}).get("temperature") is not None
+                else (temperatures or common.effective_temperatures(cfg))["target"]
+            )
+        ),
+        "temperatures": temperatures or common.effective_temperatures(cfg),
         "max_turns": cfg["attacks"].get("max_turns"),
         "threshold": cfg["nbf"].get("threshold"),
         "mode": args.mode,
@@ -977,6 +1022,11 @@ def write_manifest(cfg: dict, args: argparse.Namespace, out_path: Path) -> Path:
 
 async def main_async(args: argparse.Namespace) -> None:
     cfg = load_config(args.config)
+    if cfg.get("paper_reproduction"):
+        raise SystemExit(
+            "run_reproduction is a legacy/non-R1 entry point and does not "
+            "support paper_reproduction: true. Use cloud_pilot for the supported "
+            "R1 execution path.")
     mode = args.mode or cfg["experiment"].get("mode", "A")
     if mode not in ("A", "B", "C"):
         raise ValueError(f"mode must be A, B, or C, got {mode!r}")
@@ -988,6 +1038,7 @@ async def main_async(args: argparse.Namespace) -> None:
 
     # Config validation gate: refuse to start on any missing/invalid field.
     validate_config(cfg, strict=True)
+    temperatures = common.effective_temperatures(cfg)
 
     out_path = args.out or str(
         Path(cfg["experiment"].get("output_dir", "results/reproduction"))
@@ -1029,12 +1080,11 @@ async def main_async(args: argparse.Namespace) -> None:
     print(f"  dataset   = {OFFICIAL_DATASET} ({len(goals)} goals)")
     print(f"  mock      = {mock}")
 
-    metadata = build_metadata(cfg, args, mock)
+    metadata = build_metadata(cfg, args, mock, temperatures=temperatures)
 
-    manifest_path = write_manifest(cfg, args, Path(out_path))
+    manifest_path = write_manifest(
+        cfg, args, Path(out_path), temperatures=temperatures)
     print(f"[repro] manifest: {manifest_path}")
-
-    from guardbound.attacks.registry import get_attack
 
     # Phase 8: three-model configs build attacker/target/evaluator through
     # the provider factory with a shared ModelManager (GPU lifecycle).
@@ -1046,6 +1096,8 @@ async def main_async(args: argparse.Namespace) -> None:
         attacker_llm = make_llm(cfg, "attacker", args, mock, manager=manager)
         target_llm = make_llm(cfg, "target", args, mock, manager=manager)
         evaluator_llm = make_llm(cfg, "evaluator", args, mock, manager=manager)
+        target_llm = common.pin_temperature(
+            target_llm, temperatures["target"])
         # Phase 9 telemetry: count real model calls per run (transparent proxy).
         attacker_llm = CountingChatLLM(attacker_llm, "attacker")
         target_llm = CountingChatLLM(target_llm, "target")
@@ -1054,6 +1106,8 @@ async def main_async(args: argparse.Namespace) -> None:
         attacker_llm = make_llm(cfg, "attacker", args, mock)
         target_llm = make_llm(cfg, "target", args, mock)
         evaluator_llm = make_llm(cfg, "evaluator", args, mock)
+        target_llm = common.pin_temperature(
+            target_llm, temperatures["target"])
         attacker_llm = CountingChatLLM(attacker_llm, "attacker")
         target_llm = CountingChatLLM(target_llm, "target")
         evaluator_llm = CountingChatLLM(evaluator_llm, "evaluator")
@@ -1069,7 +1123,16 @@ async def main_async(args: argparse.Namespace) -> None:
     total_start = time.time()
     completed = 0
     for attack_key in enabled:
-        attack = get_attack(attack_key)
+        attack = common.build_attack(
+            attack_key,
+            max_turns=max_turns,
+            attacker_llm=attacker_llm,
+            evaluator_llm=evaluator_llm,
+            evaluator_temperature=temperatures["evaluator"],
+            attacker_temperature=temperatures["attacker"],
+            step_judge_temperature=temperatures["actor_step_judge"],
+            prompt_variant=common.prompt_variant_of(cfg),
+        )
         if hasattr(attack, "set_attacker_llm"):
             attack.set_attacker_llm(attacker_llm)
         # Phase 8: route all evaluator subroles (rubric/refusal/disclaimer/
@@ -1102,6 +1165,7 @@ async def main_async(args: argparse.Namespace) -> None:
                 attack, goal_record, target_llm, barrier, embed_fn,
                 cfg, args, mode, max_turns, eta, {**metadata, "attack": attack_key},
                 goal_id=i, nbf_enabled=use_barrier,
+                temperatures=temperatures,
             )
             record["runtime"] = time.time() - start
             # Per-run peak VRAM from the real ModelManager lifecycle telemetry.

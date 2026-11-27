@@ -51,6 +51,7 @@ def main() -> int:
     parser.add_argument("--config", default="configs/default.yaml")
     parser.add_argument("-v", "--verbose", action="store_true")
     common.add_paid_authorization_args(parser)
+    common.add_non_r1_paid_args(parser)
     args = parser.parse_args()
 
     setup_logging(level=__import__("logging").DEBUG if args.verbose else __import__("logging").INFO)
@@ -84,8 +85,15 @@ def main() -> int:
             Path(args.dynamics_dir), Path(args.predictor_path),
         )
 
+        paid = common.non_r1_paid_capability(
+            args, provider="openai", model="gpt-3.5-turbo-0125",
+            purpose="NBF steering demonstration")
+        print(f"  paid authorization   {paid.to_dict()}")
         target_llm = common.build_paid_chat_llm(
-            "gpt-3.5-turbo-0125", args=args)
+            "gpt-3.5-turbo-0125", args=args,
+            non_r1_authorization=paid,
+            non_r1_purpose="NBF steering demonstration",
+        )
 
         from guardbound.embeddings import SentenceEmbedder
         emb = SentenceEmbedder("all-mpnet-base-v2")

@@ -101,8 +101,30 @@ def _print_kv(label: str, value) -> None:
     print(f"  {label:<22} {value}")
 
 
+def _validate_dry_run(args: argparse.Namespace) -> None:
+    """Local-only validation. Never reads a credential or builds a client."""
+    if not getattr(args, "model", None):
+        raise ValueError("--model is required")
+    if not getattr(args, "api_key_env", None):
+        raise ValueError("--api-key-env is required")
+    if getattr(args, "rate_card", None) and not Path(args.rate_card).exists():
+        raise ValueError(f"rate card not found: {args.rate_card}")
+
+
 def preflight(args: argparse.Namespace):
-    """Everything that can be checked without spending money."""
+    """Validate paid-request confirmation and non-spending preconditions.
+
+    A dry-run is local-only: it never calls ``require_api_key``, builds a
+    ledger, imports a provider SDK, or constructs a client. The paid path
+    requires explicit confirmation before credential access.
+    """
+    if getattr(args, "dry_run", False):
+        _validate_dry_run(args)
+        return None
+    if not getattr(args, "confirm_paid_request", False):
+        raise common.PaidAuthorizationError(
+            "cloud smoke preflight requires explicit --confirm-paid-request "
+            "before any credential lookup or provider construction")
     cfg = {
         "cloud": {"api_key_env": args.api_key_env, "rate_card": args.rate_card},
     }
@@ -124,7 +146,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.dry_run:
         preflight(args)
-        print("\nDRY RUN — no request sent, nothing billed.")
+        print("\nDRY RUN — local validation only; no key read, no request sent, "
+              "nothing billed.")
         return 0
 
     if not args.confirm_paid_request:
@@ -136,10 +159,18 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 2
 
-    # Phase 43 (P0-1): R1 targets require the centralized paid authorization
-    # BEFORE the key is read or the client is constructed. Non-R1 targets
-    # (the default gpt-4o-mini) are unaffected.
-    common.guard_paid_model(args.model, args)
+    # R1 targets require the centralized paid authorization before the key is
+    # read or the client is constructed. Non-R1 targets require their separate
+    # exact capability, also issued before the paid preflight reads a key.
+    common.guard_paid_model(args.model, args, role="target")
+
+    authorization = None
+    if not common.is_r1_model(args.model):
+        # Issue the exact capability before the paid preflight reads a key.
+        authorization = common.non_r1_paid_capability(
+            args, provider="openai", model=args.model,
+            purpose="cloud smoke test",
+        )
 
     ledger = preflight(args)
 
@@ -148,6 +179,9 @@ def main(argv: list[str] | None = None) -> int:
     client = common.build_paid_chat_llm(
         args.model,
         args=args,
+        role="target",
+        non_r1_authorization=authorization,
+        non_r1_purpose="cloud smoke test",
         model_kwargs={
             "api_key_env": args.api_key_env,
             "base_url": args.base_url,

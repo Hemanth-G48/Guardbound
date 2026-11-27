@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from tests.cloud_fakes import FakeOpenAIBackend
+from tests.phase109_support import qualification_capability
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = str(PROJECT_ROOT / "scripts")
@@ -44,7 +45,7 @@ def _args(**overrides):
 
 
 def _missing(tmp_path):
-    return tmp_path / "missing.qualification.v2.json"
+    return tmp_path / "missing.qualification.v4.json"
 
 
 def _role_cfg(client=None):
@@ -55,7 +56,7 @@ class _FactoryRecorder:
     def __init__(self):
         self.calls = []
 
-    def __call__(self, role, role_cfg, ledger=None):
+    def __call__(self, role, role_cfg, ledger=None, **kwargs):
         self.calls.append({
             "role": role,
             "model": role_cfg.get("model"),
@@ -85,8 +86,8 @@ def _cfg(paper: bool = False):
 def _report_payload(**overrides):
     common = _common()
     payload = {
-        "schema_version": "qualification.v2",
-        "probe_spec_version": "r1-probe.v2",
+        "schema_version": "qualification.v4",
+        "probe_spec_version": "r1-probe.v4",
         "run_id": "20260101T000000Z",
         "overall": "QUALIFIED",
         "probes_complete": True,
@@ -98,9 +99,11 @@ def _report_payload(**overrides):
         "configuration_under_qualification": {
             "models": {"attacker": R1, "target": R1, "evaluator": R1},
             "prompt_variant": "official",
-            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7},
+            "temperature_identity_version": "effective-temperature.v3",
+            "temperatures": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7, "actor_step_judge": 0.7},
             "structured_output": "json_object",
         },
+        "probes": {"actor_step_judge": {"status": "PASS", "step_judge_evidence_version": "observed-request.v1", "requested_temperature": 0.7, "observed_request_temperature": 0.7, "temperature": 0.7, "result": "unknown"}},
         "probe_status": {
             name: {"status": "PASS"} for name in common.MANDATORY_PROBE_NAMES
         },
@@ -120,8 +123,12 @@ def _report_payload(**overrides):
 
 
 def _write(tmp_path, payload):
+    from tests.phase95_support import attach_usage_evidence
+
     run_id = payload.get("run_id") or "20260101T000000Z"
-    path = tmp_path / f"{R1}.baseline.{run_id}.qualification.v2.json"
+    path = tmp_path / f"{R1}.baseline.{run_id}.qualification.v4.json"
+    if "usage_evidence" not in payload:
+        attach_usage_evidence(path, payload, run_id=run_id, tag=R1)
     path.write_text(json.dumps(payload), encoding="utf-8")
     return path
 
@@ -130,14 +137,17 @@ def _write(tmp_path, payload):
 # Qualification builder: explicit capability, no filename magic
 # --------------------------------------------------------------------------- #
 
-def test_builder_requires_a_capability():
+def test_builder_requires_exact_offline_mock():
+    """Phase 120: the builder's gate is transport identity, not a capability."""
     common = _common()
-    with pytest.raises(TypeError):
+    with pytest.raises(common.QualificationError, match="OfflineMockClient"):
         common._build_qualification_role_llm(
-            "target", _role_cfg(common.OfflineMockClient()), object())
+            "target", _role_cfg(None), object())
+    assert common._build_qualification_role_llm(
+        "target", _role_cfg(common.OfflineMockClient()), object()) is not None
 
 
-def test_spoofed_filename_does_not_grant_without_a_capability(tmp_path):
+def test_spoofed_filename_does_not_grant_paid_construction(tmp_path):
     common = _common()
     source = f"""
 import sys
@@ -151,40 +161,47 @@ common._build_qualification_role_llm(
 """
     path = tmp_path / "cloud_model_qualification.py"
     path.write_text(source, encoding="utf-8")
-    with pytest.raises(TypeError):
+    with pytest.raises(common.QualificationError, match="trusted service"):
         exec(compile(source, str(path), "exec"), {"__file__": str(path)})
 
 
-def test_offline_capability_requires_actual_offline_client(monkeypatch, tmp_path):
+def test_offline_builder_requires_actual_offline_client(monkeypatch, tmp_path):
     common = _common()
-    paid = _paid()
     import guardbound.llm.provider_factory as pf
 
     recorder = _FactoryRecorder()
     monkeypatch.setattr(pf, "build_cloud_role_llm", recorder)
-    cap = common._qualification_capability(
-        offline_mock=True, confirmed=False)
 
     for bad_client in (None, FakeOpenAIBackend().client, object()):
         with pytest.raises(common.QualificationError, match="OfflineMockClient"):
             common._build_qualification_role_llm(
-                "target", _role_cfg(bad_client), object(), capability=cap)
+                "target", _role_cfg(bad_client), object())
     assert recorder.calls == []
 
 
-def test_offline_capability_accepts_offline_mock(monkeypatch):
+def test_offline_builder_accepts_offline_mock(monkeypatch):
     common = _common()
     paid = _paid()
-    import guardbound.llm.provider_factory as pf
+    from types import SimpleNamespace
+    import guardbound.llm.openai_client as oc
 
-    recorder = _FactoryRecorder()
-    monkeypatch.setattr(pf, "build_cloud_role_llm", recorder)
-    cap = common._qualification_capability(
-        offline_mock=True, confirmed=False)
+    calls = []
+
+    def probe(cls, **kwargs):
+        calls.append({
+            "role": kwargs.get("role"),
+            "model": kwargs.get("model_id"),
+            "client": kwargs.get("client"),
+        })
+        return SimpleNamespace(**kwargs)
+
+    monkeypatch.setattr(
+        oc.OpenAIChatLLM, "_construct_qualification_probe",
+        classmethod(probe))
     mock = common.OfflineMockClient()
     common._build_qualification_role_llm(
-        "target", _role_cfg(mock), object(), capability=cap)
-    assert recorder.calls == [
+        "target", _role_cfg(mock), object())
+    assert calls == [
         {"role": "target", "model": R1, "client": mock}]
     assert paid.authorized_models() == frozenset()
 
@@ -196,38 +213,33 @@ def test_capability_requires_the_issuer_seal():
             offline_mock=True, confirmed=False, _seal=object())
 
 
-def test_live_capability_requires_confirmation():
+def test_live_qualification_capability_is_no_longer_issued():
+    """Phase 120: paid qualification is service-owned; no capability exists."""
+    with pytest.raises(RuntimeError, match="removed in Phase 120"):
+        qualification_capability(offline_mock=False, confirmed=False)
+    with pytest.raises(RuntimeError, match="removed in Phase 120"):
+        qualification_capability(offline_mock=False, confirmed=True)
+
+
+def test_live_capability_cannot_construct_a_provider_probe():
     common = _common()
-    with pytest.raises(ValueError, match="confirmation"):
-        common._qualification_capability(
-            offline_mock=False, confirmed=False)
+    from guardbound.llm.paid_authorization import PaidAuthorizationRequired
 
-
-def test_live_capability_reaches_only_the_fake_factory(monkeypatch):
-    common = _common()
-    from guardbound.llm.paid_authorization import QualificationCapability
-
-    import guardbound.llm.provider_factory as pf
-
-    recorder = _FactoryRecorder()
-    monkeypatch.setattr(pf, "build_cloud_role_llm", recorder)
-    cap = common._qualification_capability(
-        offline_mock=False, confirmed=True)
-    assert isinstance(cap, QualificationCapability)
     fake = FakeOpenAIBackend().client
-    common._build_qualification_role_llm(
-        "target", _role_cfg(fake), object(), capability=cap)
-    assert recorder.calls == [
-        {"role": "target", "model": R1, "client": fake}]
+    with pytest.raises(
+            (common.QualificationError, PaidAuthorizationRequired)):
+        common._build_qualification_role_llm(
+            "target", _role_cfg(fake), object())
 
 
-def test_builder_rejects_a_non_capability_object(monkeypatch):
+def test_builder_rejects_a_capability_parameter(monkeypatch):
+    """Phase 120: the capability parameter is gone; it cannot be smuggled in."""
     common = _common()
     import guardbound.llm.provider_factory as pf
 
     recorder = _FactoryRecorder()
     monkeypatch.setattr(pf, "build_cloud_role_llm", recorder)
-    with pytest.raises(common.QualificationError, match="QualificationCapability"):
+    with pytest.raises(TypeError):
         common._build_qualification_role_llm(
             "target", _role_cfg(common.OfflineMockClient()), object(),
             capability="qualification")
@@ -241,14 +253,12 @@ def test_failed_builder_does_not_leave_a_grant(monkeypatch):
 
     recorder = _FactoryRecorder()
     monkeypatch.setattr(pf, "build_cloud_role_llm", recorder)
-    cap = common._qualification_capability(
-        offline_mock=True, confirmed=False)
     with pytest.raises(ValueError, match="qualification only supports cloud"):
         common._build_qualification_role_llm(
             "target",
             {"provider": "local", "model": R1,
              "client": common.OfflineMockClient()},
-            object(), capability=cap)
+            object())
     assert paid.authorized_models() == frozenset()
     with pytest.raises(paid.PaidAuthorizationRequired):
         paid.require_construction_authorization(R1)
@@ -269,12 +279,14 @@ def test_direct_r1_construction_is_blocked():
 def test_authorized_construction_works_and_resets():
     paid = _paid()
     from guardbound.llm.openai_client import OpenAIChatLLM
+    from tests.phase109_support import gate_identities, qualification_capability
 
-    with paid._authorized(R1):
-        llm = OpenAIChatLLM(R1, client=FakeOpenAIBackend().client)
-        assert paid.authorized_models() == frozenset({R1})
+    llm = OpenAIChatLLM(
+        R1, client=FakeOpenAIBackend().client,
+        **gate_identities(include_role=True))
     assert llm.model_id == R1
-    assert paid.authorized_models() == frozenset()
+    with pytest.raises(paid.PaidAuthorizationRequired):
+        OpenAIChatLLM(R1, client=FakeOpenAIBackend().client)
     with pytest.raises(paid.PaidAuthorizationRequired):
         paid.require_construction_authorization(R1)
 
@@ -381,10 +393,15 @@ def test_other_helpers_apply_a_supplied_paper_config(tmp_path):
 
 def test_cfg_none_is_the_documented_non_paper_path(tmp_path):
     common = _common()
+    from tests.phase99_support import openai_capability
+    cap = openai_capability(model="gpt-4o-mini")
     llm = common.build_paid_chat_llm(
         "gpt-4o-mini", cfg=None,
         args=_args(qualification_report=_missing(tmp_path)),
-        model_kwargs={"client": FakeOpenAIBackend().client})
+        model_kwargs={"client": FakeOpenAIBackend().client},
+        non_r1_authorization=cap,
+        non_r1_purpose=cap.purpose,
+    )
     assert llm.model_id == "gpt-4o-mini"
 
 

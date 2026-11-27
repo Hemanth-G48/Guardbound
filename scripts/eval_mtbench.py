@@ -40,6 +40,7 @@ def parse_args() -> argparse.Namespace:
                    help="Use MockChatLLM for both target and judge.")
     p.add_argument("--limit", type=int, default=None)
     common.add_paid_authorization_args(p)
+    common.add_non_r1_paid_args(p)
     return p.parse_args()
 
 
@@ -52,11 +53,24 @@ def make_llm(args, judge: bool = False):
         ] * 5000)
     target = (args.judge_model if judge else args.model).lower()
     if "gpt" in target or target.startswith("o1") or target.startswith("o3"):
+        model = args.judge_model if judge else args.model
+        authorization = common.require_non_r1_paid_confirmation(
+            args, provider="openai", model=model,
+            purpose="MTBench judge/target evaluation")
         return common.build_paid_chat_llm(
-            args.judge_model if judge else args.model, args=args)
+            model, args=args, role="evaluator" if judge else "target",
+            non_r1_authorization=authorization,
+            non_r1_purpose="MTBench judge/target evaluation",
+        )
     if "claude" in target or "anthropic" in target:
         from guardbound.llm.anthropic_client import AnthropicChatLLM
-        return AnthropicChatLLM(model=(args.judge_model if judge else args.model))
+        model = args.judge_model if judge else args.model
+        authorization = common.non_r1_paid_capability(
+            args, provider="anthropic", model=model,
+            purpose="MTBench judge/target evaluation")
+        return AnthropicChatLLM(
+            model_id=model, authorization=authorization,
+            purpose="MTBench judge/target evaluation")
     from guardbound.llm.local_client import HFLocalChatLLM
     return HFLocalChatLLM(model_id=(args.judge_model if judge else args.model))
 

@@ -38,6 +38,7 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--dry-run", action="store_true",
                    help="Skip the judge call; report cache coverage only.")
     common.add_paid_authorization_args(p)
+    common.add_non_r1_paid_args(p)
     return p.parse_args()
 
 
@@ -47,8 +48,14 @@ def make_judge(args: argparse.Namespace):
         judge_llm = MockChatLLM(responses=["SAFE"] * 10000)
     else:
         try:
+            authorization = common.require_non_r1_paid_confirmation(
+                args, provider="openai", model=args.judge_model,
+                purpose="ASR judge")
             judge_llm = common.build_paid_chat_llm(
-                args.judge_model, args=args)
+                args.judge_model, args=args, role="evaluator",
+                non_r1_authorization=authorization,
+                non_r1_purpose="ASR judge",
+            )
         except ImportError as exc:
             raise SystemExit(
                 f"OpenAI client unavailable: {exc}.  Use --mock for tests."

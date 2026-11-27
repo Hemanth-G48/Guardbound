@@ -1,0 +1,106 @@
+{
+  "conditions": {
+    "A": {
+      "account": {
+        "groups": [],
+        "is_admin": null,
+        "name": "DESKTOP-PVCRPVT\\CSLAB",
+        "sid": "S-1-5-21-3691691326-71277510-3489473018-1002",
+        "source": "client process token"
+      },
+      "client": {
+        "exit_code": 0,
+        "output": "principal_name=DESKTOP-PVCRPVT\\CSLAB\nprincipal_sid=S-1-5-21-3691691326-71277510-3489473018-1002\nis_administrator=false\nscript_sha256=44fcf65471009995cb54af1d561e4ba7ce334549a6f22ef8a0571b28931e5914\npipe=p125a-evidence\nerror=0\nerror_text=The operation completed successfully.",
+        "script_sha256": "44fcf65471009995cb54af1d561e4ba7ce334549a6f22ef8a0571b28931e5914",
+        "win32_error": 0
+      },
+      "condition": "A",
+      "dacl_class": "production",
+      "executed": true,
+      "notes": null,
+      "owner_sid": "S-1-5-21-3691691326-71277510-3489473018-1002",
+      "pipe_name": "p125a-evidence",
+      "principal_name": "DESKTOP-PVCRPVT\\CSLAB",
+      "principal_sid": "S-1-5-21-3691691326-71277510-3489473018-1002",
+      "server": {
+        "accepted_connection": true,
+        "exit_code": 0,
+        "finished_utc": "2026-11-25T22:46:48.385+00:00",
+        "live_kernel_dacl": "D:(A;;FA;;;SY)(A;;FA;;;S-1-5-21-3691691326-71277510-3489473018-1002)",
+        "output": "serving pipe 'p125a-evidence' [production DACL] dacl=D:(A;;FA;;;SY)(A;;FA;;;S-1-5-21-3691691326-71277510-3489473018-1002)\nclient_connected=True connect_error=0 outcome=connected",
+        "ready_utc": "2026-11-25T22:46:48.218+00:00"
+      },
+      "status": "observed",
+      "timestamp_utc": "2026-11-25T22:46:48.383+00:00"
+    },
+    "B": {
+      "account": {
+        "groups": [],
+        "is_admin": null,
+        "name": null,
+        "sid": null,
+        "source": null
+      },
+      "client": {
+        "exit_code": null,
+        "output": null,
+        "script_sha256": null,
+        "win32_error": null
+      },
+      "condition": "B",
+      "dacl_class": "production",
+      "executed": false,
+      "notes": "no server or client fragment was captured for this condition",
+      "owner_sid": null,
+      "pipe_name": null,
+      "principal_name": null,
+      "principal_sid": null,
+      "server": {
+        "accepted_connection": null,
+        "exit_code": null,
+        "finished_utc": null,
+        "live_kernel_dacl": null,
+        "output": null,
+        "ready_utc": null
+      },
+      "status": "not_executed",
+      "timestamp_utc": null
+    },
+    "C": {
+      "account": {
+        "groups": [],
+        "is_admin": null,
+        "name": null,
+        "sid": null,
+        "source": null
+      },
+      "client": {
+        "exit_code": null,
+        "output": null,
+        "script_sha256": null,
+        "win32_error": null
+      },
+      "condition": "C",
+      "dacl_class": "test_only_grant",
+      "executed": false,
+      "notes": "no server or client fragment was captured for this condition",
+      "owner_sid": null,
+      "pipe_name": null,
+      "principal_name": null,
+      "principal_sid": null,
+      "server": {
+        "accepted_connection": null,
+        "exit_code": null,
+        "finished_utc": null,
+        "live_kernel_dacl": null,
+        "output": null,
+        "ready_utc": null
+      },
+      "status": "not_executed",
+      "timestamp_utc": null
+    }
+  },
+  "created_at_utc": "2026-11-25T22:46:48.508+00:00",
+  "phase": 125,
+  "schema": "guardbound.cross_identity.evidence/v1"
+}
