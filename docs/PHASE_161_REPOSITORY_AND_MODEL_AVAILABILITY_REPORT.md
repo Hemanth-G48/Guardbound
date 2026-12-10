@@ -28,7 +28,7 @@ Three things must travel with this verdict:
 
 - Public documentation establishes **model support**, not **account access**. This phase cannot prove your key can call the model.
 - The historical 542 successful calls on 2026-12-10 establish that it *did* serve; neither fact guarantees the other.
-- The reproducibility window has a hard end date. `2027-01-14` is not far relative to a 1,200-conversation run plus analysis.
+- The reproducibility window has a hard end date **35 days from this review**. `2027-01-14` is close relative to a 1,200-conversation run (projected ~25 h sequential) plus analysis and write-up.
 
 **Status: COMPLETED.** No authorization is granted by this report.
 
@@ -280,7 +280,7 @@ This confirms, from the primary source:
 - Endpoint required by this project: Chat Completions — **Supported**
 - Replacement: `gpt-6-luna` — **not equivalent, not substituted**
 
-At today's date (2026-12-10) the model is inside its documented availability window with roughly 13 months remaining.
+At today's date (2026-12-10) the model is inside its documented availability window with **35 days remaining** (2026-12-10 → 2027-01-14: 21 days of December plus 14 days of January). See §19 for the correction of an earlier, incorrect figure in this report.
 
 ---
 
@@ -420,7 +420,7 @@ Both are the known baseline, classified in Phase 160 §14 as 2× unsupported-har
 
 ## 17. Remaining operational risks
 
-1. **Deadline.** Reproducibility ends **2027-01-14**. A 1,200-conversation run at ~25 h sequential plus analysis must fit before then.
+1. **Deadline.** Reproducibility ends **2027-01-14 — 35 days after this review**. A 1,200-conversation run at ~25 h sequential plus analysis must fit inside that window, which is the tightest constraint in this report.
 2. **No live access proof.** P2-02.
 3. **Budget guard is a trip wire, not a cap** (Phase 159 P2-03), and a budget stop **re-runs the partial goal** (P2-01) — both unchanged and disclosed.
 4. **Evaluator sub-role attribution still `None`** (Phase 159 F-07), so the first full run cannot split evaluator cost by sub-role.
@@ -439,6 +439,72 @@ Both are the known baseline, classified in Phase 160 §14 as 2× unsupported-har
 5. The model snapshot is **Deprecated, not retired**, shutdown **2027-01-14**, replacement `gpt-6-luna` **not** equivalent.
 6. **No paid authorization exists.** Completing this phase means the implementation is committed and the lifecycle status is documented — nothing more.
 7. Qualification v4 was not generated; Phase 162 was not started.
+
+---
+
+## 19. Phase 161.1 corrections and final Git verification
+
+### C-01 — Retirement interval was wrong by an order of magnitude
+
+| | Value |
+|---|---|
+| Original text (§11) | "with roughly **13 months** remaining" — **incorrect** |
+| Reference date | 2026-12-10 |
+| Shutdown date | 2027-01-14 |
+| **Correct interval** | **35 days** (21 days of December + 14 days of January) |
+| Verified by | `datetime.date(2027,1,14) - datetime.date(2026,12,10) = 35` |
+
+**Impact.** The error made the deadline look more than a year away when it is **five weeks** away. Every projection in this repository assumes a run that takes ~25 h sequential; that must now be scheduled inside 35 days, not "sometime next year". The corrected figure is applied in §1, §11, §17 and the summary block. It changes urgency, not any measurement.
+
+**Propagation.** `docs/PHASE_160_OFFLINE_FINAL_READINESS_REPORT.md` carried the same wrong figure. It has been annotated inline with the correction rather than silently rewritten, so the historical record still shows what Phase 160 concluded.
+
+### C-02 — Final Git state, independently re-verified
+
+```
+$ git log -2 --oneline
+63be587 docs: add Phase 161 repository and model-availability report
+31296a6 research: finalize Guardbound phases 144-160
+
+$ git status --short
+(no output — clean)
+
+$ git rev-parse HEAD
+63be5873fb0c59bd1805c294d6e2ef8395fb52d9
+```
+
+| Commit | Role | Files | Notes |
+|---|---|---:|---|
+| `31296a6` | **implementation** (Phases 144–160) | 208 | parent `e36f092`; 51,071 insertions, 336 deletions |
+| `63be587` | docs-only (this report) | 1 | parent `31296a6`; 519 insertions |
+
+The final HEAD is therefore **`63be587`**, and the implementation commit remains **`31296a6`** — the SHA quoted throughout the report body. Both are ordinary commits: no amend, no rewrite, no force-push, no remote push. Phase 161.1 adds a third, documentation-only commit on top.
+
+### C-03 — Why the 12.3 MB `results/experiments/E1/manifest.jsonl` was committed
+
+The file was a **tracked, modified** file in the reviewed working tree (Phase 161 §3.1). Verified facts:
+
+| Check | Result |
+|---|---|
+| Origin | written only by `src/guardbound/experiments/registry.py:100` (`output_directory="results/experiments/E1"`) — the legacy E1 experiment specification |
+| Content | 43,200 rows, all `experiment_id: "E1"`; models `claude-3-5-sonnet-20241022`, `gpt-3.5-turbo-0125`, `gpt-4o-2024-08-06`, `llama-3-8b-instruct`, `o1-2024-12-17`, `phi-4`; variants `guardbound`/`lora_sft`/`original`/`system_prompt`; datasets `harmbench`/`mtbench`/`xstest`; seed **42** |
+| Change shape | `git diff --numstat e36f092 31296a6` → **864 insertions, 0 deletions** |
+| Line count | 42,336 → 43,200 (+864); bytes 12,055,176 → 12,301,200 |
+| Is it R1 data? | **No.** R1 uses variants `r1_baseline`/`r1_paper`, seed **20261209**, and only the HarmBench split |
+| Does R1 read it? | **No.** `grep` over `*.py` finds the path only in `experiments/registry.py` and `tests/test_experiments.py:328`; the R1 config's single "E1" match is a comment |
+| Does it modify frozen R1 inputs or results? | **No.** Frozen hashes 6/6 MATCH after both commits; no `results/r1/**` or `configs/**` file was touched by this change |
+
+**Why include it:** it was a tracked file with an uncommitted append. Leaving it unstaged would have left the working tree dirty (§6.3 expects clean) and silently discarded 864 rows of already-generated legacy evidence. It is a different experiment grid from R1, so committing it creates no R1 provenance risk. Its 12.3 MB size is the only downside and is noted as P3-03.
+
+### C-04 — Unresolved findings carried forward
+
+| ID | Severity | Status |
+|---|---|---|
+| P2-01 replacement not methodology-equivalent | P2 | unresolved, deadline 2027-01-14 (**35 days**) |
+| P2-02 account-level access unproven | P2 | unresolved |
+| P3-01 E1 "model not available" rows explained | P3 | explained, not removable (historical data) |
+| P3-02 synthetic `sk-` fixtures may trip push protection | P3 | accepted |
+| P3-03 12.3 MB legacy manifest | P3 | accepted (C-03) |
+| P3-04 runbook cites non-existent v4 report | P3 | unresolved |
 
 ---
 
@@ -471,7 +537,7 @@ Official availability:
 DEPRECATED
 
 Official retirement date:
-2027-01-14 (notice date 2026-10-14)
+2027-01-14 (notice date 2026-10-14) — 35 days from the 2026-12-10 review
 
 Official sources:
 https://developers.openai.com/api/docs/models/gpt-4o  (Status: Deprecated;
@@ -510,6 +576,14 @@ NOT GRANTED
 
 Report:
 docs/PHASE_161_REPOSITORY_AND_MODEL_AVAILABILITY_REPORT.md
+
+Final HEAD:
+63be5873fb0c59bd1805c294d6e2ef8395fb52d9
+(implementation 31296a6; docs 63be587; phase-161.1 correction commit is the
+child of 63be587)
+
+Corrected retirement interval:
+35 days (2026-12-10 -> 2027-01-14)
 
 Next action:
 Owner review, then a separate explicit authorization decision. Before the

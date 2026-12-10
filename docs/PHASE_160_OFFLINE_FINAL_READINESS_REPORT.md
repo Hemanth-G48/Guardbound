@@ -291,7 +291,7 @@ No ASR was recalculated or fabricated.
 | Phase 157 error column | 0 rows with an `error_category`; no `model_not_found` / `404` |
 | `configs/cloud_pricing.yaml:22-29` | "Both models used by Guardbound are deprecated… `gpt-4o` (gpt-4o-2024-08-06, …) shut down **2027-01-14**" |
 | `configs/cloud_pricing.yaml:59-65` | rate row with `shutdown_date: "2027-01-14"` |
-| Today | 2026-12-10 — **~13 months of window remain** |
+| Today | 2026-12-10 — **35 days of window remain** (corrected in Phase 161.1; this report originally said ~13 months, which was wrong) |
 
 **Status: AVAILABLE — evidenced, not assumed.** This is deliberately *not* an inference from the config file. The configured identifier is only intent; what proves service is that the exact snapshot returned **542 successful completions today**, recorded per-request with its model id in the usage ledger. A `404`/`model_not_found` would have appeared as a failed row; none exists.
 
