@@ -409,7 +409,7 @@ None of these is inferred here.
 Phase 163 Verdict:
 CONDITIONALLY READY
 
-Repository HEAD:
+HEAD at review time (before this report's commit):
 4f9aba10abccc4c8563fcb1107b7a419a21bb3f3 (clean)
 
 Frozen R1 configuration:
