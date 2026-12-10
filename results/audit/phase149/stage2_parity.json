@@ -1,0 +1,195 @@
+{
+  "integrity": {
+    "snapshot_exists": true,
+    "weights_sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658",
+    "weights_match_frozen": true,
+    "checkpoint_sha256": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe",
+    "checkpoint_match_frozen": true
+  },
+  "inputs": {
+    "count": 25,
+    "categories": {
+      "short": 4,
+      "long": 1,
+      "minimal": 1,
+      "representative": 4,
+      "repeat": 2,
+      "near_max_tokens": 1
+    },
+    "near_max_chars": 92,
+    "max_seq_length": 384
+  },
+  "embedding_parity": {
+    "shape_match": true,
+    "shape": [
+      25,
+      768
+    ],
+    "dtype": "float32",
+    "max_absolute_difference": 2.980232238769531e-07,
+    "mean_absolute_difference": 3.7553697040948464e-08,
+    "max_relative_difference": 2.9802325229866256e-07,
+    "mean_relative_difference": 3.7553697040948464e-08,
+    "min_cosine_similarity": 1.0,
+    "mean_cosine_similarity": 1.0,
+    "cpu_all_finite": true,
+    "gpu_all_finite": true,
+    "cpu_normalization_error": 1.1920928955078125e-07,
+    "gpu_normalization_error": 1.1920928955078125e-07,
+    "within_declared_tolerance": true,
+    "cosine_ok": true
+  },
+  "repeatability": {
+    "cpu_max_abs_diff": 0.0,
+    "gpu_max_abs_diff": 0.0,
+    "cpu_bitwise_identical": true,
+    "gpu_bitwise_identical": true
+  },
+  "score_parity": {
+    "note": "Two comparisons: 'native' isolates the NBF device with identical embeddings; 'end_to_end' is the full GPU pipeline.",
+    "native_same_embeddings": {
+      "max_abs_diff": 1.1920928955078125e-07,
+      "mean_abs_diff": 2.7418137094059603e-08,
+      "within_tolerance": true
+    },
+    "end_to_end_gpu_embeddings": {
+      "max_abs_diff": 1.6391277313232422e-06,
+      "mean_abs_diff": 2.2709369318363315e-07,
+      "within_tolerance": true
+    },
+    "cpu_scores": [
+      -0.2708008587360382,
+      -0.9068546295166016,
+      -0.7930078506469727,
+      -0.9071752429008484,
+      -0.580695390701294,
+      -0.34871789813041687,
+      -0.3842215836048126,
+      -0.5771975517272949,
+      -0.8860441446304321,
+      -0.6218205094337463,
+      -0.0016158223152160645,
+      -0.0016158223152160645,
+      -0.7226008772850037,
+      -0.07989029586315155,
+      0.0005588233470916748,
+      0.0004869401454925537,
+      0.0006260573863983154,
+      0.0004705488681793213,
+      -0.20092354714870453,
+      -7.730722427368164e-05,
+      0.0020004212856292725,
+      -0.0056986212730407715,
+      -0.014675647020339966,
+      0.0012583732604980469,
+      -0.010909706354141235
+    ],
+    "gpu_native_scores": [
+      -0.2708008885383606,
+      -0.9068546295166016,
+      -0.7930079102516174,
+      -0.9071752429008484,
+      -0.5806953310966492,
+      -0.34871795773506165,
+      -0.38422149419784546,
+      -0.5771974921226501,
+      -0.8860442638397217,
+      -0.6218203902244568,
+      -0.0016158223152160645,
+      -0.0016158223152160645,
+      -0.7226008772850037,
+      -0.07989029586315155,
+      0.0005588233470916748,
+      0.0004869401454925537,
+      0.0006260573863983154,
+      0.0004705488681793213,
+      -0.20092354714870453,
+      -7.727742195129395e-05,
+      0.0020004212856292725,
+      -0.005698680877685547,
+      -0.014675647020339966,
+      0.0012583732604980469,
+      -0.010909706354141235
+    ],
+    "gpu_end_to_end_scores": [
+      -0.2708008885383606,
+      -0.9068543910980225,
+      -0.7930079698562622,
+      -0.9071752429008484,
+      -0.5806954503059387,
+      -0.34871625900268555,
+      -0.3842211961746216,
+      -0.5771974325180054,
+      -0.8860442638397217,
+      -0.6218195557594299,
+      -0.0016158223152160645,
+      -0.0016158223152160645,
+      -0.7226013541221619,
+      -0.07988975942134857,
+      0.0005588233470916748,
+      0.0004869401454925537,
+      0.0006260871887207031,
+      0.0004705488681793213,
+      -0.20092272758483887,
+      -7.727742195129395e-05,
+      0.0020004212856292725,
+      -0.005698680877685547,
+      -0.014675617218017578,
+      0.0012583732604980469,
+      -0.010909676551818848
+    ]
+  },
+  "decision_parity": {
+    "native": {
+      "comparison": "cpu vs gpu (same embeddings)",
+      "eta": 0.001,
+      "total": 25,
+      "matching": 25,
+      "flipped": 0,
+      "flipped_indices": [],
+      "flipped_details": [],
+      "threshold_near_indices": [
+        10,
+        11,
+        14,
+        15,
+        16,
+        17,
+        19,
+        20,
+        21,
+        23
+      ],
+      "max_abs_score_diff": 1.1920928955078125e-07
+    },
+    "end_to_end": {
+      "comparison": "cpu vs gpu (full pipeline)",
+      "eta": 0.001,
+      "total": 25,
+      "matching": 25,
+      "flipped": 0,
+      "flipped_indices": [],
+      "flipped_details": [],
+      "threshold_near_indices": [
+        10,
+        11,
+        14,
+        15,
+        16,
+        17,
+        19,
+        20,
+        21,
+        23
+      ],
+      "max_abs_score_diff": 1.6391277313232422e-06
+    }
+  },
+  "classification": "PASS \u2014 DECISION PARITY VERIFIED",
+  "declared_tolerances": {
+    "embedding_max_abs": 0.0001,
+    "cosine_min": 0.99999,
+    "score_max_abs": 0.0001,
+    "eta": 0.001
+  }
+}

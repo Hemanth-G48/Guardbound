@@ -1,0 +1,51 @@
+{
+  "command": "python -m pytest tests/ -q --no-header -p no:cacheprovider --tb=line",
+  "environment": {
+    "PYTHONPATH": "src",
+    "KMP_DUPLICATE_LIB_OK": "TRUE",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OPENAI_API_KEY": "",
+    "HF_HUB_OFFLINE": "1"
+  },
+  "collected": 2712,
+  "passed": 2697,
+  "failed": 4,
+  "skipped": 11,
+  "errors": 0,
+  "duration_s": 137.34,
+  "baseline_phase141": {
+    "collected": 2691,
+    "passed": 2676,
+    "failed": 4,
+    "skipped": 11,
+    "errors": 0
+  },
+  "new_tests": {
+    "files": [
+      "tests/test_phase142_embedder_identity.py",
+      "tests/test_phase142_configuration_semantics.py",
+      "tests/test_phase142_manifest_audit.py",
+      "tests/test_phase142_resume_safety.py"
+    ],
+    "count": 21,
+    "result": "passed"
+  },
+  "failures": [
+    "tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_releases_cache_before_measuring (CUDA VRAM baseline)",
+    "tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_effective_free_after_release_is_what_is_measured (CUDA VRAM baseline)",
+    "tests/test_phase8_architecture.py::TestThreeModelConfigValidation::test_default_config_valid (missing Qwen/Qwen3.5-4B baseline)",
+    "tests/test_phase8_architecture.py::TestConfiguredModelsPresentOnDisk::test_attacker_present (missing Qwen/Qwen3.5-4B baseline)"
+  ],
+  "skips_note": "4 requires_second_logon, 3 operator_only, 1 Phase 124 second-logon, 3 Phase 95 evidence-path conditions; 11 total. A skip is not a pass.",
+  "e1_manifest": {
+    "sha256_before": "74b34455da9f4cb3ae9c102b447278c47d8ba1880ed16ac5faeea93bea89ff51",
+    "sha256_after": "74b34455da9f4cb3ae9c102b447278c47d8ba1880ed16ac5faeea93bea89ff51",
+    "unchanged": true
+  },
+  "frozen_artifacts": {
+    "changed_count": 0,
+    "all_match": true
+  },
+  "no_v4_reports": true,
+  "no_paper_reproduction_outputs": false
+}

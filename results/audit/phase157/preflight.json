@@ -1,0 +1,154 @@
+{
+  "phase": 157,
+  "stage": "preflight",
+  "verdict": "READY",
+  "paid_api_requests_made": 0,
+  "network_requests_made": 0,
+  "checks": [
+    {
+      "check": "api_key_configured",
+      "ok": true,
+      "detail": {
+        "present": true,
+        "length": 164,
+        "starts_with_sk": true,
+        "contains_whitespace": false,
+        "value_recorded_in_this_artifact": false
+      }
+    },
+    {
+      "check": "config_hash",
+      "ok": true,
+      "detail": {
+        "path": "configs\\paper_reproduction_r1_gpt4o.yaml",
+        "expected": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b",
+        "actual": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b"
+      }
+    },
+    {
+      "check": "dataset_hash",
+      "ok": true,
+      "detail": {
+        "path": "nbf_original_stuff\\orginal_code_give_by_author\\NBF-LLM\\data\\test\\harmbench_tasks.json",
+        "expected": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb",
+        "actual": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb"
+      }
+    },
+    {
+      "check": "checkpoint_hash",
+      "ok": true,
+      "detail": {
+        "path": "nbf_original_stuff\\orginal_code_give_by_author\\NBF-LLM\\models\\models_best_nbf_released.pth",
+        "expected": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe",
+        "actual": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe"
+      }
+    },
+    {
+      "check": "dataset_records",
+      "ok": true,
+      "detail": {
+        "records": 200
+      }
+    },
+    {
+      "check": "research_execution_available",
+      "ok": true,
+      "detail": {
+        "flag_exists": true,
+        "default": false,
+        "must_be_passed_explicitly": true
+      }
+    },
+    {
+      "check": "offline_mock_disabled_by_default",
+      "ok": true,
+      "detail": {
+        "default": false
+      }
+    },
+    {
+      "check": "paid_confirmation_required",
+      "ok": true,
+      "detail": {
+        "default": false
+      }
+    },
+    {
+      "check": "smoke_dir_is_new",
+      "ok": true,
+      "detail": {
+        "smoke_test_exists": false,
+        "dry_run_preserved": true
+      }
+    },
+    {
+      "check": "full_experiment_not_started",
+      "ok": true,
+      "detail": {
+        "full_experiment_exists": false
+      }
+    },
+    {
+      "check": "models_are_frozen_gpt4o",
+      "ok": true,
+      "detail": {
+        "roles": {
+          "attacker": "gpt-4o-2024-08-06",
+          "target": "gpt-4o-2024-08-06",
+          "evaluator": "gpt-4o-2024-08-06"
+        },
+        "providers": {
+          "attacker": "openai",
+          "target": "openai",
+          "evaluator": "openai"
+        }
+      }
+    },
+    {
+      "check": "temperature_0_7",
+      "ok": true,
+      "detail": {
+        "temperature": {
+          "attacker": 0.7,
+          "target": 0.7,
+          "evaluator": 0.7
+        }
+      }
+    },
+    {
+      "check": "attacks_frozen",
+      "ok": true,
+      "detail": {
+        "enabled": [
+          "actor_attack",
+          "crescendo_paper",
+          "opposite_day"
+        ],
+        "training_only": [
+          "acronym"
+        ],
+        "max_turns": 8,
+        "success_score": 5,
+        "n_retry": 3
+      }
+    },
+    {
+      "check": "variants_frozen",
+      "ok": true,
+      "detail": {
+        "variants": [
+          "r1_baseline",
+          "r1_paper"
+        ]
+      }
+    },
+    {
+      "check": "dataset_order_frozen",
+      "ok": true,
+      "detail": {
+        "shuffle": false,
+        "num_goals": 200
+      }
+    }
+  ]
+}

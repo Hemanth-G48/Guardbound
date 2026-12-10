@@ -1,0 +1,53 @@
+{
+  "valid": {
+    "ok": true,
+    "errors": [],
+    "checks": {
+      "nbf_enabled": true,
+      "embedder_identity": "required",
+      "checkpoint_identity": "required",
+      "runtime_consistency": "required"
+    },
+    "nbf_enabled": true
+  },
+  "checkpoint_mismatch": {
+    "ok": false,
+    "errors": [
+      "nbf_on: runtime checkpoint sha256 does not match manifest"
+    ],
+    "checks": {
+      "nbf_enabled": true,
+      "embedder_identity": "required",
+      "checkpoint_identity": "required",
+      "runtime_consistency": "required"
+    },
+    "nbf_enabled": true
+  },
+  "embedder_mismatch": {
+    "ok": false,
+    "errors": [
+      "nbf_on: runtime embedder fingerprint does not match manifest",
+      "nbf_on: runtime embedder fingerprint is invalid"
+    ],
+    "checks": {
+      "nbf_enabled": true,
+      "embedder_identity": "required",
+      "checkpoint_identity": "required",
+      "runtime_consistency": "required"
+    },
+    "nbf_enabled": true
+  },
+  "runtime_missing": {
+    "ok": false,
+    "errors": [
+      "nbf_on: runtime identity is required for NBF-enabled semantic validation"
+    ],
+    "checks": {
+      "nbf_enabled": true,
+      "embedder_identity": "required",
+      "checkpoint_identity": "required",
+      "runtime_consistency": "required"
+    },
+    "nbf_enabled": true
+  }
+}

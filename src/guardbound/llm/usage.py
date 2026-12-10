@@ -235,6 +235,20 @@ class UsageRecord:
     # cannot be priced, so its cost stays ``None`` (never 0) and the run's total
     # is reported as a lower bound.
     usage_available: bool = True
+    # Phase 159 attribution. Additive: rows written before this phase simply
+    # lack these keys, and readers must tolerate their absence rather than
+    # infer a conversation. ``None`` means "not declared", never "unknown
+    # conversation 0".
+    conversation_id: str | None = None
+    goal_index: int | None = None
+    goal_id: str | None = None
+    attack: str | None = None
+    arm: str | None = None
+    evaluator_subrole: str | None = None
+    #: Which attempt produced this row (1 = first attempt). A failed attempt
+    #: that the provider did not bill produces no row of its own; the retry
+    #: telemetry on the result record carries the attempt counts.
+    retry_attempt: int = 1
     timestamp: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
@@ -271,6 +285,19 @@ class UsageLedger:
         self._secrets = tuple(secrets)
         self._records: list[UsageRecord] = []
         self._lock = threading.Lock()
+        # Phase 159: attached by the runner only when the operator supplies an
+        # explicit budget. ``None`` preserves the pre-Phase-159 behaviour
+        # exactly — accounting without any limit.
+        self.spending_guard: Any | None = None
+
+    def attach_spending_guard(self, guard: Any) -> Any:
+        """Attach one budget to this ledger (and therefore to every role)."""
+        if self.spending_guard is not None and guard is not self.spending_guard:
+            raise RuntimeError(
+                "a spending guard is already attached to this ledger; one "
+                "budget per run, never two")
+        self.spending_guard = guard
+        return guard
 
     # -- observed spend (telemetry, never a limit) ------------------------- #
 

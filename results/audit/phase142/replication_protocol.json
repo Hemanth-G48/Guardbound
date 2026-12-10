@@ -1,0 +1,24 @@
+{
+  "status": "PREREGISTRATION \u2014 NOT EXECUTED",
+  "paper_published_seed": null,
+  "paper_reports_repetitions_or_cis": false,
+  "primary_result": {
+    "configuration": "frozen R1 exactly",
+    "execution": "one execution per attack, arm, and goal",
+    "denominator": 200,
+    "selection": "no cherry-picking, prompt tuning, or threshold tuning",
+    "role": "the only primary paper-comparison result"
+  },
+  "robustness_replications": {
+    "purpose": "estimate stochastic variability without changing the primary result",
+    "seed_scope": "a future implementation may set an API seed per replication for the attacker, target, and evaluator calls; the seed does not change the frozen configuration, and a seed is not a paper fact",
+    "api_nondeterminism": "GPT-4o is not guaranteed deterministic even with a seed; provider backend, routing, and decoding can change outputs",
+    "proposed_replications": 10,
+    "proposed_analysis": "goal-clustered bootstrap over the 200 behaviours; report the primary point estimate separately from replication mean, spread, and interval",
+    "failed_incomplete_treatment": "failures remain in the paper denominator; incomplete runs are not silently dropped and are reported as incomplete",
+    "missing_results": "missing goals are reported explicitly; they are not successes and do not shrink the denominator",
+    "multiple_comparisons": "if more than one attack/arm contrast is tested, apply a pre-registered family-wise or false-discovery correction",
+    "separation": "robustness replications use a distinct experiment name/output directory and are never pooled into the primary frozen R1 result"
+  },
+  "decisions_are_preregistration_not_paper_facts": true
+}

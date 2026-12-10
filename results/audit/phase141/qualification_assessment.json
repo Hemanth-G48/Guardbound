@@ -1,0 +1,33 @@
+{
+  "gate_schema": "qualification.v4",
+  "required_usage_schema": "qualification-usage.v2",
+  "v1_status": "readable, ineligible",
+  "v4_reports_present": 0,
+  "classification": "OPERATIONALLY BLOCKED",
+  "scientific_qualification_requirements": [
+    "exact model IDs and resolved identity record",
+    "temperature identity",
+    "prompt/configuration identity",
+    "exact mandatory probe set with per-probe evidence",
+    "ActorAttack step-judge evidence",
+    "usage rows tied to real provider requests",
+    "no mock/offline transport",
+    "v4 report and sidecar consistency"
+  ],
+  "production_trust_requirements": [
+    "pinned trust anchor with expected SHA-256",
+    "service-owned signing key and service identity",
+    "signed qualification-usage.v2 records",
+    "service-signed report and chain head",
+    "revocation and expiry checks"
+  ],
+  "operator_provisioning_requirements": [
+    "dedicated Windows service identity",
+    "service-only key ACL",
+    "protected anchor digest configuration",
+    "protected evidence/replay directories",
+    "client SID allowlist and genuine cross-identity test"
+  ],
+  "producer_status": "The qualification producer still emits qualification-usage.v1 and does not sign the report. The v4 gate correctly rejects that output. This is a Track B/operator dependency, not a reason to weaken the gate.",
+  "no_bypass_performed": true
+}

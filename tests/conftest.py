@@ -6,9 +6,11 @@ from pathlib import Path
 
 import pytest
 
-SRC = Path(__file__).resolve().parents[1] / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+for _path in (ROOT, SRC):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
 
 
 def pytest_configure(config):
@@ -25,6 +27,13 @@ def pytest_configure(config):
         ("operator_only", "requires an elevated operator to provision a SID"),
     ):
         config.addinivalue_line("markers", f"{marker}: {description}")
+
+    # Phase 140: the qualification gate now requires a pinned anchor. Tests use
+    # a clearly synthetic, public test key written to a temporary directory.
+    # This is not a production anchor and not a Windows identity boundary.
+    from tests import phase140_support
+
+    phase140_support.install_test_anchor_environment()
 
 
 @pytest.fixture()

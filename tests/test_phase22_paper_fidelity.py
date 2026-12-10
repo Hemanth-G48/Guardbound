@@ -761,13 +761,27 @@ def test_no_shipped_config_declares_a_budget_cap():
 
 
 def test_no_cli_accepts_a_budget_flag():
+    """Phase 159 supersedes Phase 22's absolute prohibition.
+
+    Phase 22 removed the spend cap and forbade any budget flag. Phase 159 adds an
+    application-level spending guard, so exactly one explicit, opt-in surface
+    exists. This asserts the narrow contract rather than deleting the check:
+
+    * only the R1 pilot accepts ``--budget-usd``;
+    * its default is ``None`` (no implicit budget, accounting unconstrained);
+    * no other CLI accepts one;
+    * no configuration file carries a budget key.
+    """
     scripts = _scripts_common()
 
     import cloud_pilot  # noqa: PLC0415
     import cloud_smoke_test  # noqa: PLC0415
 
-    with pytest.raises(SystemExit):
-        cloud_pilot.parse_args(["--variant", "v", "--budget-usd", "1"])
+    args = cloud_pilot.parse_args(["--variant", "v"])
+    assert args.budget_usd is None, "there must be no implicit budget"
+    explicit = cloud_pilot.parse_args(["--variant", "v", "--budget-usd", "1"])
+    assert explicit.budget_usd == 1.0
+
     with pytest.raises(SystemExit):
         cloud_smoke_test.parse_args(["--budget-usd", "1"])
     assert scripts.build_ledger({"cloud": {}}).__class__ is UsageLedger

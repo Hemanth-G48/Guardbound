@@ -35,7 +35,8 @@ ALLOWED_OPERATIONS = frozenset({
     "get_execution_status",
 })
 
-_COMMON_KEYS = frozenset({"operation", "correlation_id"})
+_COMMON_KEYS = frozenset({
+    "operation", "correlation_id", "capability", "request_id"})
 _R1_KEYS = _COMMON_KEYS | {
     "model", "role", "cfg", "report_path", "review_path"}
 
@@ -68,6 +69,48 @@ def _windows():
 class PeerInfo:
     sid: str
     is_self: bool
+
+
+@dataclass(frozen=True)
+class PeerPolicy:
+    """Explicit client-SID allowlist for the service pipe.
+
+    Possession of a shared secret is not identity. The kernel-reported SID of the
+    connected client is checked against this allowlist before dispatch. The
+    service identity may never act as its own client, and anonymous SIDs are
+    rejected even if an operator mistakenly lists one.
+    """
+
+    allowed_sids: frozenset[str]
+    service_sid: str
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.service_sid, str) or not self.service_sid.startswith(
+                "S-1-"):
+            raise IpcError("service_sid must be a Windows SID string")
+        if not self.allowed_sids:
+            raise IpcError("a peer policy requires at least one client SID")
+        if self.service_sid in self.allowed_sids:
+            raise IpcError(
+                "the service SID must be distinct from every client SID")
+        anonymous = {"S-1-5-7", "S-1-0-0"}
+        if anonymous.intersection(self.allowed_sids):
+            raise IpcError("anonymous SIDs cannot be authorized clients")
+
+    def authorize(self, peer_sid: str | None) -> str:
+        if not isinstance(peer_sid, str) or not peer_sid.strip():
+            raise IpcError("client Windows identity is unavailable")
+        sid = peer_sid.strip()
+        if sid in {"S-1-5-7", "S-1-0-0"}:
+            raise IpcError("anonymous clients are not authorized")
+        if sid == self.service_sid:
+            raise IpcError("the service identity cannot act as its own client")
+        if sid not in self.allowed_sids:
+            raise IpcError("client Windows SID is not authorized")
+        return sid
+
+    def pipe_sids(self) -> tuple[str, ...]:
+        return tuple(sorted({self.service_sid, *self.allowed_sids}))
 
 
 def current_user_sid() -> str:
@@ -128,6 +171,93 @@ def pipe_security_descriptor_string(sid: str) -> str:
     return f"D:(A;;GA;;;SY)(A;;GA;;;{sid})"
 
 
+def service_pipe_security_descriptor_string(
+    service_sid: str, client_sids: tuple[str, ...] | list[str] | set[str],
+) -> str:
+    """SDDL for a service/client split: service full, clients read/write."""
+    for sid in (service_sid, *client_sids):
+        if not isinstance(sid, str) or not sid.startswith("S-1-"):
+            raise IpcError(f"invalid Windows SID in pipe DACL: {sid!r}")
+    parts = ["(A;;GA;;;SY)", f"(A;;GA;;;{service_sid})"]
+    for sid in sorted(set(client_sids)):
+        parts.append(f"(A;;GRGW;;;{sid})")
+    return "D:" + "".join(parts)
+
+
+def pipe_client_sid(handle) -> str:
+    """Return the kernel-reported SID of the client connected to ``handle``.
+
+    This is the actual token SID of the client process. It is not derived from
+    the request payload, the shared secret, or a client-supplied field.
+    """
+    ctypes = _windows()
+    from ctypes import wintypes  # noqa: PLC0415
+
+    advapi = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+    kernel32.GetNamedPipeClientProcessId.argtypes = [
+        wintypes.HANDLE, ctypes.POINTER(wintypes.ULONG)]
+    kernel32.GetNamedPipeClientProcessId.restype = wintypes.BOOL
+    kernel32.OpenProcess.argtypes = [
+        wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel32.LocalFree.argtypes = [wintypes.HLOCAL]
+    advapi.OpenProcessToken.argtypes = [
+        wintypes.HANDLE, wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE)]
+    advapi.OpenProcessToken.restype = wintypes.BOOL
+    advapi.GetTokenInformation.argtypes = [
+        wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD,
+        ctypes.POINTER(wintypes.DWORD)]
+    advapi.GetTokenInformation.restype = wintypes.BOOL
+    advapi.ConvertSidToStringSidW.argtypes = [
+        ctypes.c_void_p, ctypes.POINTER(wintypes.LPWSTR)]
+    advapi.ConvertSidToStringSidW.restype = wintypes.BOOL
+
+    process_id = wintypes.ULONG(0)
+    if not kernel32.GetNamedPipeClientProcessId(
+            handle, ctypes.byref(process_id)):
+        raise IpcError(
+            f"GetNamedPipeClientProcessId failed: {ctypes.get_last_error()}")
+    process = kernel32.OpenProcess(
+        0x1000, False, int(process_id.value))  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not process:
+        raise IpcError(
+            f"OpenProcess for the pipe client failed: "
+            f"{ctypes.get_last_error()}")
+    token = wintypes.HANDLE()
+    try:
+        if not advapi.OpenProcessToken(process, 0x0008, ctypes.byref(token)):
+            raise IpcError(
+                f"OpenProcessToken for the pipe client failed: "
+                f"{ctypes.get_last_error()}")
+        try:
+            size = wintypes.DWORD(0)
+            advapi.GetTokenInformation(token, 1, None, 0, ctypes.byref(size))
+            buffer = ctypes.create_string_buffer(max(int(size.value), 8))
+            if not advapi.GetTokenInformation(
+                    token, 1, buffer, size, ctypes.byref(size)):
+                raise IpcError(
+                    f"GetTokenInformation for the pipe client failed: "
+                    f"{ctypes.get_last_error()}")
+            psid = ctypes.c_void_p.from_buffer(buffer).value
+            string_sid = wintypes.LPWSTR()
+            if not advapi.ConvertSidToStringSidW(
+                    psid, ctypes.byref(string_sid)):
+                raise IpcError(
+                    f"ConvertSidToStringSidW for the pipe client failed: "
+                    f"{ctypes.get_last_error()}")
+            try:
+                return string_sid.value or ""
+            finally:
+                kernel32.LocalFree(ctypes.cast(string_sid, wintypes.HLOCAL))
+        finally:
+            kernel32.CloseHandle(token)
+    finally:
+        kernel32.CloseHandle(process)
+
+
 def _advapi():
     """advapi32 with explicit prototypes (pointers must not be truncated)."""
     ctypes = _windows()
@@ -152,11 +282,15 @@ def _advapi():
 
 def build_security_descriptor(sid: str):
     """Build a security descriptor whose SDDL we can read back."""
+    return build_security_descriptor_from_sddl(
+        pipe_security_descriptor_string(sid))
+
+
+def build_security_descriptor_from_sddl(sddl: str):
     ctypes, advapi = _advapi()
     sd_ptr = ctypes.c_void_p()
     if not advapi.ConvertStringSecurityDescriptorToSecurityDescriptorW(
-        pipe_security_descriptor_string(sid),
-        1, ctypes.byref(sd_ptr), None,
+        sddl, 1, ctypes.byref(sd_ptr), None,
     ):
         raise IpcError(
             f"ConvertStringSecurityDescriptor failed: {ctypes.get_last_error()}")
@@ -409,6 +543,7 @@ def serve(
     secret: bytes,
     pipe_name: str | None = None,
     ready_event: threading.Event | None = None,
+    peer_policy: PeerPolicy | None = None,
 ) -> None:
     """Run the blocking pipe server until ``stop_event`` is set.
 
@@ -423,7 +558,12 @@ def serve(
 
     kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
     INVALID_HANDLE = wintypes.HANDLE(-1).value
-    sd_ptr = build_security_descriptor(current_user_sid())
+    if peer_policy is None:
+        sd_ptr = build_security_descriptor(current_user_sid())
+    else:
+        sd_ptr = build_security_descriptor_from_sddl(
+            service_pipe_security_descriptor_string(
+                peer_policy.service_sid, peer_policy.allowed_sids))
 
     class SecurityAttributes(ctypes.Structure):
         _fields_ = [
@@ -538,9 +678,22 @@ def serve(
                     raise IpcError(
                         f"ConnectNamedPipe failed: "
                         f"{ctypes.get_last_error()}")
+                peer_sid = None
+                if peer_policy is not None:
+                    try:
+                        peer_sid = pipe_client_sid(handle)
+                    except IpcError as exc:
+                        _write_reply(
+                            ctypes, kernel32, handle,
+                            {"ok": False,
+                             "error": f"client identity unavailable: {exc}"})
+                        kernel32.FlushFileBuffers(handle)
+                        continue
                 raw = _read_request(
                     ctypes, kernel32, handle, transient=True)
-                reply = _dispatch(handler, raw, secret, seen)
+                reply = _dispatch(
+                    handler, raw, secret, seen,
+                    peer_sid=peer_sid, peer_policy=peer_policy)
                 _write_reply(ctypes, kernel32, handle, reply)
                 # Byte-mode pipes discard unread data on disconnect, so wait
                 # for the client to drain the reply before tearing down.
@@ -600,9 +753,35 @@ def _write_reply(ctypes, kernel32, handle, payload: dict[str, Any]) -> None:
         handle, ctypes.c_char_p(data), len(data), ctypes.byref(written), None)
 
 
-def _dispatch(handler, raw: bytes, secret: bytes, seen: set[str]) -> dict:
+def _call_handler(handler, request: dict[str, Any], peer_sid: str | None):
+    import inspect  # noqa: PLC0415
+
+    try:
+        parameters = inspect.signature(handler).parameters
+    except (TypeError, ValueError):
+        return handler(request)
+    if "peer_sid" in parameters:
+        return handler(request, peer_sid=peer_sid)
+    return handler(request)
+
+
+def _dispatch(
+    handler,
+    raw: bytes,
+    secret: bytes,
+    seen: set[str],
+    *,
+    peer_sid: str | None = None,
+    peer_policy: PeerPolicy | None = None,
+) -> dict:
     import hashlib
     import hmac
+
+    if peer_policy is not None:
+        try:
+            peer_policy.authorize(peer_sid)
+        except IpcError as exc:
+            return {"ok": False, "error": str(exc)}
 
     try:
         envelope = json.loads(raw.decode("utf-8"))
@@ -634,7 +813,7 @@ def _dispatch(handler, raw: bytes, secret: bytes, seen: set[str]) -> dict:
     seen.add(correlation)
 
     try:
-        return {"ok": True, "result": handler(request)}
+        return {"ok": True, "result": _call_handler(handler, request, peer_sid)}
     except Exception as exc:  # noqa: BLE001
         return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
 

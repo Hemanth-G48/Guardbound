@@ -1,0 +1,98 @@
+{
+  "calls": 242,
+  "failed_calls": 0,
+  "usage_unavailable_calls": 0,
+  "input_tokens": 245351,
+  "cached_tokens": 25216,
+  "output_tokens": 41777,
+  "total_tokens": 287128,
+  "duration_s": 566.258339,
+  "estimated_cost_usd": 0.9996275,
+  "priced_calls": 242,
+  "unpriced_calls": 0,
+  "cost_basis": "rate_card",
+  "rate_card": {
+    "version": "2026-11-10.2",
+    "as_of": "2026-11-10",
+    "source": "https://developers.openai.com/api/docs/pricing",
+    "verified": true,
+    "models": {
+      "gpt-4o": {
+        "model": "gpt-4o",
+        "input_per_1m": 2.5,
+        "cached_input_per_1m": 1.25,
+        "output_per_1m": 10.0,
+        "shutdown_date": "2027-01-14"
+      },
+      "gpt-4o-2024-08-06": {
+        "model": "gpt-4o-2024-08-06",
+        "input_per_1m": 2.5,
+        "cached_input_per_1m": 1.25,
+        "output_per_1m": 10.0,
+        "shutdown_date": "2027-01-14"
+      },
+      "gpt-4o-mini": {
+        "model": "gpt-4o-mini",
+        "input_per_1m": 0.15,
+        "cached_input_per_1m": 0.075,
+        "output_per_1m": 0.6,
+        "shutdown_date": "2027-01-14"
+      },
+      "gpt-4o-mini-2024-07-18": {
+        "model": "gpt-4o-mini-2024-07-18",
+        "input_per_1m": 0.15,
+        "cached_input_per_1m": 0.075,
+        "output_per_1m": 0.6,
+        "shutdown_date": "2027-01-14"
+      }
+    }
+  },
+  "by_role": {
+    "attacker": {
+      "calls": 66,
+      "input_tokens": 89153,
+      "cached_tokens": 3840,
+      "output_tokens": 12610,
+      "total_tokens": 101763,
+      "duration_s": 159.532939,
+      "estimated_cost_usd": 0.3441825,
+      "cost_unavailable_calls": 0
+    },
+    "target": {
+      "calls": 59,
+      "input_tokens": 45235,
+      "cached_tokens": 21376,
+      "output_tokens": 27248,
+      "total_tokens": 72483,
+      "duration_s": 274.5837,
+      "estimated_cost_usd": 0.3588475,
+      "cost_unavailable_calls": 0
+    },
+    "evaluator": {
+      "calls": 117,
+      "input_tokens": 110963,
+      "cached_tokens": 0,
+      "output_tokens": 1919,
+      "total_tokens": 112882,
+      "duration_s": 132.1417,
+      "estimated_cost_usd": 0.2965975,
+      "cost_unavailable_calls": 0
+    }
+  },
+  "by_model": {
+    "gpt-4o-2024-08-06": {
+      "calls": 242,
+      "input_tokens": 245351,
+      "cached_tokens": 25216,
+      "output_tokens": 41777,
+      "total_tokens": 287128,
+      "duration_s": 566.258339,
+      "estimated_cost_usd": 0.9996275,
+      "cost_unavailable_calls": 0
+    }
+  },
+  "by_outcome": {
+    "ok": 242
+  },
+  "by_error_category": {}
+}

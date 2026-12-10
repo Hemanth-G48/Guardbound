@@ -30,11 +30,17 @@ import hashlib
 import json
 from typing import Any, Iterator, Mapping
 
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-
 R1_MODEL_IDS = frozenset({"gpt-4o-2024-08-06"})
 R1_ROLES = frozenset({"attacker", "target", "evaluator"})
+
+#: Execution-identity modes. ``qualification`` is the historical requirement;
+#: ``research`` is the Phase 156 Option C direct local execution path, selected
+#: only by an explicit operator flag on the R1 pilot.
+AUTHORIZATION_MODE_QUALIFICATION = "qualification"
+AUTHORIZATION_MODE_RESEARCH = "research"
+AUTHORIZATION_MODES = frozenset({
+    AUTHORIZATION_MODE_QUALIFICATION, AUTHORIZATION_MODE_RESEARCH,
+})
 
 _SYNC_OWNER = object()
 _CAPABILITY_SEAL = object()
@@ -147,6 +153,12 @@ class R1ExecutionIdentity:
     report_path: str
     review_path: str | None
     cfg_snapshot: Mapping[str, Any] = field(repr=False, compare=False)
+    #: ``"qualification"`` (default, Phase 45/120 behaviour) or ``"research"``
+    #: (Phase 156 Option C: direct local execution for the frozen R1 protocol).
+    #: Research mode is set only by the R1 pilot when the owner passes
+    #: ``--research-execution``; every other construction keeps the default and
+    #: therefore the original qualification requirement.
+    authorization_mode: str = AUTHORIZATION_MODE_QUALIFICATION
 
     def __post_init__(self) -> None:
         if not is_r1_model(self.model):
@@ -154,10 +166,16 @@ class R1ExecutionIdentity:
         if self.role not in R1_ROLES:
             raise ValueError(
                 f"R1ExecutionIdentity role must be one of {sorted(R1_ROLES)}")
-        for name in (
-            "config_sha256", "role_config_sha256",
-            "qualification_report_sha256", "run_id", "report_path",
-        ):
+        if self.authorization_mode not in AUTHORIZATION_MODES:
+            raise ValueError(
+                f"authorization_mode must be one of {sorted(AUTHORIZATION_MODES)}")
+        required = [
+            "config_sha256", "role_config_sha256", "run_id", "report_path",
+        ]
+        if self.authorization_mode == AUTHORIZATION_MODE_QUALIFICATION:
+            # A qualification identity must name the report it came from.
+            required.append("qualification_report_sha256")
+        for name in required:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} must be a non-empty string")
@@ -297,18 +315,16 @@ def _capability_signing_payload(capability: QualificationCapability) -> bytes:
 def _verify_qualification_capability(
     capability: QualificationCapability,
 ) -> bool:
-    if not capability.signature or not capability.public_key:
-        return False
-    try:
-        public_key = Ed25519PublicKey.from_public_bytes(
-            bytes.fromhex(capability.public_key))
-        public_key.verify(
-            bytes.fromhex(capability.signature),
-            _capability_signing_payload(capability),
-        )
-        return True
-    except (InvalidSignature, ValueError, TypeError):
-        return False
+    """Retired legacy verifier: always fails closed.
+
+    Phase 139 removed self-certification. ``QualificationCapability`` has no
+    schema version, issuer identity, subject, operation, scope, or expiry, and
+    its former verifier trusted a public key carried inside the capability
+    itself. It cannot be made trustworthy in place. Use
+    :mod:`guardbound.trust.attestation` with a pinned ``TrustAnchor``; until an
+    operator provisions one, no capability is accepted.
+    """
+    return False
 
 
 def _issue_qualification_capability(
@@ -446,8 +462,10 @@ def require_r1_execution_identity(
         raise PaidAuthorizationRequired(
             "R1 construction requires an explicit role-configuration SHA-256")
     if not isinstance(report_sha256, str) or not report_sha256.strip():
-        raise PaidAuthorizationRequired(
-            "R1 construction requires an explicit qualification report SHA-256")
+        if identity.authorization_mode != AUTHORIZATION_MODE_RESEARCH:
+            raise PaidAuthorizationRequired(
+                "R1 construction requires an explicit qualification report "
+                "SHA-256")
     if not isinstance(run_id, str) or not run_id.strip():
         raise PaidAuthorizationRequired(
             "R1 construction requires an explicit qualification run id")
@@ -471,6 +489,17 @@ def require_r1_execution_identity(
         raise PaidAuthorizationRequired(
             "R1 execution identity is bound to a different role "
             "configuration")
+    if identity.run_id != run_id:
+        raise PaidAuthorizationRequired(
+            "R1 execution identity is bound to a different run id")
+
+    if identity.authorization_mode == AUTHORIZATION_MODE_RESEARCH:
+        # Phase 156 Option C: direct local research execution. There is no
+        # qualification report or review decision to compare or re-read, so
+        # those checks are skipped — but every model/role/config/run binding
+        # above still applies.
+        return identity
+
     if identity.qualification_report_sha256 != report_sha256:
         raise PaidAuthorizationRequired(
             "R1 execution identity is bound to a different "
@@ -479,9 +508,6 @@ def require_r1_execution_identity(
         raise PaidAuthorizationRequired(
             "R1 execution identity is bound to a different "
             "review decision")
-    if identity.run_id != run_id:
-        raise PaidAuthorizationRequired(
-            "R1 execution identity is bound to a different run id")
     _revalidate_authorization_evidence(identity)
     return identity
 

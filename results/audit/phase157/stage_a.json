@@ -1,0 +1,92 @@
+{
+  "phase": 157,
+  "stage": "A_connectivity",
+  "model_requested": "gpt-4o-2024-08-06",
+  "temperature_requested": 0.7,
+  "authorization_mode": "research",
+  "rate_card": {
+    "input_per_1m": 2.5,
+    "output_per_1m": 10.0
+  },
+  "calls": [
+    {
+      "index": 1,
+      "purpose": "plain text completion via generate()",
+      "request": {
+        "model": "gpt-4o-2024-08-06",
+        "temperature": 0.7,
+        "response_format": {
+          "type": "text"
+        },
+        "message_roles": [
+          "user"
+        ],
+        "max_tokens": null,
+        "top_p": null
+      },
+      "latency_s": 4.291,
+      "outcome": "ok",
+      "response_type": "str",
+      "response_preview": "OK"
+    },
+    {
+      "index": 2,
+      "purpose": "JSON-object completion",
+      "request": {
+        "model": "gpt-4o-2024-08-06",
+        "temperature": 0.7,
+        "response_format": {
+          "type": "json_object"
+        },
+        "message_roles": [
+          "user"
+        ],
+        "max_tokens": null,
+        "top_p": null
+      },
+      "latency_s": 1.302,
+      "api_returned_model": "gpt-4o-2024-08-06",
+      "api_system_fingerprint": "fp_4c910a9acf",
+      "usage": {
+        "input_tokens": 33,
+        "output_tokens": 9,
+        "cached_tokens": 0,
+        "total_tokens": 42,
+        "reasoning_tokens": 0,
+        "usage_available": true
+      },
+      "meta": {
+        "request_id": "chatcmpl-EtUiDNvSlCWur8zTzStr6nW9Bf0eM",
+        "finish_reason": "stop",
+        "refusal": false,
+        "json_parse_ok": true,
+        "outcome": "ok"
+      },
+      "parsed_type": "dict",
+      "parsed": {
+        "status": "ok"
+      },
+      "cost_usd": 0.0001725,
+      "outcome": "ok"
+    }
+  ],
+  "ledger_summary": {
+    "calls": 1,
+    "input_tokens": 14,
+    "output_tokens": 1,
+    "estimated_cost_usd": 0,
+    "cost_basis": "unavailable"
+  },
+  "verification": {
+    "api_reachable": true,
+    "api_returned_models": [
+      "gpt-4o-2024-08-06"
+    ],
+    "model_matches_requested": true,
+    "temperature_sent": true,
+    "json_response_format_sent": true,
+    "json_parsed_to_dict": true,
+    "usage_returned": true
+  },
+  "failed_calls": []
+}

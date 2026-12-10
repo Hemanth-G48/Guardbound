@@ -91,6 +91,7 @@ from typing import Any, Callable, Iterable, Sequence
 from ..logging_utils import get_logger
 from .base import ChatLLM, DEFAULT_TEMPERATURE, Message
 from .paid_authorization import (
+    AUTHORIZATION_MODE_RESEARCH,
     NonR1PaidCapability,
     PaidAuthorizationRequired,
     QualificationCapability,
@@ -101,6 +102,8 @@ from .paid_authorization import (
     require_non_r1_paid_authorization,
     require_r1_execution_identity,
 )
+from .attribution import current_attribution  # noqa: E402
+from .spending import BudgetExceeded  # noqa: E402
 from .cloud_errors import (
     NON_RETRYABLE_CATEGORIES,
     CloudAuthError,
@@ -357,6 +360,10 @@ class OpenAIChatLLM(ChatLLM):
         object.__setattr__(self, "_qualification_probe", False)
         object.__setattr__(self, "_qualification_client", None)
         object.__setattr__(self, "_qualification_lock", False)
+        # Phase 156 (Option C): only an explicit research-mode identity permits
+        # direct local R1 execution. Every other construction leaves this None
+        # and therefore keeps the Phase 119 refusal below.
+        object.__setattr__(self, "_r1_authorization_mode", None)
         # Phase 45/99: the lowest common enforcement point. R1 requires an
         # active qualification scope; non-R1 requires a separate exact
         # capability. Both checks run before any key or SDK client access.
@@ -379,6 +386,9 @@ class OpenAIChatLLM(ChatLLM):
                 report_sha256=r1_report_sha256,
                 review_sha256=r1_review_sha256,
                 run_id=r1_run_id)
+            object.__setattr__(
+                self, "_r1_authorization_mode",
+                r1_identity.authorization_mode)
             self._paid_authorization = None
             self._paid_purpose = None
         else:
@@ -628,6 +638,25 @@ class OpenAIChatLLM(ChatLLM):
             return self._explicit_api_key
         return os.environ.get(self.api_key_env)
 
+    @staticmethod
+    def _attribution_fields(attempt: int) -> dict[str, Any]:
+        """Phase 159: attach request attribution to the ledger row.
+
+        Local metadata only — the provider payload (``build_request``) is
+        untouched, so prompts, model, temperature, JSON mode and history are
+        byte-identical to the pre-Phase-159 request.
+        """
+        attribution = current_attribution()
+        return {
+            "conversation_id": attribution.conversation_id,
+            "goal_index": attribution.goal_index,
+            "goal_id": attribution.goal_id,
+            "attack": attribution.attack,
+            "arm": attribution.arm,
+            "evaluator_subrole": attribution.evaluator_subrole,
+            "retry_attempt": int(attempt),
+        }
+
     def _get_client(self):
         """Build (once) and return the SDK client.
 
@@ -639,16 +668,18 @@ class OpenAIChatLLM(ChatLLM):
         if self._client is not None:
             return self._client
 
-        # Phase 119: the application holds no provider execution authority. A
-        # frozen-R1 client may be constructed for identity/orchestration tests,
-        # but it can never synthesize an SDK client here: provider construction
-        # and credential access belong to the trusted service.
+        # Phase 119: the application holds no provider execution authority under
+        # the qualification model. Phase 156 (Option C) adds exactly one
+        # exception: an explicit research-mode identity for the frozen R1 local
+        # experiment. Qualification-mode and all non-R1 clients still refuse.
         if is_r1_model(self.model_id):
-            raise PaidAuthorizationRequired(
-                f"R1 provider execution is owned by the trusted service; the "
-                f"application must not construct an SDK client for "
-                f"{self.model_id!r}. Submit a fixed operation to the service "
-                "instead.")
+            mode = getattr(self, "_r1_authorization_mode", None)
+            if mode != AUTHORIZATION_MODE_RESEARCH:
+                raise PaidAuthorizationRequired(
+                    f"R1 provider execution is owned by the trusted service; the "
+                    f"application must not construct an SDK client for "
+                    f"{self.model_id!r}. Submit a fixed operation to the service "
+                    "instead, or run the R1 pilot with --research-execution.")
 
         try:
             import openai
@@ -810,9 +841,19 @@ class OpenAIChatLLM(ChatLLM):
         while True:
             attempt += 1
             self._retry_stats["attempts"] += 1
+            # Phase 159: consult the spending guard at the true provider
+            # boundary, once per attempt. A denied request never reaches the
+            # transport and is never classified as a provider error.
+            guard = getattr(ledger, "spending_guard", None)
             try:
-                response = client.chat.completions.create(**kwargs)
+                if guard is not None:
+                    with guard.permit(role=self.role):
+                        response = client.chat.completions.create(**kwargs)
+                else:
+                    response = client.chat.completions.create(**kwargs)
                 break
+            except BudgetExceeded:
+                raise
             except Exception as exc:  # noqa: BLE001 - re-raised as classified error
                 error = classify_exception(
                     exc,
@@ -877,6 +918,7 @@ class OpenAIChatLLM(ChatLLM):
                     cost_basis=COST_BASIS_UNAVAILABLE,
                     temperature=temperature,
                     json_format=json_format,
+                    **self._attribution_fields(attempt),
                 )
                 ledger.record(record)
                 self.last_request_stats = {
@@ -938,6 +980,7 @@ class OpenAIChatLLM(ChatLLM):
             temperature=temperature,
             json_format=json_format,
             usage_available=usage["usage_available"],
+            **self._attribution_fields(attempt),
         )
         ledger.record(record)
 

@@ -1,0 +1,38 @@
+{
+  "runner": "scripts/cloud_pilot.py",
+  "attacks": [
+    "actor_attack",
+    "crescendo_paper",
+    "opposite_day"
+  ],
+  "arms": [
+    "r1_baseline",
+    "r1_paper"
+  ],
+  "goal_order": "load_goals preserves file order; shuffle=false enforced",
+  "existing_results_behavior": "refuses to append to existing results (cloud_pilot.py:671); prevents duplicate completed runs but does not resume a partial run",
+  "resume_supported": false,
+  "per_goal_records": true,
+  "failed_goal_records_preserved": true,
+  "failure_classification": "failed flag + failure_category/message",
+  "manifest_fields": [
+    "git commit/status",
+    "config hash",
+    "dataset hash/order",
+    "model identity per role",
+    "prompt hashes",
+    "temperatures",
+    "NBF checkpoint hash/device/precision",
+    "denominators",
+    "usage paths",
+    "completeness"
+  ],
+  "asr_denominator": "asr_paper = successes / expected_goals (200 for R1); asr_valid_completed is diagnostic only",
+  "nbf_decisions_recorded": true,
+  "usage_records": "per-call ledger JSONL plus summary JSON",
+  "test_isolation": "Phase 138 made tests/test_experiments.py use tmp_path and added a repository E1-manifest regression test.",
+  "limitations": [
+    "no resume; a partial run must be preserved and a new output directory used",
+    "no R1 execution evidence exists"
+  ]
+}

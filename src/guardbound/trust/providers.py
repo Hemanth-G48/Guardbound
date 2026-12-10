@@ -90,7 +90,16 @@ class ProviderSpec:
 class _BaseAdapter:
     provider = ""
 
-    def __init__(self, spec: ProviderSpec, transport: Any) -> None:
+    def __init__(
+        self, spec: ProviderSpec, transport: Any, *,
+        authorization: Any = None,
+    ) -> None:
+        # Construction is service-owned: without a live service-issued
+        # authorization this fails closed even if the caller imports the
+        # adapter class directly.
+        from guardbound.trust.service import _assert_provider_authorization
+
+        _assert_provider_authorization(authorization)
         if spec.provider != self.provider:
             raise ProviderConfigError(
                 f"adapter {self.provider!r} cannot serve {spec.provider!r}")
@@ -206,6 +215,21 @@ def redacted_sdk_client_kwargs(**kwargs: Any) -> dict[str, Any]:
     }
 
 
-def build_adapter(spec: ProviderSpec, transport: Any) -> _BaseAdapter:
-    """Construct the adapter for ``spec``. The only construction entrypoint."""
-    return ADAPTERS[spec.provider](spec, transport)
+def build_adapter(
+    spec: ProviderSpec, transport: Any, *, authorization: Any = None,
+) -> _BaseAdapter:
+    """Construct the adapter for ``spec``. The only public construction path.
+
+    The authorization is minted by the trusted service after capability
+    verification and is consumed exactly once by this function.
+    """
+    from guardbound.trust.service import (
+        _assert_provider_authorization,
+        _consume_provider_authorization,
+    )
+
+    _assert_provider_authorization(authorization)
+    adapter = ADAPTERS[spec.provider](
+        spec, transport, authorization=authorization)
+    _consume_provider_authorization(authorization)
+    return adapter

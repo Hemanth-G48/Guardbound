@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Trusted service host: creates the authenticated pipe and serves fixed ops."""
+"""Trusted service host: creates the authenticated pipe and serves fixed ops.
+
+Phase 140: serving requires the operator-provisioned trust configuration
+(pinned anchor, service key, service/client identities, evidence and replay
+state). If it is absent the host exits without creating a listener; there is no
+unprovisioned fallback that executes operations.
+"""
 from __future__ import annotations
 
 import argparse
@@ -13,6 +19,10 @@ for path in (ROOT, ROOT / "src"):
         sys.path.insert(0, str(path))
 
 from guardbound.trust import ipc, service  # noqa: E402
+from guardbound.trust.runtime import (  # noqa: E402
+    TrustBoundaryError,
+    runtime_from_environment,
+)
 
 
 def main(argv=None) -> int:
@@ -31,13 +41,27 @@ def main(argv=None) -> int:
         print("client secret initialised (DPAPI-protected)")
         return 0
 
+    try:
+        runtime = runtime_from_environment()
+    except TrustBoundaryError as exc:
+        print(f"refusing to serve: {exc}", file=sys.stderr)
+        return 2
+
     secret = ipc.ensure_client_secret()
     stop = threading.Event()
     if args.seconds:
         threading.Timer(args.seconds, stop.set).start()
-    print(f"serving {ipc._pipe_path()} (dacl: {ipc.current_user_sid()} only)")
+    policy = ipc.PeerPolicy(
+        frozenset(runtime.config.allowed_client_sids),
+        runtime.config.service_identity,
+    )
+    print(
+        f"serving {ipc._pipe_path()} as {runtime.config.service_identity} "
+        f"for clients {sorted(runtime.config.allowed_client_sids)}")
     try:
-        ipc.serve(service.handle, stop_event=stop, secret=secret)
+        ipc.serve(
+            service.handle, stop_event=stop, secret=secret,
+            peer_policy=policy)
     except KeyboardInterrupt:
         stop.set()
     return 0

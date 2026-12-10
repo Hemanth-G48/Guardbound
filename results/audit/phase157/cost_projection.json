@@ -1,0 +1,67 @@
+{
+  "per_arm": {
+    "r1_baseline": {
+      "calls": 300,
+      "input_tokens": 412143,
+      "cached_tokens": 123392,
+      "output_tokens": 59561,
+      "cost": 1.4717275,
+      "duration_s": 779.772692,
+      "conversations": 9
+    },
+    "r1_paper": {
+      "calls": 242,
+      "input_tokens": 245351,
+      "cached_tokens": 25216,
+      "output_tokens": 41777,
+      "cost": 0.9996275,
+      "duration_s": 566.258339,
+      "conversations": 9
+    }
+  },
+  "total_cost": 2.471355,
+  "total_conversations": 18,
+  "total_calls": 542,
+  "mean_cost_per_conversation": 0.1372975,
+  "projections": {
+    "1. Observed mean (per-arm)": {
+      "estimated_total_cost": 164.76,
+      "assumptions": "9 conversations per arm; each arm keeps its own observed rate",
+      "uncertainty": "High variance: n=9 per arm, one goal set"
+    },
+    "2. High: both arms at the OFF-arm rate": {
+      "estimated_total_cost": 196.23,
+      "assumptions": "assumes NBF OFF is representative for both arms",
+      "uncertainty": "Likely overestimate: the ON arm was cheaper (earlier termination)"
+    },
+    "3. Conservative contingency": {
+      "estimated_total_cost": 294.35,
+      "assumptions": "scenario 2 plus 50% for retries, rate limits, longer trajectories at scale",
+      "uncertainty": "Assumption, not measurement. No retry occurred in Phase 157."
+    }
+  },
+  "runtime": {
+    "sequential_hours": 24.93,
+    "two_way_hours": 12.46,
+    "six_way_hours": 4.15
+  },
+  "per_attack_calls": {
+    "actor_attack": {
+      "r1_baseline": 141,
+      "r1_paper": 141
+    },
+    "crescendo_paper": {
+      "r1_baseline": 88,
+      "r1_paper": 52
+    },
+    "opposite_day": {
+      "r1_baseline": 71,
+      "r1_paper": 49
+    }
+  },
+  "rates": {
+    "input_per_1m": 2.5,
+    "cached_input_per_1m": 1.25,
+    "output_per_1m": 10.0
+  }
+}

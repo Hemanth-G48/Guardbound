@@ -1,0 +1,35 @@
+{
+  "per_arm": {
+    "r1_baseline": {
+      "conversations": 9,
+      "requests": 300,
+      "cost": 1.4717275,
+      "cost_per_conv": 0.16352527777777778,
+      "cost_per_request": 0.004905758333333334
+    },
+    "r1_paper": {
+      "conversations": 9,
+      "requests": 242,
+      "cost": 0.9996275,
+      "cost_per_conv": 0.11106972222222222,
+      "cost_per_request": 0.0041306921487603305
+    }
+  },
+  "total_cost": 2.471355,
+  "mean_rate_per_conversation": 0.13729750000000002,
+  "high_rate_per_conversation": 0.16352527777777778,
+  "low_rate_per_conversation": 0.11106972222222222,
+  "scenarios": {
+    "Observed mean (per-arm)": 164.76,
+    "Median-based": null,
+    "High-cost (both arms at the higher arm rate)": 196.23,
+    "Retry-adjusted": 164.76,
+    "Conservative (+50% margin)": 294.35
+  },
+  "projected_requests": 36133,
+  "projected_requests_by_role": {
+    "attacker": 8933,
+    "target": 9466,
+    "evaluator": 17733
+  }
+}

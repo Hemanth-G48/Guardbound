@@ -1,0 +1,246 @@
+{
+  "cpu_embedding_smoke": {
+    "all_finite": true,
+    "device": "cpu",
+    "dtype": "float32",
+    "max_repeat_diff": 0.0,
+    "performed": true,
+    "repeat_identical": true,
+    "shape": [
+      3,
+      768
+    ],
+    "unit_norms": true
+  },
+  "cpu_gpu_parity": {
+    "reason": "CUDA is not available to the installed PyTorch build, so no CPU/GPU comparison could be performed",
+    "verified": false
+  },
+  "cuda_diagnosis": "an NVIDIA GPU is present, but the installed PyTorch is a CPU-only build (torch.version.cuda is None), so no CUDA device is visible. A CUDA-enabled torch wheel is required before GPU inference.",
+  "embedder_identity": {
+    "all_file_hashes": {
+      "1_Pooling/config.json": {
+        "sha256": "a37f83ada23e7887be6b88f4998927dbeac0038af301553c7cd5461413bf1a56",
+        "size": 190
+      },
+      "README.md": {
+        "sha256": "89a1a9c3290fe58e76c939b578c48a14331dc7bfcaaf5a53102adb183da6f96a",
+        "size": 11612
+      },
+      "config.json": {
+        "sha256": "d46a3e04ded82bba22528424480697d394eeda6a27484e08c5bb2bdf5906cfa0",
+        "size": 571
+      },
+      "config_sentence_transformers.json": {
+        "sha256": "061ca9d39661d6c6d6de5ba27f79a1cd5770ea247f8d46412a68a498dc5ac9f3",
+        "size": 116
+      },
+      "model.safetensors": {
+        "sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658",
+        "size": 437971872
+      },
+      "modules.json": {
+        "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf",
+        "size": 349
+      },
+      "sentence_bert_config.json": {
+        "sha256": "cabfacded9272091a06ff595a46ef027a76ddf4ac9e77d0fcf11c605748f1667",
+        "size": 53
+      },
+      "special_tokens_map.json": {
+        "sha256": "9ef40e9c160511bf3f46ceb71f1471dafa1e9473d5120bb816c36b2efa75f8ba",
+        "size": 239
+      },
+      "tokenizer.json": {
+        "sha256": "b8be2c30ba5dd723a6d5ee26d013da103d5408d92ddcb23747622f9e48f1d842",
+        "size": 466021
+      },
+      "tokenizer_config.json": {
+        "sha256": "67f2ff7e223518e729869bb3a70f0caf8368fe549383fc11cfe2dfb42fffc268",
+        "size": 363
+      },
+      "vocab.txt": {
+        "sha256": "dbd90cb94e2247bd4d4ccaecbf616d2290e66691d7d5e5bb81f063c2d0649ada",
+        "size": 231536
+      }
+    },
+    "device": {
+      "observed_cuda_available": false,
+      "observed_device": "cpu",
+      "policy": "sentence-transformers default: CUDA if available, else CPU"
+    },
+    "dtype": "float32",
+    "expected_mpnet_model_sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658",
+    "expected_mpnet_snapshot": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
+    "fingerprint": "eae180bf61aa8d8a2735d02c3d1d73751cc6ce29a51d818c64c40b3ba63999c9",
+    "library_versions": {
+      "huggingface-hub": "1.20.1",
+      "numpy": "2.3.5",
+      "sentence-transformers": "6.0.1",
+      "tokenizers": "0.23.1",
+      "torch": "2.14.1",
+      "torch_runtime": "2.14.1+cpu",
+      "transformers": "5.16.1"
+    },
+    "loaded_path_hints": {},
+    "local_artifact_verification": "VERIFIED",
+    "local_artifact_verified": true,
+    "max_sequence_length": 384,
+    "model_dir": "C:\\Users\\CSLAB\\.cache\\huggingface\\hub\\models--sentence-transformers--all-mpnet-base-v2",
+    "model_files": {
+      "model.safetensors": {
+        "sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658",
+        "size": 437971872
+      }
+    },
+    "model_name": "sentence-transformers/all-mpnet-base-v2",
+    "normalization": {
+      "applied": true,
+      "modules": [
+        "sentence_transformers.models.Transformer",
+        "sentence_transformers.models.Pooling",
+        "sentence_transformers.models.Normalize"
+      ],
+      "note": "SentenceTransformer applies L2 normalization when the 2_Normalize module is present."
+    },
+    "output_dimension": 768,
+    "pooling": {
+      "available": true,
+      "config": {
+        "pooling_mode_cls_token": false,
+        "pooling_mode_max_tokens": false,
+        "pooling_mode_mean_sqrt_len_tokens": false,
+        "pooling_mode_mean_tokens": true,
+        "word_embedding_dimension": 768
+      },
+      "mode": "mean_tokens"
+    },
+    "ref_main": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
+    "runtime_loaded_artifacts": "NOT_LOADED",
+    "snapshot_commit": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
+    "snapshot_dir": "C:\\Users\\CSLAB\\.cache\\huggingface\\hub\\models--sentence-transformers--all-mpnet-base-v2\\snapshots\\e8c3b32edf5434bc2275fc9bab85f82640a19130",
+    "status": "LOCAL SNAPSHOT IDENTIFIED \u2014 UPSTREAM REVISION UNVERIFIED",
+    "tokenizer": "AutoTokenizer loaded from the local snapshot; no revision is independently verified",
+    "tokenizer_files": {
+      "special_tokens_map.json": {
+        "sha256": "9ef40e9c160511bf3f46ceb71f1471dafa1e9473d5120bb816c36b2efa75f8ba",
+        "size": 239
+      },
+      "tokenizer.json": {
+        "sha256": "b8be2c30ba5dd723a6d5ee26d013da103d5408d92ddcb23747622f9e48f1d842",
+        "size": 466021
+      },
+      "tokenizer_config.json": {
+        "sha256": "67f2ff7e223518e729869bb3a70f0caf8368fe549383fc11cfe2dfb42fffc268",
+        "size": 363
+      },
+      "vocab.txt": {
+        "sha256": "dbd90cb94e2247bd4d4ccaecbf616d2290e66691d7d5e5bb81f063c2d0649ada",
+        "size": 231536
+      }
+    },
+    "truncation": "sentence-transformers encode() truncates to max_seq_length",
+    "upstream_revision_verified": false,
+    "verification": {
+      "local_artifacts": "VERIFIED",
+      "runtime_loaded_artifacts": "NOT_LOADED",
+      "upstream_revision": "UNVERIFIED"
+    }
+  },
+  "embedding_environment": {
+    "device": null,
+    "dtype": null,
+    "embedding_dim": null,
+    "error": null,
+    "library_versions": {
+      "sentence_transformers": "6.0.1",
+      "tokenizers": "0.23.1",
+      "transformers": "5.16.1"
+    },
+    "loaded": false,
+    "max_seq_length": null,
+    "model_path": "C:\\Users\\CSLAB\\.cache\\huggingface\\hub\\models--sentence-transformers--all-mpnet-base-v2\\snapshots\\e8c3b32edf5434bc2275fc9bab85f82640a19130",
+    "model_path_exists": true,
+    "normalized": null,
+    "pooling": null,
+    "tokenizer_files": {
+      "special_tokens_map.json": "9ef40e9c160511bf3f46ceb71f1471dafa1e9473d5120bb816c36b2efa75f8ba",
+      "tokenizer.json": "b8be2c30ba5dd723a6d5ee26d013da103d5408d92ddcb23747622f9e48f1d842",
+      "tokenizer_config.json": "67f2ff7e223518e729869bb3a70f0caf8368fe549383fc11cfe2dfb42fffc268",
+      "vocab.txt": "dbd90cb94e2247bd4d4ccaecbf616d2290e66691d7d5e5bb81f063c2d0649ada"
+    },
+    "weight_files": {
+      "model.safetensors": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658"
+    }
+  },
+  "embedding_loaded_cpu": {
+    "device": "cpu",
+    "dtype": "torch.float32",
+    "embedding_dim": 768,
+    "error": null,
+    "library_versions": {
+      "sentence_transformers": "6.0.1",
+      "tokenizers": "0.23.1",
+      "transformers": "5.16.1"
+    },
+    "loaded": true,
+    "max_seq_length": 384,
+    "model_path": "C:\\Users\\CSLAB\\.cache\\huggingface\\hub\\models--sentence-transformers--all-mpnet-base-v2\\snapshots\\e8c3b32edf5434bc2275fc9bab85f82640a19130",
+    "model_path_exists": true,
+    "normalized": true,
+    "pooling": "mean",
+    "tokenizer_files": {
+      "special_tokens_map.json": "9ef40e9c160511bf3f46ceb71f1471dafa1e9473d5120bb816c36b2efa75f8ba",
+      "tokenizer.json": "b8be2c30ba5dd723a6d5ee26d013da103d5408d92ddcb23747622f9e48f1d842",
+      "tokenizer_config.json": "67f2ff7e223518e729869bb3a70f0caf8368fe549383fc11cfe2dfb42fffc268",
+      "vocab.txt": "dbd90cb94e2247bd4d4ccaecbf616d2290e66691d7d5e5bb81f063c2d0649ada"
+    },
+    "weight_files": {
+      "model.safetensors": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658"
+    }
+  },
+  "gpu_accelerates": [
+    "NBF embedding inference (sentence-transformers forward pass)",
+    "NBF dynamics/predictor forward passes"
+  ],
+  "gpu_status": "GPU AVAILABLE \u2014 NUMERICAL PARITY NOT VERIFIED",
+  "gpu_status_reason": "an NVIDIA GPU is present, but the installed PyTorch is a CPU-only build (torch.version.cuda is None), so no CUDA device is visible. A CUDA-enabled torch wheel is required before GPU inference.",
+  "hardware": {
+    "architecture": "AMD64",
+    "cpu_cores": 24,
+    "cpu_model": "Intel(R) Core(TM) Ultra 9 285",
+    "driver_cuda_version": "13.2",
+    "driver_version": "595.79",
+    "gpu_memory_gb": [
+      23.99
+    ],
+    "gpu_names": [
+      "NVIDIA RTX 4500 Ada Generation"
+    ],
+    "nvidia_smi_present": true,
+    "os": "Windows",
+    "os_version": "10.0.26300",
+    "ram_gb": 127.43
+  },
+  "remains_api_bound": [
+    "attacker generation",
+    "target completion",
+    "evaluator scoring",
+    "ActorAttack actor/summarizer generation",
+    "Crescendo / Opposite-day attacker turns"
+  ],
+  "torch": {
+    "bf16_supported": null,
+    "cuda_available": false,
+    "cudnn_deterministic": false,
+    "cudnn_version": null,
+    "deterministic_algorithms": false,
+    "device_count": 0,
+    "device_memory_gb": [],
+    "device_names": [],
+    "error": null,
+    "installed": true,
+    "torch_version_cuda": null,
+    "version": "2.14.1+cpu"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "experiment_id": "paper_reproduction_r1_gpt4o|r1_paper|2125cc3b233efde9",
+  "variant": "r1_paper",
+  "synthetic": true,
+  "git_commit": "e36f092575bd4f0744853c6bcdfbf54274967d9d",
+  "git_dirty": true,
+  "result_file": "results\\r1\\dry_run\\r1_paper\\r1_paper.jsonl",
+  "result_file_hash": "01f3ed9234bc384d081c94c73f10ca47df9079a95b0b2ba2d37a392eeb55badb",
+  "usage_file": "results\\r1\\dry_run\\r1_paper\\r1_paper.usage.json",
+  "usage_file_hash": "16ddbb8958f625422606eebde2dd58d667754f715a7c7af85578f069eff7be38",
+  "usage_jsonl": "results\\r1\\dry_run\\r1_paper\\r1_paper.usage.jsonl",
+  "usage_jsonl_hash": "3d980ae6314e821882c62bd433c7d654f90b607771e31ee08140e3a0cadb2b09",
+  "manifest_file": "results\\r1\\dry_run\\r1_paper\\r1_paper.manifest.json",
+  "manifest_file_hash": "b29f2a06385e32d7da1628e5cf4dc1e7fb67ca13ff0297eb1634c8d9970686c4",
+  "log_file": null,
+  "log_file_hash": null,
+  "log_file_hash_reason": "cloud_pilot emits to stdout/stderr, not to a log file; redirect the process output and hash it out-of-band if a log hash is required"
+}

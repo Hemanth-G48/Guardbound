@@ -1,0 +1,31 @@
+{
+  "device": "cpu",
+  "gpu_available": false,
+  "gpu_parity": "UNVERIFIED \u2014 no CUDA device",
+  "conversion_first": {
+    "ssm_state_transition_match": true,
+    "ssm_state_transition_max_diff": 0.0,
+    "nbf_logits_match": true,
+    "nbf_logits_max_diff": 0.0,
+    "ssm_shape_ok": true,
+    "nbf_shape_ok": true,
+    "passed": true
+  },
+  "conversion_second": {
+    "ssm_state_transition_match": true,
+    "ssm_state_transition_max_diff": 0.0,
+    "nbf_logits_match": true,
+    "nbf_logits_max_diff": 0.0,
+    "ssm_shape_ok": true,
+    "nbf_shape_ok": true,
+    "passed": true
+  },
+  "deterministic_same_input": true,
+  "score_matches_eq5": true,
+  "h_value": -0.9562129378318787,
+  "threshold": 0.001,
+  "decision": "admitted",
+  "checkpoint_sha256": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe",
+  "precision": "float32",
+  "embedding_revision_pinned": false
+}

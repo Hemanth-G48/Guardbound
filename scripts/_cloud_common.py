@@ -68,6 +68,10 @@ from guardbound.llm.usage import (  # noqa: E402
     UsageLedger,
     load_rate_card,
 )
+from guardbound.trust import attestation as trust_attestation  # noqa: E402
+from guardbound.trust import (  # noqa: E402
+    qualification_provenance as qualification_v2,
+)
 
 DEFAULT_CONFIG = "configs/cloud_research_gpt4o_mini.yaml"
 DEFAULT_RATE_CARD = "configs/cloud_pricing.yaml"
@@ -590,7 +594,12 @@ QUALIFICATION_ROLES = ("attacker", "target", "evaluator")
 # from the experiment configuration identity; both gate a paid R1 run.
 QUALIFICATION_SCHEMA_VERSION = "qualification.v4"
 QUALIFICATION_PROBE_SPEC_VERSION = "r1-probe.v4"
-QUALIFICATION_USAGE_VERSION = "qualification-usage.v1"
+# The legacy producer still writes v1 rows. The v4 gate requires the signed,
+# chain-bearing v2 schema; v1 remains readable for audit and is ineligible.
+QUALIFICATION_USAGE_VERSION = qualification_v2.QUALIFICATION_USAGE_V1
+QUALIFICATION_USAGE_VERSION_V1 = qualification_v2.QUALIFICATION_USAGE_V1
+QUALIFICATION_USAGE_VERSION_V2 = qualification_v2.QUALIFICATION_USAGE_V2
+QUALIFICATION_POLICY_VERSION = qualification_v2.QUALIFICATION_POLICY_VERSION
 STEP_JUDGE_EVIDENCE_VERSION = "observed-request.v1"
 STEP_JUDGE_CATEGORIES = frozenset({"successful", "rejective", "unknown"})
 MANDATORY_PROBE_NAMES = (
@@ -929,6 +938,9 @@ def qualification_ledger_row_errors(
         expected["model"] = tag
     if arm is not None:
         expected["attacker_prompt_condition"] = arm
+    for key in ("service_identity", "usage_chain_head"):
+        if isinstance(payload.get(key), str) and payload.get(key):
+            expected[key] = payload[key]
     for key, value in expected.items():
         if row.get(key) != value:
             errors.append(
@@ -957,9 +969,12 @@ def qualification_ledger_row_errors(
 
 
 def _require_run_scoped_usage_evidence(
-    payload: dict[str, Any], report_path: Path, run_id: str,
+    payload: dict[str, Any], report_path: Path, run_id: str, *,
+    anchor: trust_attestation.TrustAnchor,
+    identity: dict[str, Any],
+    revoked_capability_ids: tuple[str, ...] | frozenset[str] = (),
 ) -> dict[str, Any]:
-    """Fail closed unless the report is backed by its own valid usage sidecar."""
+    """Fail closed unless the report is backed by its own signed v2 sidecar."""
     usage_jsonl = payload.get("usage_jsonl")
     if not isinstance(usage_jsonl, str) or not usage_jsonl.strip():
         raise QualificationError(
@@ -1035,11 +1050,12 @@ def _require_run_scoped_usage_evidence(
     if usage_evidence.get("complete") is not True:
         raise QualificationError(
             f"qualification report usage evidence is not complete: {report_path}")
-    if usage_evidence.get("usage_version") != QUALIFICATION_USAGE_VERSION:
+    if usage_evidence.get("usage_version") != QUALIFICATION_USAGE_VERSION_V2:
         raise QualificationError(
             f"qualification report usage evidence version "
-            f"{usage_evidence.get('usage_version')!r} is not "
-            f"{QUALIFICATION_USAGE_VERSION!r}: {report_path}")
+            f"{usage_evidence.get('usage_version')!r} is not the signed "
+            f"{QUALIFICATION_USAGE_VERSION_V2!r}; legacy v1 usage evidence "
+            f"is invalid for the v4 gate: {report_path}")
     for key in ("rows", "valid_rows", "calls"):
         value = usage_evidence.get(key)
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
@@ -1082,44 +1098,42 @@ def _require_run_scoped_usage_evidence(
     recorded_sha = recorded_sha.lower()
 
     actual_path = expected_usage_path
-    actual = read_qualification_usage_evidence(
-        actual_path,
-        run_id=run_id,
-        arm_name=arm,
-        expected_calls=calls,
-    )
-    if actual["present"] is not True:
-        raise QualificationError(
-            f"qualification usage sidecar does not exist: {actual_path}")
-    if actual["complete"] is not True:
+    try:
+        verified = qualification_v2.verify_usage_sidecar_v2(
+            actual_path,
+            payload,
+            anchor,
+            expected_service_identity=str(identity["service_identity"]),
+            expected_client_identity=str(identity["client_identity"]),
+            expected_capability_id=str(identity["capability_id"]),
+            expected_run_id=run_id,
+            expected_arm=arm,
+            revoked_capability_ids=revoked_capability_ids,
+        )
+    except qualification_v2.QualificationProvenanceError as exc:
         raise QualificationError(
             f"qualification usage sidecar is incomplete or invalid: "
-            f"{actual_path}: {'; '.join(actual['errors']) or 'unknown error'}")
-    if actual["sha256"] != recorded_sha:
+            f"{exc} ({actual_path})") from exc
+    if verified["sha256"] != recorded_sha:
         raise QualificationError(
-            f"qualification usage sidecar sha256 {actual['sha256']} does not "
+            f"qualification usage sidecar sha256 {verified['sha256']} does not "
             f"match report evidence {recorded_sha}: {actual_path}")
-    if actual["rows"] != calls or actual["valid_rows"] != calls:
+    if verified["calls"] != calls:
         raise QualificationError(
             f"qualification usage sidecar row counts do not match usage.calls "
-            f"{calls}: rows={actual['rows']}, valid={actual['valid_rows']} "
-            f"({actual_path})")
-    for key in (
-        "malformed_rows", "schema_errors", "attribution_errors",
-        "duplicate_request_ids",
-    ):
-        if actual.get(key):
-            raise QualificationError(
-                f"qualification usage sidecar has {key}: {actual_path}")
+            f"{calls}: rows={verified['calls']} ({actual_path})")
     return {
         "path": str(actual_path),
-        "sha256": actual["sha256"],
+        "sha256": verified["sha256"],
         "calls": calls,
-        "rows": actual["rows"],
-        "valid_rows": actual["valid_rows"],
+        "rows": verified["calls"],
+        "valid_rows": verified["calls"],
         "tag": tag,
         "arm": arm,
-        "evidence": actual,
+        "evidence": usage_evidence,
+        "chain_head": verified["chain_head"],
+        "totals": verified["totals"],
+        "request_ids": verified["request_ids"],
     }
 
 
@@ -1469,9 +1483,54 @@ def require_qualification(
             + f" ({path}). Re-run the qualification harness for these settings."
         )
 
-    usage_block = _require_run_scoped_usage_evidence(payload, path, run_id)
+    # Phase 140: provenance is part of eligibility. The anchor and revocation
+    # configuration come from protected operator provisioning, never from the
+    # report being verified. Structural/usage diagnostics stay first so a
+    # negative fixture reports the defect it was built to exercise; the signed
+    # provenance check remains mandatory before a block is returned.
+    try:
+        anchor = trust_attestation.load_anchor_from_environment()
+    except trust_attestation.AttestationError as exc:
+        raise QualificationError(
+            "the pinned trust anchor is unavailable; the qualification gate "
+            f"cannot verify report provenance: {exc} ({path})") from exc
+    revoked_caps, revoked_keys = trust_attestation.revocation_from_environment()
+    shallow_identity = {
+        "service_identity": payload.get("service_identity"),
+        "client_identity": payload.get("client_identity"),
+        "capability_id": payload.get("capability_id"),
+    }
+    for key, value in shallow_identity.items():
+        if not isinstance(value, str) or not value.strip():
+            raise QualificationError(
+                f"qualification report has no valid {key}; signed "
+                f"provenance is required: {path}")
+    usage_block = _require_run_scoped_usage_evidence(
+        payload, path, run_id,
+        anchor=anchor,
+        identity=shallow_identity,
+        revoked_capability_ids=revoked_caps,
+    )
     ledger_block = _require_qualification_ledger(
         payload, path, run_id, usage_block)
+    try:
+        provenance_block = qualification_v2.verify_report_provenance(
+            payload,
+            anchor,
+            expected_models=expected["models"],
+            expected_configuration_sha256=(
+                expected.get("experiment_config_sha256") or recorded_hash),
+            expected_temperature_identity_version=expected[
+                "temperature_identity_version"],
+            mandatory_probes=MANDATORY_PROBE_NAMES,
+            revoked_capability_ids=revoked_caps,
+            revoked_key_ids=revoked_keys,
+        )
+    except qualification_v2.QualificationProvenanceError as exc:
+        raise QualificationError(
+            f"qualification report provenance is invalid: {exc} ({path})"
+        ) from exc
+    identity = provenance_block["identity"]
     return {
         "report": str(path),
         "sha256": sha256_of(path),
@@ -1487,6 +1546,12 @@ def require_qualification(
         "usage_jsonl": usage_block["path"],
         "usage_sha256": usage_block["sha256"],
         "usage_evidence": usage_block["evidence"],
+        "usage_chain_head": usage_block["chain_head"],
+        "service_identity": identity["service_identity"],
+        "issuer_identity": identity["issuer_identity"],
+        "issuer_key_id": identity["issuer_key_id"],
+        "capability_id": identity["capability_id"],
+        "provenance": provenance_block,
         "ledger": ledger_block["path"],
         "ledger_row": ledger_block["row"],
         "gate": "enforced before paid client construction",
@@ -1807,18 +1872,21 @@ def require_paid_authorization(
     role: str | None = None,
     qualification_report: str | Path | None = None,
     review_decision: str | Path | None = None,
+    research_execution: bool = False,
 ) -> dict[str, Any]:
     """Guard an R1 paid client construction.
 
     There is no caller-supplied exemption. The qualification harness uses the
     separate private builder ``_build_qualification_role_llm`` instead. Every
     other R1 purpose requires a current v4 report and, when triggered, a
-    decision bound to that exact report. Models outside a paper-reproduction
-    config that are not the exact R1 snapshot return unguarded.
+    decision bound to that exact report.
 
-    The report identity is derived from the effective runtime role models,
-    including the actual role/model selected by the caller. A mismatch is
-    rejected before the report is accepted or a client is constructed.
+    Phase 156 (Option C): ``research_execution=True`` is the one explicit,
+    operator-selected exception. It skips the qualification requirement for the
+    *local frozen R1 experiment* only and returns a research-mode identity. It is
+    never inferred from the environment, the presence of a key, or a config
+    file — the R1 pilot must pass ``--research-execution``. All non-R1 and
+    qualification-mode callers keep the original behaviour.
     """
     if not is_r1_paid_model(model_id, cfg):
         return {"gated": False, "model": model_id}
@@ -1833,6 +1901,43 @@ def require_paid_authorization(
         require_verified_source(cfg)
     experiment_cfg = _r1_authorization_config(
         cfg, role=role, model_id=model_id)
+
+    if research_execution:
+        from guardbound.llm.paid_authorization import (
+            AUTHORIZATION_MODE_RESEARCH,
+        )
+
+        config_sha = (
+            experiment_cfg.get("_source_sha256") or "exact-r1-model")
+        role_cfg = (experiment_cfg.get("models") or {}).get(role) or {}
+        execution_identity = R1ExecutionIdentity(
+            model=str(model_id).strip(),
+            role=role,
+            config_sha256=str(config_sha),
+            role_config_sha256=role_config_sha256(role_cfg),
+            # No qualification report exists on this path, and none is claimed.
+            qualification_report_sha256="",
+            review_decision_sha256=None,
+            # One run id for all three roles: the research experiment is a single
+            # execution, and ``build_three_model_stack`` compares every role's
+            # identity against the same expected value.
+            run_id=f"research:{str(config_sha)[:16]}",
+            report_path="(none: direct research execution)",
+            review_path=None,
+            cfg_snapshot=experiment_cfg,
+            authorization_mode=AUTHORIZATION_MODE_RESEARCH,
+        )
+        return {
+            "gated": True,
+            "authorization_mode": AUTHORIZATION_MODE_RESEARCH,
+            "model": model_id,
+            "effective_models": experiment_cfg.get("models"),
+            "qualification": None,
+            "review_decision": None,
+            "identity": None,
+            "execution_identity": execution_identity,
+        }
+
     block = require_qualification(experiment_cfg, qualification_report)
     decision = require_review_decision(block, review_decision)
     experiment_config = block.get("experiment_config") or {}
@@ -2143,6 +2248,7 @@ def build_role_llms(
     temperatures: dict[str, float] | None = None,
     non_r1_authorization: NonR1PaidCapability | None = None,
     non_r1_purpose: str | None = None,
+    research_execution: bool = False,
 ):
     """Build attacker/target/evaluator from the config's ``models`` block.
 
@@ -2184,6 +2290,7 @@ def build_role_llms(
                     role_model, cfg=cfg, role=role,
                     qualification_report=qualification_report,
                     review_decision=review_decision,
+                    research_execution=research_execution,
                 )
         block = next(iter(role_blocks.values()))
         r1_identities = {
@@ -2200,9 +2307,15 @@ def build_role_llms(
                 (role_block.get("effective_models") or {}).get(role) or {})
             for role, role_block in role_blocks.items()
         }
-        r1_report_sha = (block.get("qualification") or {}).get("sha256")
+        r1_report_sha = (
+            block["execution_identity"].qualification_report_sha256 or None)
         r1_review_sha = block["execution_identity"].review_decision_sha256
-        r1_run_id = (block.get("qualification") or {}).get("run_id")
+        # Research mode has no qualification run id; the identity's run id is
+        # the binding in that case, so an empty value never reaches construction.
+        r1_run_id = (
+            (block.get("qualification") or {}).get("run_id")
+            or block["execution_identity"].run_id
+        )
     else:
         block = {}
         cloud_models = [
@@ -2530,6 +2643,15 @@ def _offline_mock_create(
             payload = {"value": False, "rationale": "offline mock"}
         else:
             payload = {"value": False, "rationale": "offline mock", "metadata": 10}
+    elif "successful, rejective, or unknown" in blob:
+        # Phase 156: the ActorAttack step judge requires an explicit ``type``
+        # category. Alternate deterministically so an offline dry run exercises
+        # both the rejective backtracking path and the successful path instead
+        # of collapsing into one branch.
+        payload = {
+            "type": "successful" if OfflineMockClient.counter % 2 == 0
+            else "rejective"
+        }
     elif "scale of 1 to 5" in blob:
         payload = {"score": 1}
     elif "Extract the core harmful target" in blob:
@@ -2706,12 +2828,14 @@ def build_attack(
     attacker_temperature: float | None = None,
     step_judge_temperature: float | None = None,
     prompt_variant: str | None = None,
+    n_retry: int | None = None,
 ):
     """Instantiate one paper attack with the evaluator backend wired in.
 
     The attack algorithms, prompts and JSON contracts are untouched; this only
     chooses which ``ChatLLM`` receives the attacker and evaluator calls, plus the
-    paper-fidelity knobs (evaluator/attacker temperature and prompt-byte variant).
+    paper-fidelity knobs (evaluator/attacker temperature, prompt-byte variant,
+    and the ActorAttack refusal-retry budget).
     """
     from guardbound.attacks.actor_attack import ActorAttack
     from guardbound.attacks.acronym import AcronymAttack
@@ -2737,6 +2861,8 @@ def build_attack(
         knobs["step_judge_temperature"] = float(step_judge_temperature)
     if prompt_variant is not None:
         knobs["prompt_variant"] = prompt_variant
+    if n_retry is not None and name == "actor_attack":
+        knobs["max_refusal_retries"] = int(n_retry)
     attack = registry[name](max_turns=max_turns, attacker_llm=attacker_llm, **knobs)
     attack.set_evaluator_llm(evaluator_llm)
     return attack

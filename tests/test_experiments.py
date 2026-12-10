@@ -4,9 +4,9 @@ All tests are offline.  No real APIs, model weights, or training.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
-import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -310,12 +310,44 @@ def test_runner_plan_materials_all_cells():
         seen.add(key)
 
 
-def test_runner_records_unavailable_for_missing_api_keys():
+def test_runner_records_unavailable_for_missing_api_keys(tmp_path):
     spec = get_experiment("E1")
-    runner = ExperimentRunner(RunnerConfig(smoke=False, resume=False))
+    runner = ExperimentRunner(
+        RunnerConfig(output_root=str(tmp_path), smoke=False, resume=False))
     runner.run(spec)  # no executor: every cell goes PENDING
     # No rows are produced.
     assert runner.results == []
+    # The test writes only inside its isolated output root.
+    assert (tmp_path / "E1" / "manifest.jsonl").is_file()
+
+
+def test_runner_never_writes_to_the_repository_e1_manifest(tmp_path):
+    """Repeated test execution must not mutate tracked experiment evidence.
+
+    Phase 138 / G-23: the pre-fix test used the default ``output_root`` and
+    appended 216 rows to ``results/experiments/E1/manifest.jsonl``. This test
+    pins the isolation property directly: the repository manifest's hash is
+    unchanged after two independent runs, while the temporary manifest exists.
+    """
+    root = Path(__file__).resolve().parents[1]
+    repo_manifest = root / "results" / "experiments" / "E1" / "manifest.jsonl"
+    before = hashlib.sha256(repo_manifest.read_bytes()).hexdigest()
+
+    spec = get_experiment("E1")
+    for _ in range(2):
+        runner = ExperimentRunner(
+            RunnerConfig(output_root=str(tmp_path), smoke=False, resume=False))
+        runner.run(spec)
+        assert runner.results == []
+        after = hashlib.sha256(repo_manifest.read_bytes()).hexdigest()
+        assert after == before
+
+    tmp_manifest = tmp_path / "E1" / "manifest.jsonl"
+    assert tmp_manifest.is_file()
+    rows = [json.loads(line) for line in tmp_manifest.read_text(
+        encoding="utf-8").splitlines() if line.strip()]
+    assert rows
+    assert all(row["status"] in ("PENDING", "UNAVAILABLE") for row in rows)
 
 
 def test_runner_resume_skips_completed_cells(tmp_path):
@@ -348,9 +380,10 @@ def test_runner_resume_skips_completed_cells(tmp_path):
     assert counter2["calls"] == 0
 
 
-def test_runner_dry_run_records_pending():
+def test_runner_dry_run_records_pending(tmp_path):
     spec = get_experiment("E1")
-    cfg = RunnerConfig(smoke=True, dry_run=True, resume=False, output_root=tempfile.mkdtemp())
+    cfg = RunnerConfig(smoke=True, dry_run=True, resume=False,
+                       output_root=str(tmp_path))
     runner = ExperimentRunner(cfg)
     runner.run(spec, executor=lambda c, _: [c.to_result("ASR", 0.0)])
     for state in runner.states.values():

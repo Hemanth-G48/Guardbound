@@ -1,0 +1,49 @@
+{
+  "implemented": false,
+  "design_only": true,
+  "status": "DESIGN ONLY \u2014 UNSUPPORTED",
+  "blocker": "The current R1 evidence format is append-only JSONL with no per-record work-item identity and no atomic per-goal commit marker. In-place resume would be a partial workaround that could duplicate or misclassify evidence.",
+  "existing_safety_behavior": "cloud_pilot.ensure_new_results_path refuses to append to a non-empty research results file; offline-mock scratch reuse is allowed.",
+  "work_item_identity_fields": [
+    "experiment_id",
+    "arm",
+    "attack",
+    "goal_index",
+    "goal_id",
+    "config_hash",
+    "dataset_hash"
+  ],
+  "required_invariants": [
+    "completed work item never executes again",
+    "incomplete distinguishable from completed",
+    "original failure record retained",
+    "original goal order preserved",
+    "configuration hash preserved",
+    "dataset hash preserved",
+    "model/prompt/temperature/NBF identities preserved",
+    "changed config/dataset rejects resume",
+    "duplicate completed identity is a hard failure",
+    "corrupt/truncated records are never successful",
+    "resume never deletes or rewrites evidence"
+  ],
+  "design_tests": {
+    "existing_results_refused": "passed",
+    "offline_mock_scratch_reuse": "passed",
+    "work_item_identity_stable": "passed",
+    "work_item_identity_field_sensitive": "passed"
+  },
+  "not_implemented_tests": [
+    "resume after one completed goal",
+    "resume after one failed goal",
+    "interrupted write",
+    "truncated JSONL",
+    "duplicate record",
+    "configuration mismatch",
+    "dataset mismatch",
+    "model identity mismatch",
+    "prompt hash mismatch",
+    "NBF hash mismatch",
+    "out-of-order records",
+    "duplicate work-item identity"
+  ]
+}

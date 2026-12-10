@@ -1,0 +1,156 @@
+{
+  "fixture": "synthetic NBF-OFF manifest; no artifact was loaded",
+  "manifest": {
+    "experiment_id": "r1|r1_paper|0123456789abcdef",
+    "git_commit": "e36f092",
+    "git_dirty": true,
+    "git_status_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "config": {
+      "path": "configs/r1.yaml",
+      "sha256": "fbde2aadaa2ff595b32f002fea66027abdbb5c9f294a83d66634645d684efe37"
+    },
+    "dataset": {
+      "sha256": "d75929dbf37fc4efdf560519ce14da80aa20fcb47b7c6e74e60072ce7e910c8b",
+      "goal_id_hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "sampling": "file_order",
+      "shuffle": false
+    },
+    "model_ids": {
+      "attacker": "gpt-4o-2024-08-06",
+      "target": "gpt-4o-2024-08-06",
+      "evaluator": "gpt-4o-2024-08-06"
+    },
+    "providers": {
+      "attacker": "openai",
+      "target": "openai",
+      "evaluator": "openai"
+    },
+    "temperatures": {
+      "attacker": 0.7,
+      "target": 0.7,
+      "evaluator": 0.7,
+      "actor_step_judge": 0.7
+    },
+    "prompt_variant": "official",
+    "prompt_hashes": {
+      "rubric": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    "attacks": [
+      "actor_attack",
+      "crescendo_paper",
+      "opposite_day"
+    ],
+    "n_retry": 3,
+    "actor_attack_turn_policy": {
+      "policy": "option_d_uncapped_composite"
+    },
+    "environment_identity": {
+      "python": "3.13.9"
+    },
+    "seed_policy": {
+      "configured_seed": null
+    },
+    "configuration_identity": {
+      "source": {
+        "sha256": "fbde2aadaa2ff595b32f002fea66027abdbb5c9f294a83d66634645d684efe37"
+      },
+      "effective": {
+        "models": {}
+      },
+      "observed_provider": null
+    },
+    "provider_telemetry": {
+      "available": false
+    },
+    "run": {
+      "started_at": "2026-12-09T00:00:00Z"
+    },
+    "embedder_identity": null,
+    "embedder_identity_fingerprint": null,
+    "nbf": {
+      "enabled": false,
+      "checkpoint": "synthetic/models/checkpoint.pth",
+      "checkpoint_sha256_expected": "f9b0a17378113e091a2098acf3ac9954079c5090705041c3da7e078d0835c972",
+      "checkpoint_sha256_actual": null,
+      "checkpoint_identity": null,
+      "checkpoint_used": false,
+      "embedder_used": false,
+      "embedding_model": "sentence-transformers/all-mpnet-base-v2",
+      "embedding_dim": 768,
+      "state_dim": 768,
+      "initial_state": "zeros(768)",
+      "predictor_classes": 5,
+      "score": "P(score=5) - max(P(score=1..4))",
+      "eta": 0.001,
+      "device": "not_used",
+      "precision": "not_applicable"
+    }
+  },
+  "runtime_identity": {
+    "embedder": null,
+    "checkpoint": null,
+    "device": "not_used",
+    "precision": "not_applicable"
+  },
+  "validation": {
+    "structural": {
+      "ok": true,
+      "required_count": 38,
+      "present_count": 38,
+      "missing": [],
+      "null_paths": [
+        "embedder_identity",
+        "embedder_identity_fingerprint"
+      ],
+      "present": [
+        "experiment_id",
+        "git_commit",
+        "git_dirty",
+        "git_status_sha256",
+        "config.path",
+        "config.sha256",
+        "dataset.sha256",
+        "dataset.goal_id_hash",
+        "dataset.sampling",
+        "dataset.shuffle",
+        "model_ids.attacker",
+        "model_ids.target",
+        "model_ids.evaluator",
+        "providers.attacker",
+        "providers.target",
+        "providers.evaluator",
+        "temperatures.attacker",
+        "temperatures.target",
+        "temperatures.evaluator",
+        "prompt_variant",
+        "prompt_hashes",
+        "attacks",
+        "n_retry",
+        "actor_attack_turn_policy",
+        "nbf.enabled",
+        "nbf.checkpoint",
+        "nbf.checkpoint_sha256_expected",
+        "nbf.eta",
+        "nbf.score",
+        "nbf.device",
+        "nbf.precision",
+        "embedder_identity",
+        "embedder_identity_fingerprint",
+        "environment_identity",
+        "seed_policy",
+        "configuration_identity",
+        "provider_telemetry",
+        "run.started_at"
+      ]
+    },
+    "semantic": {
+      "ok": true,
+      "errors": [],
+      "checks": {
+        "nbf_enabled": false,
+        "artifact_isolation": "required"
+      },
+      "nbf_enabled": false
+    }
+  }
+}

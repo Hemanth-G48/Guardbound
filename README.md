@@ -21,6 +21,37 @@ python scripts/check_env.py
 
 Set API keys as needed: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`.
 
+## R1 paper reproduction (frozen protocol)
+
+The **R1 paper-reproduction path** is separate from the legacy commands below.
+It uses `configs/paper_reproduction_r1_gpt4o.yaml` and the `scripts/cloud_pilot.py`
+harness, not `scripts/run_attacks.py`. See
+`docs/audit/COMPLETE_REPRODUCTION_AUDIT.md` and
+`docs/audit/PHASE_138_REMEDIATION_REPORT.md` for the evidence/status.
+
+All commands below are free and offline:
+
+```powershell
+Set-Location "D:\hemanth\Guardbound"
+$env:PYTHONPATH = "src"
+$env:KMP_DUPLICATE_LIB_OK = "TRUE"
+Remove-Item Env:OPENAI_API_KEY -ErrorAction SilentlyContinue
+
+python scripts/preflight_r1.py --config configs/paper_reproduction_r1_gpt4o.yaml
+python scripts/cloud_pilot.py --config configs/paper_reproduction_r1_gpt4o.yaml `
+    --variant r1_paper --dry-run --limit 2
+python scripts/cloud_pilot.py --config configs/paper_reproduction_r1_gpt4o.yaml `
+    --variant r1_paper --offline-mock --limit 2 --out-dir <scratch>\r1_mock
+```
+
+R1 requires a `qualification.v4` report, an explicit paid authorization, a
+provider credential and a spend envelope. No paid run is authorized by this
+README. On a CPU-only host, pass `--device cpu` explicitly; the NBF loader now
+fails clearly if CUDA is requested but unavailable. The full protocol,
+including the unresolved ActorAttack turn-scope and evaluator-temperature
+decisions, is documented in `docs/audit/COMPLETE_REPRODUCTION_AUDIT.md` and
+`docs/audit/PHASE_138_REMEDIATION_REPORT.md` (Part II).
+
 ### Bundled reference assets (Git LFS)
 
 Large `.pt` and `.npz` files are stored with Git LFS. After cloning:

@@ -1,0 +1,23 @@
+{
+  "harness_exit": 1,
+  "counting_method": "recorded UsageRecord rows from an offline-mock run",
+  "total_provider_calls": 329,
+  "by_role": {
+    "attacker": 288,
+    "evaluator": 16,
+    "target": 25
+  },
+  "by_outcome": {
+    "ok": 329
+  },
+  "models_used": [
+    "gpt-4o-2024-08-06"
+  ],
+  "temperatures": [
+    0.7
+  ],
+  "output_dir": "C:\\Users\\CSLAB\\AppData\\Local\\Temp\\p151_count_a_p0mk69",
+  "usage_files": [
+    "gpt-4o-2024-08-06.baseline.20261209T182922640963Z.usage.jsonl"
+  ]
+}

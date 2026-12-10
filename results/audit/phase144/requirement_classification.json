@@ -1,0 +1,115 @@
+{
+  "note": "Classification of every Track B blocker. Basis: the v4 gate verifies a pinned Ed25519 anchor, a signed capability and a signed hash-chained usage sidecar. qualification_provenance.py contains no Windows SID reference (verified: 0 matches for 'S-1-' and no identity-provider import).",
+  "requirements": [
+    {
+      "affects_scientific_validity_if_removed": false,
+      "alternative_control": "DPAPI user-scoped key + pinned anchor + signed chains; still discloses that a same-user hostile process is outside the guarantee.",
+      "class": "production_security_requirement",
+      "necessary_for_single_operator": false,
+      "requirement": "Dedicated Windows service identity",
+      "requires_operator_provisioning": true,
+      "risk_prevented": "A hostile or buggy experiment process signing its own evidence.",
+      "why_it_exists": "Separates the signing identity from the experiment process so a compromised run cannot mint its own trust."
+    },
+    {
+      "affects_scientific_validity_if_removed": true,
+      "alternative_control": "DPAPI-protected operator seed (implemented). Encryption at rest, verified against the pinned anchor on load.",
+      "class": "evidence_integrity_requirement",
+      "necessary_for_single_operator": true,
+      "requirement": "Service-owned signing key",
+      "requires_operator_provisioning": true,
+      "risk_prevented": "Forged or unattributable evidence.",
+      "why_it_exists": "Evidence must be attributable to one issuer whose public key the verifier pins independently."
+    },
+    {
+      "affects_scientific_validity_if_removed": true,
+      "alternative_control": "Existing attestation.load_anchor_from_environment; path and SHA-256 both mandatory (unchanged).",
+      "class": "evidence_integrity_requirement",
+      "necessary_for_single_operator": true,
+      "requirement": "Operator-pinned trust anchor",
+      "requires_operator_provisioning": true,
+      "risk_prevented": "Self-certified evidence.",
+      "why_it_exists": "The verifier must never read the public key from the evidence it is verifying."
+    },
+    {
+      "affects_scientific_validity_if_removed": false,
+      "alternative_control": "Owner-only DACL is still applied via the audited ipc._restrict_to_owner; cross-identity denial is NOT tested here.",
+      "class": "production_security_requirement",
+      "necessary_for_single_operator": false,
+      "requirement": "Protected ACLs on key and evidence",
+      "requires_operator_provisioning": true,
+      "risk_prevented": "Cross-account credential/evidence theft.",
+      "why_it_exists": "Prevents other local accounts reading secrets."
+    },
+    {
+      "affects_scientific_validity_if_removed": false,
+      "alternative_control": "None that is honest. NOT EXECUTED here and disclosed as an unverified property.",
+      "class": "production_security_requirement",
+      "necessary_for_single_operator": false,
+      "requirement": "Genuine cross-identity verification",
+      "requires_operator_provisioning": true,
+      "risk_prevented": "False confidence in isolation.",
+      "why_it_exists": "Proves a foreign identity is actually denied, not merely that a DACL was written."
+    },
+    {
+      "affects_scientific_validity_if_removed": true,
+      "alternative_control": "Reuse attestation.sign_qualification_report and build_usage_v2_row with the operator key. No new cryptography.",
+      "class": "evidence_integrity_requirement",
+      "necessary_for_single_operator": true,
+      "requirement": "Signed qualification v2 evidence",
+      "requires_operator_provisioning": false,
+      "risk_prevented": "Unaccounted or edited qualification usage.",
+      "why_it_exists": "Binds probe results and usage to one issuer and chain."
+    },
+    {
+      "affects_scientific_validity_if_removed": true,
+      "alternative_control": "None. Must not be bypassed; Phase 144 does not modify it.",
+      "class": "current_software_gate_requirement",
+      "necessary_for_single_operator": true,
+      "requirement": "Qualification v4 gate",
+      "requires_operator_provisioning": false,
+      "risk_prevented": "Running the protocol on an unqualified model or with drifted prompts.",
+      "why_it_exists": "Blocks paid execution until model/probe identity is qualified."
+    },
+    {
+      "affects_scientific_validity_if_removed": false,
+      "alternative_control": "DPAPI-protected blob (implemented); the env-var path is opt-in and disclosed.",
+      "class": "research_execution_safeguard",
+      "necessary_for_single_operator": true,
+      "requirement": "Provider credentials",
+      "requires_operator_provisioning": true,
+      "risk_prevented": "Unauthenticated or misattributed spend.",
+      "why_it_exists": "Required to reach the provider at all."
+    },
+    {
+      "affects_scientific_validity_if_removed": false,
+      "alternative_control": "Signed authorization with durable call/spend budget (implemented).",
+      "class": "research_execution_safeguard",
+      "necessary_for_single_operator": true,
+      "requirement": "Explicit spend envelope",
+      "requires_operator_provisioning": false,
+      "risk_prevented": "Unbounded spend.",
+      "why_it_exists": "Prevents an unattended run from spending without a stated ceiling."
+    },
+    {
+      "affects_scientific_validity_if_removed": false,
+      "alternative_control": "Durable replay store + single-use CallAuthorization + durable budget (implemented).",
+      "class": "research_execution_safeguard",
+      "necessary_for_single_operator": true,
+      "requirement": "Replay protection",
+      "requires_operator_provisioning": false,
+      "risk_prevented": "Repeated execution under one grant.",
+      "why_it_exists": "Prevents a capability being reused."
+    },
+    {
+      "affects_scientific_validity_if_removed": false,
+      "alternative_control": "None for a single process. This is the residual risk that justifies Track B if the operator is untrusted.",
+      "class": "production_security_requirement",
+      "necessary_for_single_operator": false,
+      "requirement": "Windows named-pipe IPC boundary",
+      "requires_operator_provisioning": true,
+      "risk_prevented": "In-process credential access by the experiment.",
+      "why_it_exists": "Isolates provider execution in a separate process and identity."
+    }
+  ]
+}

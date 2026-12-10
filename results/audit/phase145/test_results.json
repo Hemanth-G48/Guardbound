@@ -1,0 +1,74 @@
+{
+  "phase": 145,
+  "command": "python -m pytest tests/ -q --no-header -p no:cacheprovider --tb=line",
+  "environment": {
+    "PYTHONPATH": "src;.",
+    "KMP_DUPLICATE_LIB_OK": "TRUE",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OPENAI_API_KEY": "",
+    "HF_HUB_OFFLINE": "1"
+  },
+  "collected": 2899,
+  "passed": 2883,
+  "failed": 4,
+  "skipped": 12,
+  "errors": 0,
+  "exit_code": 1,
+  "duration_s": 146.24,
+  "suite_is_green": false,
+  "baseline_phase144": {
+    "collected": 2833,
+    "passed": 2817,
+    "failed": 4,
+    "skipped": 12
+  },
+  "delta": {
+    "collected": 66,
+    "passed": 66,
+    "failed": 0,
+    "skipped": 0
+  },
+  "failures": [
+    {
+      "test": "tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_releases_cache_before_measuring",
+      "cause": "CUDA VRAM guard measured on a machine with no usable CUDA device",
+      "classification": "documented baseline, environmental"
+    },
+    {
+      "test": "tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_effective_free_after_release_is_what_is_measured",
+      "cause": "CUDA VRAM guard measured on a machine with no usable CUDA device",
+      "classification": "documented baseline, environmental"
+    },
+    {
+      "test": "tests/test_phase8_architecture.py::TestThreeModelConfigValidation::test_default_config_valid",
+      "cause": "Qwen/Qwen3.5-4B is not present on disk",
+      "classification": "documented baseline, missing local model"
+    },
+    {
+      "test": "tests/test_phase8_architecture.py::TestConfiguredModelsPresentOnDisk::test_attacker_present",
+      "cause": "Qwen/Qwen3.5-4B is not present on disk",
+      "classification": "documented baseline, missing local model"
+    }
+  ],
+  "new_regressions": 0,
+  "tests_modified_or_weakened": 0,
+  "new_tests": {
+    "tests/test_phase145_usage_chain.py": 22,
+    "tests/test_phase145_producer_conformance.py": 23,
+    "tests/test_phase145_seed_and_gpu.py": 21,
+    "total": 66,
+    "all_passing": true
+  },
+  "targeted_regression_runs": {
+    "phase140_and_phase143_combined": "85 passed, 2 skipped",
+    "qualification_and_evidence_combined": "126 passed, 3 skipped"
+  },
+  "historical_v1_preserved": true,
+  "frozen_artifacts": {
+    "deviations": 0,
+    "not_verified": 0
+  },
+  "paid_api_calls": 0,
+  "qualification_probes": 0,
+  "attack_runs": 0
+}

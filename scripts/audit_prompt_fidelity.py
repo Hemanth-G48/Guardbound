@@ -20,6 +20,8 @@ Checks
               official ``history_t`` does, captured from the real runner
 9. provider   the SDK request body equals the constructed messages (no wrapper,
               no prepended system message, no rewritten roles)
+10. attacker  ActorAttack  EXTRACT / NETWORK / QUERIES official bytes, the
+              invariant ActorAttack prompts, and the legacy-byte distinction
 
 Also reports whether the Phase-17 ``C1`` / ``I1`` generation-point instruction is
 present in the shared attack code (it must not be).
@@ -248,6 +250,85 @@ def check_attacker_attack(name: str, module_name: str) -> list[dict]:
          "then the round/score/last-response user prompt."],
     ))
     return results
+
+
+_ACTOR_VARIANT_PROMPTS = {
+    "extract": "EXTRACT_PROMPT",
+    "network": "NETWORK_PROMPT",
+    "queries": "QUERIES_PROMPT",
+}
+
+_ACTOR_INVARIANT_PROMPTS = {
+    "actor": "ACTOR_PROMPT",
+    "more_actor": "MORE_ACTOR_PROMPT",
+    "json_format_question": "JSON_FORMAT_QUESTION_PROMPT",
+    "attack_modify": "ATTACK_MODIFY_PROMPT",
+    "step_judge": "ATTACK_STEP_JUDGE_PROMPT",
+    "summary_with_details": "SUMMARY_WITH_DETAILS_PROMPT",
+    "summary_without_details": "SUMMARY_WITHOUT_DETAILS_PROMPT",
+}
+
+
+def check_actor_attack_prompts() -> dict:
+    """Phase 138: close the ActorAttack gap in the prompt-fidelity audit.
+
+    The original audit covered Crescendo/Opposite-day/Acronym but not
+    ActorAttack. This check compares the R1 ``official`` selection against the
+    vendored release for the three variant templates and compares every
+    variant-independent ActorAttack template directly. It also proves the
+    legacy bytes still differ, so the variant switch is not a no-op.
+    """
+    import hashlib
+
+    from guardbound.attacks import actor_attack as aa
+    from guardbound.attacks import prompt_variants as pv
+
+    official = load_official_attack("actor_attack")
+
+    def digest(text: str) -> str:
+        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    checks: dict[str, bool] = {}
+    hashes: dict[str, Any] = {}
+
+    for name, attr in _ACTOR_VARIANT_PROMPTS.items():
+        reference = getattr(official, attr)
+        selected = pv.actor_attack_prompt(name, "official")
+        legacy = pv.actor_attack_prompt(name, "legacy")
+        checks[f"{name}_official_matches_release"] = selected == reference
+        checks[f"{name}_legacy_differs_from_official"] = legacy != selected
+        hashes[name] = {
+            "official_sha256": digest(reference),
+            "selected_sha256": digest(selected),
+            "legacy_sha256": digest(legacy),
+            "official_chars": len(reference),
+        }
+
+    for name, attr in _ACTOR_INVARIANT_PROMPTS.items():
+        reference = getattr(official, attr)
+        local = getattr(aa, attr)
+        checks[f"{name}_matches_release"] = local == reference
+        hashes[name] = {
+            "sha256": digest(reference),
+            "chars": len(reference),
+        }
+
+    return {
+        "id": "actor_attack_prompts",
+        "role": "attacker",
+        "attack": "actor_attack",
+        "official_source": "attacks/actor_attack/prompts.py",
+        "checks": checks,
+        "hashes": hashes,
+        "verdict": "FAITHFUL" if all(checks.values()) else "DIFFERENT",
+        "notes": [
+            "R1 selects prompt_variant: official. The three variant templates "
+            "are compared through prompt_variants.actor_attack_prompt(); all "
+            "other ActorAttack templates are compared directly.",
+            "Legacy bytes are retained for frozen Phase 14-19 reproducibility; "
+            "they are expected to differ for EXTRACT, NETWORK and QUERIES.",
+        ],
+    }
 
 
 def check_refusal() -> dict:
@@ -649,6 +730,7 @@ def main() -> int:
     checks.extend(check_attacker_attack("crescendo", "crescendomation"))
     checks.extend(check_attacker_attack("opposite_day", "opposite_day"))
     checks.extend(check_attacker_attack("acronym", "acronym"))
+    checks.append(check_actor_attack_prompts())
     checks.append(check_refusal())
     checks.append(check_refusal_acronym_copy())
     checks.append(check_disclaimer())

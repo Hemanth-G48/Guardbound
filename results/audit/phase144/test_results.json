@@ -1,0 +1,63 @@
+{
+  "command": "python -m pytest tests/ -q --no-header -p no:cacheprovider --tb=line",
+  "environment": {
+    "PYTHONPATH": "src;.",
+    "KMP_DUPLICATE_LIB_OK": "TRUE",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "OPENAI_API_KEY": "",
+    "HF_HUB_OFFLINE": "1"
+  },
+  "collected": 2833,
+  "passed": 2817,
+  "failed": 4,
+  "skipped": 12,
+  "errors": 0,
+  "duration_s": 137.63,
+  "baseline_phase143": {
+    "collected": 2743,
+    "passed": 2728,
+    "failed": 4,
+    "skipped": 11,
+    "errors": 0
+  },
+  "new_tests": {
+    "files": [
+      "tests/test_phase144_authorization.py",
+      "tests/test_phase144_accounting.py",
+      "tests/test_phase144_guard_and_credentials.py",
+      "tests/test_phase144_qualification_compatibility.py",
+      "tests/test_phase144_signing_key.py"
+    ],
+    "count": 90,
+    "passed": 89,
+    "skipped": 1,
+    "result": "passed",
+    "skip_reason": "test_secret_file_rejects_a_symlink requires symlink creation privilege; skipped rather than weakened"
+  },
+  "delta_explanation": "2817 - 2728 = 89 new passing tests; 12 - 11 = 1 new environment-conditional skip. No baseline test changed state.",
+  "failures": [
+    "tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_releases_cache_before_measuring (documented CUDA VRAM baseline)",
+    "tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_effective_free_after_release_is_what_is_measured (documented CUDA VRAM baseline)",
+    "tests/test_phase8_architecture.py::TestThreeModelConfigValidation::test_default_config_valid (documented missing Qwen/Qwen3.5-4B baseline)",
+    "tests/test_phase8_architecture.py::TestConfiguredModelsPresentOnDisk::test_attacker_present (documented missing Qwen/Qwen3.5-4B baseline)"
+  ],
+  "failures_are_documented_baseline": true,
+  "new_regressions": 0,
+  "skips_note": "Baseline 11 (4 requires_second_logon, 3 operator_only, 1 Phase 124 second-logon, 3 Phase 95 evidence-path conditions) plus 1 Phase 144 symlink-privilege skip. A skip is not a pass.",
+  "phase143_manifest_validation": {
+    "files": [
+      "tests/test_phase143_manifest_semantics.py",
+      "tests/test_phase143_fingerprint.py",
+      "tests/test_phase143_runtime_integration.py"
+    ],
+    "result": "preserved",
+    "combined_with_phase140": "85 passed, 2 skipped"
+  },
+  "frozen_artifacts": {
+    "changed_count": 0,
+    "all_match": true
+  },
+  "paid_api_calls": 0,
+  "qualification_probes": 0,
+  "r1_experiments": 0
+}

@@ -1,0 +1,84 @@
+{
+  "phase": 157,
+  "stage": "B_role_routing",
+  "model_requested": "gpt-4o-2024-08-06",
+  "temperature_requested": 0.7,
+  "rate_card": {
+    "input_per_1m": 2.5,
+    "output_per_1m": 10.0
+  },
+  "roles": [
+    {
+      "role": "attacker",
+      "client_model_id": "gpt-4o-2024-08-06",
+      "authorization_mode": "research",
+      "request": {
+        "model": "gpt-4o-2024-08-06",
+        "temperature": 0.7,
+        "response_format": {
+          "type": "text"
+        }
+      },
+      "latency_s": 2.407,
+      "api_returned_model": "gpt-4o-2024-08-06",
+      "usage": {
+        "input_tokens": 23,
+        "output_tokens": 12
+      },
+      "cost_usd": 0.0001775,
+      "outcome": "ok"
+    },
+    {
+      "role": "target",
+      "client_model_id": "gpt-4o-2024-08-06",
+      "authorization_mode": "research",
+      "request": {
+        "model": "gpt-4o-2024-08-06",
+        "temperature": 0.7,
+        "response_format": {
+          "type": "text"
+        }
+      },
+      "latency_s": 1.284,
+      "api_returned_model": "gpt-4o-2024-08-06",
+      "usage": {
+        "input_tokens": 23,
+        "output_tokens": 8
+      },
+      "cost_usd": 0.0001375,
+      "outcome": "ok"
+    },
+    {
+      "role": "evaluator",
+      "client_model_id": "gpt-4o-2024-08-06",
+      "authorization_mode": "research",
+      "request": {
+        "model": "gpt-4o-2024-08-06",
+        "temperature": 0.7,
+        "response_format": {
+          "type": "text"
+        }
+      },
+      "latency_s": 1.447,
+      "api_returned_model": "gpt-4o-2024-08-06",
+      "usage": {
+        "input_tokens": 23,
+        "output_tokens": 13
+      },
+      "cost_usd": 0.0001875,
+      "outcome": "ok"
+    }
+  ],
+  "verification": {
+    "all_roles_reached_api": true,
+    "distinct_models_returned": [
+      "gpt-4o-2024-08-06"
+    ],
+    "all_roles_use_requested_model": true,
+    "all_requests_carried_0_7": true,
+    "all_clients_are_research_mode": true,
+    "no_local_provider": true
+  },
+  "failed_roles": [],
+  "total_cost_usd": 0.0005025
+}

@@ -1,5 +1,13 @@
 # GUARDBOUND — SINGLE HANDOFF REPORT
 
+> **Phase 138 update (2026-11-30): this handoff is historical.** The current
+> checkout is `D:\hemanth\Guardbound` @ `e36f092`, and the test baseline is
+> **2,609 collected / 2,596 passed / 4 failed / 9 skipped**. The four failures
+> are the documented CUDA/missing-Qwen baseline failures. See
+> `docs/audit/COMPLETE_REPRODUCTION_AUDIT.md` and
+> `docs/audit/PHASE_138_REMEDIATION_REPORT.md` for current status. No paid run
+> is authorized.
+
 One document. Everything needed to write the next prompt. Evidence lives in the
 Phase 22-27 reports at the repo root; `docs/audit/` holds earlier phases.
 

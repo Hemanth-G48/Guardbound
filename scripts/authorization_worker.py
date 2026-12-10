@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Trusted one-shot authorization worker.
 
-The worker owns an ephemeral Ed25519 private key. It validates the supplied
-evidence independently before returning signed claims and the public key. It
-exposes no generic signing, code execution, provider client, or credential
-surface. It performs no network or provider operation.
+Phase 140 removed the per-invocation ephemeral signing key: a signature made by
+a process that no later verifier can identify is not attestation. This worker
+validates the supplied evidence independently and returns its decision. It
+exposes no signing, code execution, provider client, or credential surface, and
+performs no network or provider operation.
 """
 from __future__ import annotations
 
@@ -17,26 +18,7 @@ for path in (ROOT, ROOT / "src", ROOT / "scripts"):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
-
 import _cloud_common as common
-from guardbound.llm.paid_authorization import role_config_sha256
-
-
-def canonical(payload: dict) -> bytes:
-    return json.dumps(
-        payload, sort_keys=True, separators=(",", ":"), default=str
-    ).encode("utf-8")
-
-
-def sign(payload: dict) -> dict:
-    key = Ed25519PrivateKey.generate()
-    signature = key.sign(canonical(payload))
-    return {
-        "claims": payload,
-        "signature": signature.hex(),
-        "public_key": key.public_key().public_bytes_raw().hex(),
-    }
 
 
 def handle(request: dict) -> dict:

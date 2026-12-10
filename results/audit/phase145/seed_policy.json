@@ -1,0 +1,51 @@
+{
+  "applies_to_both_arms": true,
+  "author_seed": null,
+  "author_seed_status": "unspecified",
+  "controlled_components": [
+    "python random",
+    "numpy random",
+    "torch CPU generator",
+    "torch CUDA generator (when available)"
+  ],
+  "guardbound_seed": 20261209,
+  "known_nondeterminism": [
+    "Provider-side sampling: temperature 0.7 with no fixed provider seed guarantee. Identical prompts can yield different completions.",
+    "Provider routing and served model revision are not exposed by the API.",
+    "torch.use_deterministic_algorithms(warn_only=True) allows a nondeterministic op to proceed with a warning instead of failing; the warning is not an error path we can intercept from here.",
+    "cuDNN convolution autotuning can differ between runs unless deterministic mode is honoured by the installed build.",
+    "Floating-point reduction order differs between CPU and GPU, so CPU and GPU embeddings are not bitwise identical."
+  ],
+  "provider_determinism_claim": false,
+  "runtime_report": {
+    "applied": {
+      "numpy": true,
+      "python_random": true,
+      "torch_cpu": true,
+      "torch_cuda": false
+    },
+    "author_seed": null,
+    "author_seed_status": "unspecified",
+    "deterministic": {
+      "torch_cudnn_deterministic": true,
+      "torch_deterministic_algorithms": true
+    },
+    "env_seed": null,
+    "environment": {
+      "cuda_available": false,
+      "cudnn_version": null,
+      "gpu_names": [],
+      "numpy_version": "2.3.5",
+      "python_version": "3.13.9",
+      "torch_version": "2.14.1+cpu"
+    },
+    "provider_nondeterminism": "A fixed seed does not make provider completions deterministic. GPT-4o sampling, routing and served revision remain outside local control.",
+    "seed": 20261209,
+    "seed_origin": "independently selected project seed",
+    "warnings": [
+      "CUDA is unavailable in this environment; GPU kernels were not seeded and GPU parity cannot be claimed from this run"
+    ]
+  },
+  "seed_must_not_change_between_arms": true,
+  "seed_origin": "independently selected project seed"
+}

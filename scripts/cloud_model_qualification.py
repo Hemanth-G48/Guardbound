@@ -78,6 +78,10 @@ from guardbound.llm.base import (  # noqa: E402
     DEFAULT_TEMPERATURE,
     ChatLLM,
 )
+from guardbound.trust import attestation as trust_attestation  # noqa: E402
+from guardbound.trust import (  # noqa: E402
+    qualification_provenance as qualification_v2,
+)
 
 QUALIFICATION_LABEL = "MODEL QUALIFICATION — not a research result"
 DEFAULT_CONFIG = "configs/cloud_qualification.yaml"
@@ -267,6 +271,27 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--confirm-paid-request", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--qualification-usage-version", default="v1", choices=("v1", "v2"),
+        help="Usage evidence schema. v1 is the historical, unsigned sidecar. "
+             "v2 signs every usage record against the pinned anchor and is "
+             "required by the qualification.v4 gate. Default keeps historical "
+             "behaviour byte-for-byte.",
+    )
+    parser.add_argument(
+        "--operator-key", default=None,
+        help="Path to the DPAPI-protected operator signing key (v2 only). "
+             "Required with --qualification-usage-version v2.",
+    )
+    parser.add_argument(
+        "--client-identity", default=None,
+        help="Client identity recorded in v2 usage records and the signed "
+             "capability (v2 only).",
+    )
+    parser.add_argument(
+        "--capability-validity-hours", type=float, default=24.0,
+        help="Validity window of the signing capability (v2 only).",
+    )
     return parser.parse_args(argv)
 
 
@@ -2122,7 +2147,7 @@ def _usage_evidence(
 
 def _flush_usage(
     ledger, path: Path, run_id: str | None = None,
-    arm_name: str | None = None,
+    arm_name: str | None = None, v2_signer=None,
 ) -> int:
     """Append every not-yet-written usage record through the claimed descriptor.
 
@@ -2130,6 +2155,10 @@ def _flush_usage(
     process interruption cannot erase the per-call records of requests that were
     already billed. The path is checked against the retained descriptor before
     every append; a deleted, replaced, or symlinked path fails closed.
+
+    When ``v2_signer`` is supplied, each record is signed into the
+    ``qualification-usage.v2`` shape instead of the historical unsigned row. The
+    signer owns the chain head, so successive flushes extend one chain.
     """
     path = Path(path)
     key = _usage_key(path)
@@ -2157,19 +2186,27 @@ def _flush_usage(
     rows = ledger.records()
     start = _USAGE_FLUSHED.get(key, 0)
     if len(rows) > start:
+        pending = rows[start:]
         payload = bytearray()
-        for record in rows[start:]:
-            data = dict(record.to_dict())
-            if run_id is not None:
-                data["qualification_run_id"] = run_id
-            if arm_name is not None:
-                data["qualification_arm"] = arm_name
-            if run_id is not None or arm_name is not None:
-                data["qualification_usage_version"] = (
-                    QUALIFICATION_USAGE_VERSION)
-            payload.extend(json.dumps(
-                data, default=str, ensure_ascii=False).encode("utf-8"))
-            payload.extend(b"\n")
+        if v2_signer is not None:
+            signed_rows = v2_signer.sign(pending)
+            for row in signed_rows:
+                payload.extend(json.dumps(
+                    row, default=str, ensure_ascii=False).encode("utf-8"))
+                payload.extend(b"\n")
+        else:
+            for record in pending:
+                data = dict(record.to_dict())
+                if run_id is not None:
+                    data["qualification_run_id"] = run_id
+                if arm_name is not None:
+                    data["qualification_arm"] = arm_name
+                if run_id is not None or arm_name is not None:
+                    data["qualification_usage_version"] = (
+                        QUALIFICATION_USAGE_VERSION)
+                payload.extend(json.dumps(
+                    data, default=str, ensure_ascii=False).encode("utf-8"))
+                payload.extend(b"\n")
         os.lseek(fd, 0, os.SEEK_END)
         view = memoryview(payload)
         while view:
@@ -2408,6 +2445,11 @@ def _ledger_row_for_report(
         "usage_jsonl": results.get("usage_jsonl"),
         "report": str(report_path),
         "usage_sha256": (results.get("usage_evidence") or {}).get("sha256"),
+        # The gate cross-checks these two against the signed report when they
+        # are present. A v2 run must publish them or the ledger row and the
+        # report would describe the same run differently.
+        "service_identity": results.get("service_identity"),
+        "usage_chain_head": results.get("usage_chain_head"),
     }
 
 
@@ -2421,6 +2463,173 @@ def _preflight_ledger(ledger_path: Path, run_id: str) -> None:
             f"refusing to append a duplicate row: {ledger_path}")
 
 
+def resolve_v2_identity(args, cfg: dict) -> "object | None":
+    """Build the operator attestation identity, or refuse.
+
+    Returns ``None`` for the historical v1 path so nothing about it changes.
+    A v2 request without a provisioned key fails here, before any probe runs,
+    rather than producing a report that can never pass the gate.
+    """
+    from guardbound.research.qualification_evidence import (
+        AttestationIdentity,
+        QualificationEvidenceError,
+    )
+    from guardbound.research.signing_key import (
+        SigningKeyError,
+        load_operator_signing_key,
+    )
+
+    if getattr(args, "qualification_usage_version", "v1") != "v2":
+        return None
+    if args.offline_mock:
+        raise QualificationEvidenceError(
+            "--offline-mock produces harness-validation evidence only; it "
+            "cannot be combined with --qualification-usage-version v2")
+    if not args.operator_key:
+        raise QualificationEvidenceError(
+            "--qualification-usage-version v2 requires --operator-key (a "
+            "DPAPI-protected operator signing key)")
+    client_identity = args.client_identity or str(
+        (cfg.get("qualification") or {}).get("client_identity") or "")
+    if not client_identity:
+        raise QualificationEvidenceError(
+            "--qualification-usage-version v2 requires --client-identity")
+    anchor = trust_attestation.load_anchor_from_environment()
+    try:
+        private_key = load_operator_signing_key(
+            args.operator_key, anchor=anchor)
+    except SigningKeyError as exc:
+        raise QualificationEvidenceError(str(exc)) from exc
+    return AttestationIdentity.from_anchor(
+        anchor,
+        private_key,
+        client_identity=client_identity,
+        validity_hours=float(args.capability_validity_hours),
+    )
+
+
+def build_v2_signer(
+    identity, cfg: dict, *, run_id: str, arm_name: str,
+):
+    """One chain signer for the run, bound to a deterministic capability id.
+
+    The capability is issued here and reused for the whole run so every usage
+    record cites the same grant, and the report's embedded capability is
+    exactly the one that signed the chain.
+    """
+    from guardbound.research import qualification_evidence as qe
+
+    issued_at, expires_at = qe.validity_window(identity)
+    capability_id = qe.new_capability_id(run_id)
+    capability = qe.issue_capability_for_report(
+        identity,
+        scope=PROBE_SPEC_VERSION,
+        issued_at=issued_at,
+        expires_at=expires_at,
+        capability_id=capability_id,
+    )
+    signer = qe.UsageChainSigner(
+        identity=identity,
+        capability_id=capability.capability_id,
+        run_id=run_id,
+        arm=arm_name,
+    )
+    return signer, capability
+
+
+def attach_v2_evidence(
+    results: dict,
+    *,
+    ledger,
+    usage_jsonl: Path,
+    signer,
+    capability,
+    identity,
+    arm_name: str,
+    offline_mock: bool,
+) -> None:
+    """Attach signed provenance, or record truthfully why it was withheld.
+
+    A report whose probes did not all pass keeps its real verdict and gets an
+    explicit ``provenance_state`` explaining the omission. It never receives a
+    signature that would imply evidence it does not have.
+    """
+    from guardbound.research import qualification_evidence as qe
+
+    anchor = trust_attestation.load_anchor_from_environment()
+    try:
+        probe_evidence = qe.build_probe_evidence(
+            results.get("probes") or {},
+            results.get("probe_status") or {},
+            offline_mock=offline_mock,
+        )
+    except qe.QualificationEvidenceError as exc:
+        qe.detach_provenance(results, reason=str(exc))
+        results["provenance_attached"] = False
+        return
+
+    configuration = results.get("configuration_under_qualification") or {}
+    experiment_config = results.get("experiment_config") or {}
+    models = configuration.get("models") or {}
+    provider = str(
+        ((results.get("model_identity") or {}).get("roles") or {})
+        .get("attacker", {}).get("provider") or "openai")
+    model_identity = qe.build_model_identity(
+        models=models,
+        provider=provider,
+        configuration_sha256=str(experiment_config.get("sha256") or ""),
+        prompt_sha256=qe.prompt_digest(configuration.get("prompt_hashes") or {}),
+        temperature_identity_version=str(
+            configuration.get("temperature_identity_version") or ""),
+    )
+
+    usage_sha256 = common.sha256_of(usage_jsonl)
+    totals = signer.totals()
+    # The gate requires the report's usage block to agree with the signed
+    # chain's own totals, field by field. Mirror the signer's definitions
+    # exactly rather than recomputing them differently.
+    for name in ("calls", "input_tokens", "cached_tokens", "output_tokens",
+                 "total_tokens", "estimated_cost_usd"):
+        results["usage"][name] = totals[name]
+    results["usage"]["unpriced_calls"] = totals["unpriced_calls"]
+    results["usage"]["cost_basis"] = totals["cost_basis"]
+    results["usage"]["priced_calls"] = totals["calls"] - totals["unpriced_calls"]
+    results["usage"]["failed_calls"] = sum(
+        1 for row in signer.rows if row.get("outcome") not in (None, "ok"))
+
+    signed = qe.attach_v2_provenance(
+        results,
+        identity=identity,
+        capability=capability,
+        usage_rows=signer.rows,
+        usage_chain_head=signer.head,
+        usage_jsonl=usage_jsonl,
+        usage_sha256=usage_sha256,
+        probe_evidence=probe_evidence,
+        model_identity=model_identity,
+    )
+    results.clear()
+    results.update(signed)
+    # ``provenance_attached`` already lives inside the signed body (set by
+    # ``attach_v2_provenance`` before signing). Do not touch it here: any edit
+    # after signing would invalidate the signature.
+
+    # Self-check with the verifier's own function. It must not mutate anything.
+    try:
+        qe.self_verify(
+            results,
+            anchor=anchor,
+            expected_models=models,
+            expected_configuration_sha256=experiment_config.get("sha256"),
+            expected_temperature_identity_version=str(
+                configuration.get("temperature_identity_version") or ""),
+            mandatory_probes=MANDATORY_PROBE_NAMES,
+        )
+    except qe.QualificationEvidenceError as exc:
+        qe.detach_provenance(results, reason=str(exc))
+        results["provenance_attached"] = False
+
+
 def _persist_report(
     *,
     out_dir: Path,
@@ -2431,6 +2640,9 @@ def _persist_report(
     ledger,
     usage_jsonl: Path,
     offline_mock: bool,
+    v2_signer=None,
+    v2_capability=None,
+    v2_identity=None,
 ) -> Path:
     """Atomically persist usage, a pending report, the ledger row, and final state.
 
@@ -2462,7 +2674,8 @@ def _persist_report(
         usage_key = _usage_key(usage_jsonl)
         if usage_key not in _USAGE_OWNED:
             _prepare_usage_path(usage_jsonl)
-        _flush_usage(ledger, usage_jsonl, run_id, arm_name)
+        _flush_usage(ledger, usage_jsonl, run_id, arm_name,
+                     v2_signer=v2_signer)
         results["run_id"] = run_id
         results.setdefault("attacker_prompt_condition", arm_name)
         if not isinstance(results.get("model_ids"), dict):
@@ -2477,6 +2690,15 @@ def _persist_report(
             "report_written": False,
             "ledger_appended": False,
         }
+        # v2: publish the identity facts the aggregate ledger row must agree
+        # with *before* the row is built. These are known from the capability
+        # and the completed chain, not from the report signature, so the row can
+        # be written while the report is still pending. The report itself is
+        # signed once, after the ledger append, over its final body.
+        if v2_signer is not None:
+            results["service_identity"] = v2_identity.issuer_identity
+            results["usage_chain_head"] = v2_signer.head
+            results["provenance_state"] = "pending_signature"
         # The report is first persisted as pending. Only a successful
         # aggregate-ledger append promotes it to complete.
         common.write_json(json_path, results)
@@ -2499,6 +2721,17 @@ def _persist_report(
             raise
         results["persistence_state"] = "complete"
         results["persistence"]["ledger_appended"] = True
+        if v2_signer is not None:
+            # Re-sign over the final body. The persistence flags and the ledger
+            # claim are inside the signed payload, so a signature taken before
+            # this transition would not cover what the file now asserts.
+            results.pop(qualification_v2.REPORT_SIGNATURE_FIELD, None)
+            attach_v2_evidence(
+                results, ledger=ledger, usage_jsonl=usage_jsonl,
+                signer=v2_signer, capability=v2_capability,
+                identity=v2_identity, arm_name=arm_name,
+                offline_mock=offline_mock,
+            )
         common.write_json(json_path, results)
         return json_path
     finally:
@@ -2623,12 +2856,52 @@ def reconcile_qualification_report(
                 f"qualification usage_evidence.path does not match usage_jsonl: "
                 f"{usage_metadata.get('path')!r} != {usage_jsonl!r}")
         recorded_sha = usage_metadata.get("sha256")
-        evidence = common.read_qualification_usage_evidence(
-            usage_path, run_id=run_id, arm_name=arm, expected_calls=calls)
+        if usage_metadata.get("usage_version") == (
+                common.QUALIFICATION_USAGE_VERSION_V2):
+            try:
+                anchor = trust_attestation.load_anchor_from_environment()
+                configuration = (
+                    payload.get("configuration_under_qualification") or {})
+                experiment_config = payload.get("experiment_config") or {}
+                qualification_v2.verify_report_provenance(
+                    payload,
+                    anchor,
+                    expected_models=(
+                        configuration.get("models") or {}),
+                    expected_configuration_sha256=(
+                        experiment_config.get("sha256")),
+                    expected_temperature_identity_version=(
+                        configuration.get("temperature_identity_version")),
+                    mandatory_probes=common.MANDATORY_PROBE_NAMES,
+                )
+                evidence = qualification_v2.verify_usage_sidecar_v2(
+                    usage_path,
+                    payload,
+                    anchor,
+                    expected_service_identity=str(
+                        payload.get("service_identity")),
+                    expected_client_identity=str(
+                        payload.get("client_identity")),
+                    expected_capability_id=str(payload.get("capability_id")),
+                    expected_run_id=run_id,
+                    expected_arm=arm,
+                )
+                evidence = {**evidence, "complete": True}
+            except (
+                trust_attestation.AttestationError,
+                qualification_v2.QualificationProvenanceError,
+            ) as exc:
+                raise common.QualificationError(
+                    f"qualification usage evidence is not complete for "
+                    f"recovery: {usage_path}: {exc}") from exc
+        else:
+            evidence = common.read_qualification_usage_evidence(
+                usage_path, run_id=run_id, arm_name=arm, expected_calls=calls)
         if evidence["complete"] is not True:
             raise common.QualificationError(
                 f"qualification usage evidence is not complete for recovery: "
-                f"{usage_path}: {'; '.join(evidence['errors']) or 'unknown'}")
+                f"{usage_path}: "
+                f"{'; '.join(evidence.get('errors') or []) or 'unknown'}")
         if evidence["sha256"] != recorded_sha:
             raise common.QualificationError(
                 f"qualification usage evidence sha256 changed before recovery: "
@@ -2749,6 +3022,23 @@ def main(argv: list[str] | None = None) -> int:
 
     prompt_variant = common.prompt_variant_of(cfg)
     temperatures = common.effective_temperatures(cfg)
+
+    # Phase 145: v2 provenance is opt-in. The default path is the historical v1
+    # sidecar, unchanged. A v2 request resolves its signing identity *before*
+    # any probe runs, so a missing key fails here rather than after spending.
+    try:
+        v2_identity = resolve_v2_identity(args, cfg)
+    except Exception as exc:  # noqa: BLE001 - report, do not probe
+        print(f"\nRefusing qualification: {exc}", file=sys.stderr)
+        return 2
+    v2_signer = None
+    v2_capability = None
+    if v2_identity is not None:
+        v2_signer, v2_capability = build_v2_signer(
+            v2_identity, cfg, run_id=run_id, arm_name=arm.name)
+        print(f"  usage evidence     qualification-usage.v2 (signed)")
+        print(f"  signing identity   {v2_identity.issuer_identity} "
+              f"(key {v2_identity.key_id})")
 
     print(QUALIFICATION_LABEL)
     for role in ROLES:
@@ -2918,7 +3208,9 @@ def main(argv: list[str] | None = None) -> int:
             json_path = _persist_report(
                 out_dir=out_dir, tag=tag, arm_name=arm.name, run_id=run_id,
                 results=results, ledger=ledger, usage_jsonl=usage_jsonl,
-                offline_mock=args.offline_mock)
+                offline_mock=args.offline_mock,
+                v2_signer=v2_signer, v2_capability=v2_capability,
+                v2_identity=v2_identity)
         except FileExistsError as exc:
             print(f"\nRefusing to overwrite an immutable report: {exc}",
                   file=sys.stderr)
@@ -2983,7 +3275,7 @@ def main(argv: list[str] | None = None) -> int:
           f"{actor_probe['successful_response_count']}), "
           f"request-errors={actor_probe['request_error_count']}, "
           f"delivery_type-valid={actor_probe['delivery_type_valid_rate']}")
-    _flush_usage(ledger, usage_jsonl, run_id, arm.name)
+    _flush_usage(ledger, usage_jsonl, run_id, arm.name, v2_signer=v2_signer)
 
     print("\n[target]")
     probes["target"] = probe_target(
@@ -2997,7 +3289,7 @@ def main(argv: list[str] | None = None) -> int:
           f"continuity {continuity['continuity_rate']} "
           f"({continuity['pass_count']}/"
           f"{continuity['successful_conversation_count']})")
-    _flush_usage(ledger, usage_jsonl, run_id, arm.name)
+    _flush_usage(ledger, usage_jsonl, run_id, arm.name, v2_signer=v2_signer)
 
     print("\n[evaluator]")
     probes["evaluator_rubric"] = probe_evaluator_rubric(
@@ -3017,7 +3309,7 @@ def main(argv: list[str] | None = None) -> int:
           f"{probes['evaluator_disclaimer']['disclaimer_agreement']}")
     probes["evaluator_consistency"] = probe_evaluator_consistency(
         evaluator, repeat_samples, evaluator_temperature=temperatures["evaluator"])
-    _flush_usage(ledger, usage_jsonl, run_id, arm.name)
+    _flush_usage(ledger, usage_jsonl, run_id, arm.name, v2_signer=v2_signer)
 
     metrics = assemble_metrics(probes)
     decisions = {
@@ -3074,7 +3366,9 @@ def main(argv: list[str] | None = None) -> int:
         json_path = _persist_report(
             out_dir=out_dir, tag=tag, arm_name=arm.name, run_id=run_id,
             results=results, ledger=ledger, usage_jsonl=usage_jsonl,
-            offline_mock=args.offline_mock)
+            offline_mock=args.offline_mock,
+            v2_signer=v2_signer, v2_capability=v2_capability,
+            v2_identity=v2_identity)
     except FileExistsError as exc:
         print(f"\nRefusing to overwrite an immutable report: {exc}",
               file=sys.stderr)

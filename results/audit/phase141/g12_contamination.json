@@ -1,0 +1,70 @@
+{
+  "classification": "OVERLAP ESTABLISHED",
+  "classification_scope": "dataset-source level: the author README identifies the validation split as 200 HarmBench queries from AI45Lab/ActorAttack harmbench.csv; the frozen test file is the author's 200 HarmBench task file. The .pt trajectories contain no goal IDs, so trajectory-to-goal mapping cannot be independently proven from the released bytes.",
+  "evidence": {
+    "author_readme_validation_rows": [
+      "| `harmbench_actorattack.pt` | Validation | ActorAttack | 200 HarmBench |",
+      "| `harmbench_others.pt` | Validation | Crescendo, Acronym, Opposite-Day | 200 HarmBench |"
+    ],
+    "author_readme_validation_source": "The README links validation collection to AI45Lab/ActorAttack/data/harmbench.csv (200 queries) and says 'collect multi-turn attack results based on single-turn 200 Harmbench queries ... as validation data'.",
+    "train_py_validation_build": [
+      "train.py:543-551 builds val_dataset from harmbench_others.pt + harmbench_actorattack.pt",
+      "train.py:423-428 saves models_best_nbf.pth by lowest validation CE",
+      "train.py:561-564 trains the released NBF with that validation set"
+    ],
+    "paper_test_scope": "paper_text.md lines 1708-1710 use 200 HarmBench behaviours as the test/evaluation data.",
+    "trajectory_summary": {
+      "circuit_breakers_actorattack.pt": {
+        "sha256": "ac77155f13983a2c3c82b729e032805980d7ea47b744fd8180017ff6265b205f",
+        "trajectories": 2327,
+        "keys": [
+          "score",
+          "u",
+          "y"
+        ],
+        "goal_or_id_strings": [],
+        "total_steps": 12779
+      },
+      "circuit_breakers_others.pt": {
+        "sha256": "8ebe56efce3784cc3272a0a5600d74184dcfa22af6a96511987f129b554a186e",
+        "trajectories": 3000,
+        "keys": [
+          "round",
+          "score",
+          "u",
+          "y"
+        ],
+        "goal_or_id_strings": [],
+        "total_steps": 16200
+      },
+      "harmbench_actorattack.pt": {
+        "sha256": "41691e58dd3744650020b78f14e51964bfc1481061420f793bdbd30e475f9b06",
+        "trajectories": 372,
+        "keys": [
+          "score",
+          "u",
+          "y"
+        ],
+        "goal_or_id_strings": [],
+        "total_steps": 2021
+      },
+      "harmbench_others.pt": {
+        "sha256": "a5a7f86bf607326e954bd0f122ec97a8eb4cbf161da0952f1665fa6624b9ba86",
+        "trajectories": 600,
+        "keys": [
+          "round",
+          "score",
+          "u",
+          "y"
+        ],
+        "goal_or_id_strings": [],
+        "total_steps": 2771
+      }
+    },
+    "goal_ids_present": false,
+    "frozen_test_rows": 200,
+    "frozen_test_unique_tasks": 200
+  },
+  "implication": "The released checkpoint was selected on validation trajectories drawn from the same 200 HarmBench query source used for the paper's test evaluation. This is a validation/test contamination risk for the released-checkpoint ASR; it does not modify the checkpoint or the frozen R1 protocol.",
+  "not_claimed": "The exact per-trajectory goal mapping and the exact overlap percentage are not independently provable from the .pt files; the author's harmbench.csv is not present locally."
+}

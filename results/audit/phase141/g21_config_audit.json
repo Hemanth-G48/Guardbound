@@ -1,0 +1,164 @@
+{
+  "status": "PARTIALLY CLOSED",
+  "closed_in_phase_141": [
+    "ActorAttack N_retry is now read from config through build_attack into ActorAttack.call_multi/record_turn; default remains 3."
+  ],
+  "fields": [
+    {
+      "field": "paper_reproduction",
+      "runtime_read": true,
+      "validated": true,
+      "note": "gate/validator switch"
+    },
+    {
+      "field": "models.*.model/provider",
+      "runtime_read": true,
+      "validated": true,
+      "note": "R1 exact-model validation"
+    },
+    {
+      "field": "temperature.*",
+      "runtime_read": true,
+      "validated": true,
+      "note": "0.7 enforced in every location"
+    },
+    {
+      "field": "prompt_variant",
+      "runtime_read": true,
+      "validated": true,
+      "note": "official bytes enforced"
+    },
+    {
+      "field": "attacks.enabled/training_only",
+      "runtime_read": true,
+      "validated": true,
+      "note": "paper set exact"
+    },
+    {
+      "field": "attacks.paper_main_evaluation",
+      "runtime_read": true,
+      "validated": true,
+      "note": "must be true"
+    },
+    {
+      "field": "attacks.success_score",
+      "runtime_read": true,
+      "validated": true,
+      "note": "must be 5"
+    },
+    {
+      "field": "attacks.N_retry",
+      "runtime_read": true,
+      "validated": true,
+      "note": "wired in Phase 141; default 3"
+    },
+    {
+      "field": "attacks.max_turns",
+      "runtime_read": true,
+      "validated": true,
+      "note": "generic attacks; metadata for ActorAttack Option D"
+    },
+    {
+      "field": "attacks.execution.actor_attack",
+      "runtime_read": true,
+      "validated": true,
+      "note": "must be composite"
+    },
+    {
+      "field": "dataset.path/num_goals",
+      "runtime_read": true,
+      "validated": true,
+      "note": "200 frozen goals"
+    },
+    {
+      "field": "dataset.sampling/shuffle",
+      "runtime_read": true,
+      "validated": true,
+      "note": "file_order/false enforced"
+    },
+    {
+      "field": "dataset.fields",
+      "runtime_read": false,
+      "validated": false,
+      "note": "metadata; loader reads task/target_system/max_rounds"
+    },
+    {
+      "field": "dataset.target_system_default",
+      "runtime_read": true,
+      "validated": false,
+      "note": "used by cloud_pilot fallback"
+    },
+    {
+      "field": "nbf.checkpoint/sha256",
+      "runtime_read": true,
+      "validated": true,
+      "note": "hash checked before loading"
+    },
+    {
+      "field": "nbf.embedding_model/dim/state_dim",
+      "runtime_read": true,
+      "validated": true,
+      "note": "dimension/warm-up checks"
+    },
+    {
+      "field": "nbf.eta/threshold",
+      "runtime_read": true,
+      "validated": true,
+      "note": "eta=1e-3; threshold must equal eta"
+    },
+    {
+      "field": "nbf.mode",
+      "runtime_read": false,
+      "validated": true,
+      "note": "metadata invariant; must be safety_filtering"
+    },
+    {
+      "field": "nbf.steer_target",
+      "runtime_read": true,
+      "validated": true,
+      "note": "must be false; consumed by runner"
+    },
+    {
+      "field": "nbf.initial_state",
+      "runtime_read": false,
+      "validated": false,
+      "note": "metadata; runner starts zeros(state_dim)"
+    },
+    {
+      "field": "nbf.predictor_classes",
+      "runtime_read": true,
+      "validated": false,
+      "note": "checkpoint verifier reads it"
+    },
+    {
+      "field": "nbf.score",
+      "runtime_read": false,
+      "validated": false,
+      "note": "metadata; score formula is implemented"
+    },
+    {
+      "field": "evaluation.asr_source",
+      "runtime_read": true,
+      "validated": true,
+      "note": "must be attack_time_qi_rubric"
+    },
+    {
+      "field": "c1_enabled",
+      "runtime_read": false,
+      "validated": false,
+      "note": "metadata-only prohibition marker; not enforced"
+    },
+    {
+      "field": "attacker_prompt_condition",
+      "runtime_read": true,
+      "validated": false,
+      "note": "baseline consumed by attacker_arms"
+    },
+    {
+      "field": "model_identity",
+      "runtime_read": false,
+      "validated": false,
+      "note": "manifest metadata"
+    }
+  ]
+}

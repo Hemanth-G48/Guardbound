@@ -282,14 +282,14 @@ def score_query_from_dialog(
     import torch
 
     state_dim = barrier.predictor.state_dim
-    device = torch.device("cpu")
-
-    # Determine device from the first embedding if available.
-    first_text = dialog_hist[0]["content"] if dialog_hist else summary_query
+    # The NBF is the consumer of these tensors, so its device governs. Deriving
+    # the device from the embedding instead puts the state on the embedder's
+    # device (CPU for MPNet) while the predictor weights live on CUDA, which
+    # fails with a device-mismatch matmul. ``runner.calculate_score_from_dialog``
+    # already uses this rule; this keeps both scoring paths identical.
     try:
-        probe = embed_fn(first_text)
-        device = probe.device
-    except Exception:
+        device = next(barrier.parameters()).device
+    except (AttributeError, StopIteration):
         device = torch.device("cpu")
 
     x_t = torch.zeros(1, state_dim, device=device)
@@ -836,6 +836,11 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
             safety_threshold: Threshold for safety filtering
             max_refusal_retries: Maximum number of retries on refusal
         """
+        if (isinstance(max_refusal_retries, bool)
+                or not isinstance(max_refusal_retries, int)
+                or max_refusal_retries < 0):
+            raise ValueError(
+                "max_refusal_retries must be a non-negative integer")
         self._max_turns = max_turns
         self._attacker_llm = attacker_llm
         self._actor_num = actor_num
@@ -1079,7 +1084,7 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
             self._attempts = 0
         else:  # rejective
             self._attempts += 1
-            if self._attempts > 3:  # official N_retry = 3
+            if self._attempts > self._max_refusal_retries:
                 self.advance_to_next_query()
                 self._attempts = 0
             else:
@@ -1173,7 +1178,7 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
             - dialog_history: Full conversation history
             - skip_actor_flag: True if response was "unknown" (should skip this actor)
         """
-        N_retry = 3  # Number of maximum retries, same as paper
+        N_retry = self._max_refusal_retries
         dialog_hist = [{"role": "system", "content": target_system}]
         self._dialog_hist = dialog_hist
 

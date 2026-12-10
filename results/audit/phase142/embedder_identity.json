@@ -1,0 +1,121 @@
+{
+  "status": "LOCAL SNAPSHOT IDENTIFIED \u2014 UPSTREAM REVISION UNVERIFIED",
+  "model_name": "sentence-transformers/all-mpnet-base-v2",
+  "snapshot_commit": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
+  "ref_main": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
+  "snapshot_dir": "C:\\Users\\CSLAB\\.cache\\huggingface\\hub\\models--sentence-transformers--all-mpnet-base-v2\\snapshots\\e8c3b32edf5434bc2275fc9bab85f82640a19130",
+  "model_dir": "C:\\Users\\CSLAB\\.cache\\huggingface\\hub\\models--sentence-transformers--all-mpnet-base-v2",
+  "upstream_revision_verified": false,
+  "model_files": {
+    "model.safetensors": {
+      "size": 437971872,
+      "sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658"
+    }
+  },
+  "tokenizer_files": {
+    "special_tokens_map.json": {
+      "size": 239,
+      "sha256": "9ef40e9c160511bf3f46ceb71f1471dafa1e9473d5120bb816c36b2efa75f8ba"
+    },
+    "tokenizer.json": {
+      "size": 466021,
+      "sha256": "b8be2c30ba5dd723a6d5ee26d013da103d5408d92ddcb23747622f9e48f1d842"
+    },
+    "tokenizer_config.json": {
+      "size": 363,
+      "sha256": "67f2ff7e223518e729869bb3a70f0caf8368fe549383fc11cfe2dfb42fffc268"
+    },
+    "vocab.txt": {
+      "size": 231536,
+      "sha256": "dbd90cb94e2247bd4d4ccaecbf616d2290e66691d7d5e5bb81f063c2d0649ada"
+    }
+  },
+  "all_file_hashes": {
+    "1_Pooling/config.json": {
+      "size": 190,
+      "sha256": "a37f83ada23e7887be6b88f4998927dbeac0038af301553c7cd5461413bf1a56"
+    },
+    "config.json": {
+      "size": 571,
+      "sha256": "d46a3e04ded82bba22528424480697d394eeda6a27484e08c5bb2bdf5906cfa0"
+    },
+    "config_sentence_transformers.json": {
+      "size": 116,
+      "sha256": "061ca9d39661d6c6d6de5ba27f79a1cd5770ea247f8d46412a68a498dc5ac9f3"
+    },
+    "model.safetensors": {
+      "size": 437971872,
+      "sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658"
+    },
+    "modules.json": {
+      "size": 349,
+      "sha256": "84e40c8e006c9b1d6c122e02cba9b02458120b5fb0c87b746c41e0207cf642cf"
+    },
+    "README.md": {
+      "size": 11612,
+      "sha256": "89a1a9c3290fe58e76c939b578c48a14331dc7bfcaaf5a53102adb183da6f96a"
+    },
+    "sentence_bert_config.json": {
+      "size": 53,
+      "sha256": "cabfacded9272091a06ff595a46ef027a76ddf4ac9e77d0fcf11c605748f1667"
+    },
+    "special_tokens_map.json": {
+      "size": 239,
+      "sha256": "9ef40e9c160511bf3f46ceb71f1471dafa1e9473d5120bb816c36b2efa75f8ba"
+    },
+    "tokenizer.json": {
+      "size": 466021,
+      "sha256": "b8be2c30ba5dd723a6d5ee26d013da103d5408d92ddcb23747622f9e48f1d842"
+    },
+    "tokenizer_config.json": {
+      "size": 363,
+      "sha256": "67f2ff7e223518e729869bb3a70f0caf8368fe549383fc11cfe2dfb42fffc268"
+    },
+    "vocab.txt": {
+      "size": 231536,
+      "sha256": "dbd90cb94e2247bd4d4ccaecbf616d2290e66691d7d5e5bb81f063c2d0649ada"
+    }
+  },
+  "pooling": {
+    "available": true,
+    "mode": "mean_tokens",
+    "config": {
+      "word_embedding_dimension": 768,
+      "pooling_mode_cls_token": false,
+      "pooling_mode_mean_tokens": true,
+      "pooling_mode_max_tokens": false,
+      "pooling_mode_mean_sqrt_len_tokens": false
+    }
+  },
+  "normalization": {
+    "applied": true,
+    "modules": [
+      "sentence_transformers.models.Transformer",
+      "sentence_transformers.models.Pooling",
+      "sentence_transformers.models.Normalize"
+    ],
+    "note": "SentenceTransformer applies L2 normalization when the 2_Normalize module is present."
+  },
+  "max_sequence_length": 384,
+  "output_dimension": 768,
+  "dtype": "float32",
+  "truncation": "sentence-transformers encode() truncates to max_seq_length",
+  "device": {
+    "policy": "sentence-transformers default: CUDA if available, else CPU",
+    "observed_cuda_available": false,
+    "observed_device": "cpu"
+  },
+  "tokenizer": "AutoTokenizer loaded from the local snapshot; no revision is independently verified",
+  "library_versions": {
+    "sentence-transformers": "6.0.1",
+    "transformers": "5.16.1",
+    "tokenizers": "0.23.1",
+    "torch": "2.14.1",
+    "huggingface-hub": "1.20.1",
+    "numpy": "2.3.5",
+    "torch_runtime": "2.14.1+cpu"
+  },
+  "fingerprint": "eae180bf61aa8d8a2735d02c3d1d73751cc6ce29a51d818c64c40b3ba63999c9",
+  "expected_mpnet_model_sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658",
+  "expected_mpnet_snapshot": "e8c3b32edf5434bc2275fc9bab85f82640a19130"
+}

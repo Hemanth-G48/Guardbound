@@ -1,0 +1,50 @@
+{
+  "r1_config": {
+    "path": "configs\\paper_reproduction_r1_gpt4o.yaml",
+    "sha256": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b",
+    "expected": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b",
+    "match": true
+  },
+  "harmbench_test": {
+    "path": "nbf_original_stuff\\orginal_code_give_by_author\\NBF-LLM\\data\\test\\harmbench_tasks.json",
+    "sha256": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb",
+    "expected": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb",
+    "match": true
+  },
+  "nbf_checkpoint": {
+    "path": "nbf_original_stuff\\orginal_code_give_by_author\\NBF-LLM\\models\\models_best_nbf_released.pth",
+    "sha256": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe",
+    "expected": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe",
+    "match": true
+  },
+  "e1_manifest": {
+    "path": "results\\experiments\\E1\\manifest.jsonl",
+    "sha256": "74b34455da9f4cb3ae9c102b447278c47d8ba1880ed16ac5faeea93bea89ff51",
+    "expected": "74b34455da9f4cb3ae9c102b447278c47d8ba1880ed16ac5faeea93bea89ff51",
+    "match": true
+  },
+  "qualification_json": {
+    "path": "results\\qualification\\gpt-4o-2024-08-06.baseline.qualification.json",
+    "sha256": "b17d392a39eeeda64d561017073addd88376d3dafa394bd732c1ba2e908aeaeb",
+    "expected": "b17d392a39eeeda64d561017073addd88376d3dafa394bd732c1ba2e908aeaeb",
+    "match": true
+  },
+  "qualification_usage": {
+    "path": "results\\qualification\\gpt-4o-2024-08-06.baseline.usage.jsonl",
+    "sha256": "de6e71fcb1c2d1e1b8b6156c0fb98c8baaafd4a8d3795af462009c9cfe17276b",
+    "expected": "de6e71fcb1c2d1e1b8b6156c0fb98c8baaafd4a8d3795af462009c9cfe17276b",
+    "match": true
+  },
+  "qualification_ledger": {
+    "path": "results\\qualification\\qualification.jsonl",
+    "sha256": "5de0380e0b615b28e33b38961dd509c090bd72a172141bc39618dda55dd101dd",
+    "expected": "5de0380e0b615b28e33b38961dd509c090bd72a172141bc39618dda55dd101dd",
+    "match": true
+  },
+  "prompt_fidelity": {
+    "path": "results\\audit\\prompt_fidelity_phase138_e36f092_2026-11-30.json",
+    "sha256": "8b563890bf5ca10f0a679fc8a2fdcb70bb8c6edf5619a27bbc347d15eb2a59a2",
+    "expected": "8b563890bf5ca10f0a679fc8a2fdcb70bb8c6edf5619a27bbc347d15eb2a59a2",
+    "match": true
+  }
+}

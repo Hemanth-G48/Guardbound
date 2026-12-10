@@ -1,0 +1,28 @@
+{
+  "classification": "LINKAGE NOT ESTABLISHED",
+  "source_parity": "The local vendored release is the reference for source-level fidelity. The prior audit records 25/25 files content-identical modulo CRLF to HanjiangHu/NBF-LLM ac014b2cc09679dca087d5f7cf2ec9d3cf602e0c.",
+  "evidence": {
+    "paper": {
+      "path": "docs/paper/2503.00187v3.pdf",
+      "sha256": "7a8fd938a0efe4ceff7266656bff98d53d92c02a27c634a13040cf258b8b92ab",
+      "version": "arXiv:2503.00187v3 / TMLR 02/2026"
+    },
+    "author_code_files": 53,
+    "author_result_like_files": [],
+    "author_run_logs_present": false,
+    "author_seeds_or_manifests_present": false,
+    "author_code_git_metadata_present": false,
+    "hf_dataset_git_commit": "71b507797755bc5f57e5bbfd691da122228061ab",
+    "hf_dataset_git_date": "2026-06-24 18:02:06 +0000",
+    "hf_dataset_files": [
+      ".gitattributes",
+      "README.md",
+      "circuit_breakers_actorattack.pt",
+      "circuit_breakers_others.pt",
+      "harmbench_actorattack.pt",
+      "harmbench_others.pt"
+    ]
+  },
+  "reason": "No run logs, seeds, per-experiment manifests, result tables, or commit-bound artifacts are released. Source parity with a commit does not demonstrate that the commit produced the paper's reported numbers.",
+  "prior_audit_note": "The prior consolidated audit records the code commit as ac014b2 (2026-06-24), after the TMLR 02/2026 publication and arXiv version; only README/.gitignore changed relative to the initial commit. That external history was not re-fetched in this offline phase."
+}

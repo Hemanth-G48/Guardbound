@@ -1,0 +1,37 @@
+{
+  "checks": [
+    {
+      "check": "authorized call",
+      "result": "ALLOWED"
+    },
+    {
+      "check": "wrong model",
+      "exception": "ResearchGuardError",
+      "result": "REFUSED"
+    },
+    {
+      "check": "wrong arm",
+      "exception": "ResearchGuardError",
+      "result": "REFUSED"
+    },
+    {
+      "check": "wrong attack",
+      "exception": "ResearchGuardError",
+      "result": "REFUSED"
+    },
+    {
+      "check": "credential in payload",
+      "exception": "ResearchGuardError",
+      "result": "REFUSED"
+    },
+    {
+      "check": "spend ceiling",
+      "exception": "ResearchGuardError",
+      "result": "REFUSED"
+    }
+  ],
+  "durable_chain_records": 1,
+  "note": "Every 'REFUSED' is the expected fail-closed outcome.",
+  "provider_calls": 0,
+  "single_use_authorization_consumed": true
+}

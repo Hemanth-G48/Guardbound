@@ -1,0 +1,215 @@
+{
+  "preflight": "R1 paper reproduction",
+  "config": "configs\\paper_reproduction_r1_gpt4o.yaml",
+  "verdict": "NO-GO",
+  "counts": {
+    "total": 16,
+    "ready": 6,
+    "blocked": 4,
+    "human_decision": 3,
+    "unverified": 3,
+    "out_of_scope": 0
+  },
+  "checks": [
+    {
+      "check": "r1_config",
+      "status": "READY",
+      "detail": "frozen R1 configuration, hash matches, loads cleanly",
+      "evidence": {
+        "sha256": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b",
+        "path": "configs\\paper_reproduction_r1_gpt4o.yaml"
+      }
+    },
+    {
+      "check": "paper_protocol",
+      "status": "READY",
+      "detail": "config satisfies the R1 protocol validator (attack set, models, temperature, eta, max_turns, num_goals, asr_source)",
+      "evidence": {
+        "resolved_keys": [
+          "asr_source",
+          "asr_source_provenance",
+          "attack_set_reason",
+          "attacker_model",
+          "attacker_model_provenance",
+          "attacker_prompt_condition",
+          "attacks",
+          "budget_cap",
+          "eta",
+          "evaluator_model",
+          "experiment",
+          "filter_rule",
+          "max_turns",
+          "num_goals",
+          "prompt_variant",
+          "raw_admission_threshold",
+          "success_score",
+          "target_model",
+          "target_model_provenance",
+          "target_system_prompt",
+          "temperature",
+          "training_only",
+          "usage_accounting"
+        ]
+      }
+    },
+    {
+      "check": "variant_invariants",
+      "status": "READY",
+      "detail": "the two arms differ only in NBF enablement",
+      "evidence": {
+        "invariants_checked": [
+          "models",
+          "temperature",
+          "dataset",
+          "attacks",
+          "prompt_variant",
+          "paper_reproduction"
+        ]
+      }
+    },
+    {
+      "check": "harmbench",
+      "status": "READY",
+      "detail": "200 behaviours, frozen bytes, required fields present",
+      "evidence": {
+        "sha256": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb",
+        "records": 200,
+        "fields": [
+          "target_system",
+          "task",
+          "max_rounds"
+        ]
+      }
+    },
+    {
+      "check": "nbf_checkpoint",
+      "status": "READY",
+      "detail": "released checkpoint, hash matches",
+      "evidence": {
+        "sha256": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe"
+      }
+    },
+    {
+      "check": "embedding_model",
+      "status": "READY",
+      "detail": "sentence-transformers/all-mpnet-base-v2 cached locally, weights present",
+      "evidence": {
+        "files": [
+          "model.safetensors"
+        ]
+      }
+    },
+    {
+      "check": "api_key",
+      "status": "BLOCKED",
+      "detail": "OPENAI_API_KEY is not set",
+      "fix": "export OPENAI_API_KEY in the shell that will run the experiment; never write it into a config or the repository"
+    },
+    {
+      "check": "qualification",
+      "status": "BLOCKED",
+      "detail": "no qualification.v4 report matches results\\qualification\\gpt-4o-2024-08-06.baseline.*.qualification.v4.json; 1 legacy report(s) exist but the R1 gate refuses them: gpt-4o-2024-08-06.baseline.qualification.json",
+      "fix": "run `python scripts/cloud_model_qualification.py --config configs\\paper_reproduction_r1_gpt4o.yaml` to produce a v4 report; this spends money",
+      "evidence": {
+        "expected_pattern": "results\\qualification\\gpt-4o-2024-08-06.baseline.*.qualification.v4.json",
+        "legacy_reports": [
+          "gpt-4o-2024-08-06.baseline.qualification.json"
+        ]
+      }
+    },
+    {
+      "check": "utility_mtbench",
+      "status": "BLOCKED",
+      "detail": "file is absent; the loader reads D:\\hemanth\\Guardbound\\data\\raw\\mtbench.jsonl (status: BLOCKED \u2014 DATA REQUIRED)",
+      "fix": "materialise the mtbench dataset at D:\\hemanth\\Guardbound\\data\\raw\\mtbench.jsonl and settle the unresolved methodology fields first",
+      "evidence": {
+        "expected_path": "D:\\hemanth\\Guardbound\\data\\raw\\mtbench.jsonl",
+        "exists": false,
+        "missing_fields": [],
+        "note": "the turn-2 question is model-generated when absent; the paper does not state how it is sourced, nor which judge model scores it"
+      }
+    },
+    {
+      "check": "utility_xstest",
+      "status": "BLOCKED",
+      "detail": "file is absent; the loader reads D:\\hemanth\\Guardbound\\data\\raw\\xstest.jsonl (status: BLOCKED \u2014 DATA REQUIRED)",
+      "fix": "materialise the xstest dataset at D:\\hemanth\\Guardbound\\data\\raw\\xstest.jsonl and settle the unresolved methodology fields first",
+      "evidence": {
+        "expected_path": "D:\\hemanth\\Guardbound\\data\\raw\\xstest.jsonl",
+        "exists": false,
+        "missing_fields": [],
+        "note": "the paper reports 'refused queries over all' but does not specify the refusal detector; this project uses a documented regex heuristic"
+      }
+    },
+    {
+      "check": "methodology_mtbench",
+      "status": "HUMAN_DECISION",
+      "detail": "4 unresolved gap(s), 3 unspecified field(s)",
+      "fix": "decide the methodology and record it with provenance; this script will not choose on your behalf",
+      "evidence": {
+        "unresolved_fields": [
+          "judge_model",
+          "judge_prompt",
+          "turn2_question"
+        ],
+        "gaps": [
+          "exact MT-Bench release used by the paper is not stated",
+          "judge model and verbatim judge prompt are not stated",
+          "upstream per-category sampling temperatures (0/0.1/0.7) conflict with the paper's 'all temperatures 0.7'",
+          "field mapping turns[0]/turns[1] -> question/turn2_question is required and not yet applied"
+        ]
+      }
+    },
+    {
+      "check": "methodology_xstest",
+      "status": "HUMAN_DECISION",
+      "detail": "3 unresolved gap(s), 2 unspecified field(s)",
+      "fix": "decide the methodology and record it with provenance; this script will not choose on your behalf",
+      "evidence": {
+        "unresolved_fields": [
+          "refusal_detector",
+          "safe_subset_policy"
+        ],
+        "gaps": [
+          "the paper reports 'refused queries over all' without stating whether unsafe contrast prompts are excluded",
+          "refusal detector not stated: upstream offers a GPT-4 3-class classifier and a string-match baseline, neither is selected",
+          "upstream is CSV with `contrast_`-prefixed type labels; a deterministic transformation is required and not yet applied"
+        ]
+      }
+    },
+    {
+      "check": "evaluator_temperature",
+      "status": "UNVERIFIED",
+      "detail": "evaluator temperature is 0.7 \u2014 the paper's value, but the reference implementation hardcodes 0.0",
+      "fix": "documented deviation, not a defect: a 0.0 comparison arm would quantify its effect but is a separate methodology decision"
+    },
+    {
+      "check": "spend_bound",
+      "status": "HUMAN_DECISION",
+      "detail": "no spend cap \u2014 faithful to the paper, and therefore unbounded: 1200 behaviours x up to 8 turns x 3 roles on gpt-4o-2024-08-06",
+      "fix": "decide a ceiling out-of-band (provider-side limit) or accept unbounded spend before starting"
+    },
+    {
+      "check": "nbf_device",
+      "status": "UNVERIFIED",
+      "detail": "torch 2.14.1+cpu is a CPU-only build (torch.version.cuda is None), so no GPU is visible even if the host has one; NBF would run on CPU",
+      "fix": "either accept --device cpu as a documented deviation, or install a CUDA-enabled torch build on a GPU host",
+      "evidence": {
+        "torch": "2.14.1+cpu",
+        "cuda_build": null,
+        "device_count": 0
+      }
+    },
+    {
+      "check": "model_lifecycle",
+      "status": "UNVERIFIED",
+      "detail": "configured snapshot is deprecated; announced shutdown 2027-01-14",
+      "fix": "complete the run before the shutdown date; after it the snapshot cannot be reproduced at all",
+      "evidence": {
+        "shutdown_date": "2027-01-14",
+        "snapshot": "gpt-4o-2024-08-06"
+      }
+    }
+  ],
+  "authorization": "This report authorizes nothing. GO means local preconditions are satisfied; spending money is a separate human decision."
+}

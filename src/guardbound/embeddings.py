@@ -60,6 +60,32 @@ class SentenceEmbedder:
         out = self.embed([query, response])
         return out[0], out[1]
 
+    def loaded_path_hints(self) -> dict[str, str]:
+        """Paths/names exposed by the loaded SentenceTransformer.
+
+        These hints let the caller tie the file-based identity to the model
+        object actually loaded. They are descriptive; they do not change
+        inference.
+        """
+        if self._model is None:
+            return {}
+        hints: dict[str, str] = {"model_name": self.model_name}
+        try:
+            transformer = self._model[0]
+            tokenizer = getattr(transformer, "tokenizer", None)
+            auto_model = getattr(transformer, "auto_model", None)
+            if tokenizer is not None:
+                value = getattr(tokenizer, "name_or_path", None)
+                if value:
+                    hints["tokenizer_name_or_path"] = str(value)
+            if auto_model is not None:
+                value = getattr(auto_model, "name_or_path", None)
+                if value:
+                    hints["auto_model_name_or_path"] = str(value)
+        except Exception:  # noqa: BLE001 - hints are optional metadata
+            pass
+        return hints
+
 
 # --------------------------------------------------------------------------- #
 # Convenience factories
@@ -88,6 +114,9 @@ def get_embed_fn(model: str = "mpnet") -> Callable[[str], "torch.Tensor"]:
         arr = embedder.embed([text])
         return torch.as_tensor(arr, dtype=torch.float32)
 
+    # The manifest loader can inspect the actual loaded model's path hints
+    # without changing the callable's embedding behaviour.
+    _fn.embedder = embedder
     return _fn
 
 

@@ -23,6 +23,7 @@ for path in (ROOT, ROOT / "src", ROOT / "scripts"):
         sys.path.insert(0, str(path))
 
 from guardbound.trust import ipc, service  # noqa: E402
+from tests import phase140_support  # noqa: E402
 
 windows_only = pytest.mark.skipif(
     sys.platform != "win32", reason="Windows security primitives required")
@@ -30,8 +31,46 @@ windows_only = pytest.mark.skipif(
 READY_TIMEOUT_S = 30.0
 
 
+@pytest.fixture()
+def ipc_trust(tmp_path):
+    """Owner-only plumbing fixture with a synthetic service SID.
+
+    This is NOT a cross-identity test: the server and client are the same test
+    process. It exercises the capability, receipt, and usage-record path.
+    """
+    runtime, policy, client_sid = phase140_support.build_ipc_test_runtime(
+        tmp_path)
+    yield runtime, policy, client_sid
+    service.reset_runtime()
+
+
+def _call(runtime, request, *, client_sid, pipe_name=None):
+    from datetime import datetime, timedelta, timezone
+
+    operation = request["operation"]
+    correlation = request["correlation_id"]
+    now = datetime.now(timezone.utc)
+    capability = runtime.issue_capability(
+        subject_identity=client_sid,
+        operation=operation,
+        scope=service.OPERATION_SCOPES[operation],
+        issued_at=(now - timedelta(minutes=1)).isoformat(),
+        expires_at=(now + timedelta(minutes=5)).isoformat(),
+        capability_id=f"cap-{correlation}",
+        nonce=f"nonce-{correlation}",
+    )
+    body = {
+        **request,
+        "request_id": correlation,
+        "capability": {
+            **capability.payload(), "signature": capability.signature},
+    }
+    return ipc.call(body, pipe_name=pipe_name)
+
+
 def _start_service(*, pipe_name: str | None = None,
-                   ready_timeout_s: float = READY_TIMEOUT_S):
+                   ready_timeout_s: float = READY_TIMEOUT_S,
+                   runtime=None, peer_policy=None):
     """Start the pipe server and wait for genuine listener readiness.
 
     Process/thread start is NOT pipe readiness. ``serve`` sets ``ready_event``
@@ -41,13 +80,18 @@ def _start_service(*, pipe_name: str | None = None,
     """
     from guardbound.trust import service as service_module
 
+    if runtime is not None:
+        service.configure_runtime(runtime)
     secret = ipc.ensure_client_secret()
     stop = threading.Event()
     ready = threading.Event()
+    kwargs = {"stop_event": stop, "secret": secret,
+              "pipe_name": pipe_name, "ready_event": ready}
+    if peer_policy is not None:
+        kwargs["peer_policy"] = peer_policy
     thread = threading.Thread(
         target=ipc.serve, args=(service_module.handle,),
-        kwargs={"stop_event": stop, "secret": secret,
-                "pipe_name": pipe_name, "ready_event": ready},
+        kwargs=kwargs,
         daemon=True)
     thread.start()
     if not ready.wait(timeout=ready_timeout_s):
@@ -122,60 +166,72 @@ def test_secret_dacl_excludes_every_other_identity():
 
 
 @windows_only
-def test_service_round_trip_and_sanitized_results(tmp_path):
+def test_service_round_trip_and_sanitized_results(tmp_path, ipc_trust):
     from tests.test_phase45_authorization import _cfg, _report_payload, _write
 
-    stop, thread = _start_service()
+    runtime, policy, client_sid = ipc_trust
+    stop, thread = _start_service(runtime=runtime, peer_policy=policy)
     report = _write(tmp_path, _report_payload())
     cfg = _cfg()
     try:
-        status = ipc.call({
+        status = _call(runtime, {
             "operation": "get_execution_status", "correlation_id": "s1",
-        })["result"]
+        }, client_sid=client_sid)["result"]
         assert status["status"] == "AVAILABLE"
         assert set(status["operations"]) == ipc.ALLOWED_OPERATIONS
         assert status["provider_execution"] is False
+        assert status["receipt"]["service_identity"]
 
-        read = ipc.call({
+        read = _call(runtime, {
             "operation": "check_r1_readiness", "correlation_id": "s2",
             "model": "gpt-4o-2024-08-06", "role": "target",
             "cfg": cfg, "report_path": str(report), "review_path": None,
-        })["result"]
+        }, client_sid=client_sid)["result"]
         assert read["status"] == "READY"
         assert read["run_id"]
         for forbidden in ("signature", "public_key", "authorization",
                           "capability", "api_key"):
             assert forbidden not in read
 
-        executed = ipc.call({
+        executed = _call(runtime, {
             "operation": "execute_r1", "correlation_id": "s3",
             "model": "gpt-4o-2024-08-06", "role": "target",
             "cfg": cfg, "report_path": str(report), "review_path": None,
-        })["result"]
+        }, client_sid=client_sid)["result"]
         assert executed["status"] == "EXECUTED_OFFLINE"
         for forbidden in ("signature", "public_key", "authorization",
                           "capability", "api_key"):
             assert forbidden not in executed
 
-        qualified = ipc.call({
+        qualified = _call(runtime, {
             "operation": "run_offline_qualification",
             "correlation_id": "s4", "mode": "offline",
-        })["result"]
+        }, client_sid=client_sid)["result"]
         assert qualified["status"] == "COMPLETED"
         assert qualified["transport"] == "OfflineMockClient"
         assert qualified["provider_sdk_used"] is False
         for forbidden in ("signature", "public_key", "capability"):
             assert forbidden not in qualified
+
+        head, records = runtime.evidence_store.load()
+        assert len(records) == 4
+        runtime.evidence_store.verify(
+            runtime.anchor,
+            expected_service_identity=runtime.anchor.issuer_identity,
+            expected_client_identity=client_sid,
+        )
+        assert head.head_hash
     finally:
         stop.set()
         thread.join(timeout=5)
 
 
 @windows_only
-def test_legacy_endpoints_and_replay_are_rejected(tmp_path):
+def test_legacy_endpoints_and_replay_are_rejected(tmp_path, ipc_trust):
     from tests.test_phase45_authorization import _cfg, _report_payload, _write
 
-    stop, thread = _start_service()
+    runtime, policy, client_sid = ipc_trust
+    stop, thread = _start_service(runtime=runtime, peer_policy=policy)
     report = _write(tmp_path, _report_payload())
     try:
         # The legacy operations exist on the one-shot subprocess helper, but
@@ -187,10 +243,10 @@ def test_legacy_endpoints_and_replay_are_rejected(tmp_path):
                 ipc.call({"operation": legacy, "correlation_id": f"L-{legacy}"})
 
         with pytest.raises(ipc.IpcError, match="replayed"):
-            ipc.call({"operation": "get_execution_status",
-                      "correlation_id": "dup"})
-            ipc.call({"operation": "get_execution_status",
-                      "correlation_id": "dup"})
+            _call(runtime, {"operation": "get_execution_status",
+                            "correlation_id": "dup"}, client_sid=client_sid)
+            _call(runtime, {"operation": "get_execution_status",
+                            "correlation_id": "dup"}, client_sid=client_sid)
 
         with pytest.raises(ipc.IpcError, match="correlation_id"):
             ipc.call({"operation": "get_execution_status"})
@@ -210,7 +266,7 @@ def test_legacy_endpoints_and_replay_are_rejected(tmp_path):
 
 
 @windows_only
-def test_forged_mac_is_rejected_and_does_not_kill_the_listener():
+def test_forged_mac_is_rejected_and_does_not_kill_the_listener(ipc_trust):
     """A forged MAC is rejected, and the aborted exchange must not stop the server.
 
     Phase 126: this test previously wrote a forged envelope, slept, and closed the
@@ -223,7 +279,8 @@ def test_forged_mac_is_rejected_and_does_not_kill_the_listener():
     import hashlib
     import hmac
 
-    stop, thread = _start_service()
+    runtime, policy, client_sid = ipc_trust
+    stop, thread = _start_service(runtime=runtime, peer_policy=policy)
     try:
         request = {"operation": "get_execution_status", "correlation_id": "f1"}
         body = json.dumps(request, sort_keys=True, separators=(",", ":")).encode()
@@ -257,9 +314,9 @@ def test_forged_mac_is_rejected_and_does_not_kill_the_listener():
         assert "authentication failed" in reply["error"]
 
         # The listener survived the rejected exchange and still serves work.
-        status = ipc.call({
+        status = _call(runtime, {
             "operation": "get_execution_status", "correlation_id": "after-forgery",
-        })["result"]
+        }, client_sid=client_sid)["result"]
         assert status["status"] == "AVAILABLE"
         assert status["provider_execution"] is False
     finally:

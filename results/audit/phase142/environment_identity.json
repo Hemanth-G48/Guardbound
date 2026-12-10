@@ -1,0 +1,46 @@
+{
+  "python": "3.13.9",
+  "python_implementation": "CPython",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "machine": "AMD64",
+  "torch": "2.14.1+cpu",
+  "torch_cuda_build": null,
+  "cuda_available": false,
+  "cuda_device_count": 0,
+  "runtime_packages": {
+    "torch": "2.14.1",
+    "transformers": "5.16.1",
+    "sentence-transformers": "6.0.1",
+    "tokenizers": "0.23.1",
+    "huggingface-hub": "1.20.1",
+    "numpy": "2.3.5",
+    "openai": "2.54.0",
+    "anthropic": "0.125.0",
+    "pyyaml": "6.0.3",
+    "httpx": "0.28.1"
+  },
+  "development_packages": {
+    "pytest": "8.4.2",
+    "pytest-asyncio": "absent",
+    "pytest-timeout": "absent"
+  },
+  "package_artifact_hashes": {
+    "available": false,
+    "reason": "Package wheel/sdist hashes are not retained in the local environment; no network lookup was performed."
+  },
+  "lockfile": {
+    "present": false,
+    "note": "requirements files are constraints, not a validated lockfile; the active environment was not downgraded or replaced."
+  },
+  "author_pins": {
+    "python": "3.10",
+    "torch": "2.4.1",
+    "transformers": "4.44.2",
+    "sentence-transformers": "3.4.1",
+    "openai": "1.55.3",
+    "datasets": "3.0.0",
+    "peft": "0.12.0",
+    "anthropic": "0.47.2"
+  },
+  "validation_status": "SPECIFIED \u2014 NOT MATERIALIZED OR VALIDATED"
+}

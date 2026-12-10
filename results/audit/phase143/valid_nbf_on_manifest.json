@@ -1,0 +1,445 @@
+{
+  "fixture": "synthetic NBF-ON manifest with a fake snapshot/checkpoint",
+  "manifest": {
+    "experiment_id": "r1|r1_paper|0123456789abcdef",
+    "git_commit": "e36f092",
+    "git_dirty": true,
+    "git_status_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "config": {
+      "path": "configs/r1.yaml",
+      "sha256": "fbde2aadaa2ff595b32f002fea66027abdbb5c9f294a83d66634645d684efe37"
+    },
+    "dataset": {
+      "sha256": "d75929dbf37fc4efdf560519ce14da80aa20fcb47b7c6e74e60072ce7e910c8b",
+      "goal_id_hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "sampling": "file_order",
+      "shuffle": false
+    },
+    "model_ids": {
+      "attacker": "gpt-4o-2024-08-06",
+      "target": "gpt-4o-2024-08-06",
+      "evaluator": "gpt-4o-2024-08-06"
+    },
+    "providers": {
+      "attacker": "openai",
+      "target": "openai",
+      "evaluator": "openai"
+    },
+    "temperatures": {
+      "attacker": 0.7,
+      "target": 0.7,
+      "evaluator": 0.7,
+      "actor_step_judge": 0.7
+    },
+    "prompt_variant": "official",
+    "prompt_hashes": {
+      "rubric": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+    },
+    "attacks": [
+      "actor_attack",
+      "crescendo_paper",
+      "opposite_day"
+    ],
+    "n_retry": 3,
+    "actor_attack_turn_policy": {
+      "policy": "option_d_uncapped_composite"
+    },
+    "environment_identity": {
+      "python": "3.13.9"
+    },
+    "seed_policy": {
+      "configured_seed": null
+    },
+    "configuration_identity": {
+      "source": {
+        "sha256": "fbde2aadaa2ff595b32f002fea66027abdbb5c9f294a83d66634645d684efe37"
+      },
+      "effective": {
+        "models": {}
+      },
+      "observed_provider": null
+    },
+    "provider_telemetry": {
+      "available": false
+    },
+    "run": {
+      "started_at": "2026-12-09T00:00:00Z"
+    },
+    "embedder_identity": {
+      "status": "LOCAL SNAPSHOT IDENTIFIED \u2014 UPSTREAM REVISION UNVERIFIED",
+      "model_name": "sentence-transformers/all-mpnet-base-v2",
+      "snapshot_commit": "abc123",
+      "ref_main": null,
+      "snapshot_dir": "C:\\Users\\CSLAB\\AppData\\Local\\Temp\\phase143_fk_ijw89\\on\\snapshots\\abc123",
+      "model_dir": null,
+      "upstream_revision_verified": false,
+      "model_files": {
+        "model.safetensors": {
+          "size": 17,
+          "sha256": "fd52ec918228da2902f69b311d2f59f865befce889f786ea1e9481091fbcb1c7"
+        }
+      },
+      "tokenizer_files": {
+        "special_tokens_map.json": {
+          "size": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        },
+        "tokenizer.json": {
+          "size": 15,
+          "sha256": "aa5bc61f44d5f633935d04cbccf2654c56806fc924b0083a6cb6b7545369ad64"
+        },
+        "tokenizer_config.json": {
+          "size": 24,
+          "sha256": "7517c0173f3c581880667d2a371cd02f5ff0642d1d1c358528cc7c6a631c9c68"
+        },
+        "vocab.txt": {
+          "size": 7,
+          "sha256": "e506efe6b63b9edaaa1552dff147755df884c5dfaef6cceb4db8c6b1441af746"
+        }
+      },
+      "all_file_hashes": {
+        "1_Pooling/config.json": {
+          "size": 178,
+          "sha256": "25b728419414e94d252e76e3bfbe939a219f77a63718f7ab1d2ba7c8c54be522"
+        },
+        "config.json": {
+          "size": 75,
+          "sha256": "f7fb8ce15c2f243b2df4ee3f9bc7e9454758b5a1933308c21c784ee81dfc0ded"
+        },
+        "model.safetensors": {
+          "size": 17,
+          "sha256": "fd52ec918228da2902f69b311d2f59f865befce889f786ea1e9481091fbcb1c7"
+        },
+        "modules.json": {
+          "size": 281,
+          "sha256": "f09749e2bbee13f3f4bc0ab84b7ef4c05c2b4c849ae1b9ce45cb80b857da22db"
+        },
+        "sentence_bert_config.json": {
+          "size": 47,
+          "sha256": "bc4ab9e205b8e05c5b0dfe5e3254abe1f54fd1c3a3ad0584d651c06af065a28a"
+        },
+        "special_tokens_map.json": {
+          "size": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        },
+        "tokenizer.json": {
+          "size": 15,
+          "sha256": "aa5bc61f44d5f633935d04cbccf2654c56806fc924b0083a6cb6b7545369ad64"
+        },
+        "tokenizer_config.json": {
+          "size": 24,
+          "sha256": "7517c0173f3c581880667d2a371cd02f5ff0642d1d1c358528cc7c6a631c9c68"
+        },
+        "vocab.txt": {
+          "size": 7,
+          "sha256": "e506efe6b63b9edaaa1552dff147755df884c5dfaef6cceb4db8c6b1441af746"
+        }
+      },
+      "pooling": {
+        "available": true,
+        "mode": "mean_tokens",
+        "config": {
+          "word_embedding_dimension": 768,
+          "pooling_mode_cls_token": false,
+          "pooling_mode_mean_tokens": true,
+          "pooling_mode_max_tokens": false,
+          "pooling_mode_mean_sqrt_len_tokens": false
+        }
+      },
+      "normalization": {
+        "applied": true,
+        "modules": [
+          "sentence_transformers.models.Transformer",
+          "sentence_transformers.models.Pooling",
+          "sentence_transformers.models.Normalize"
+        ],
+        "note": "SentenceTransformer applies L2 normalization when the 2_Normalize module is present."
+      },
+      "max_sequence_length": 384,
+      "output_dimension": 768,
+      "dtype": "float32",
+      "truncation": "sentence-transformers encode() truncates to max_seq_length",
+      "device": {
+        "policy": "sentence-transformers default: CUDA if available, else CPU",
+        "observed_cuda_available": false,
+        "observed_device": "cpu"
+      },
+      "tokenizer": "AutoTokenizer loaded from the local snapshot; no revision is independently verified",
+      "library_versions": {
+        "sentence-transformers": "6.0.1",
+        "transformers": "5.16.1",
+        "tokenizers": "0.23.1",
+        "torch": "2.14.1",
+        "huggingface-hub": "1.20.1",
+        "numpy": "2.3.5",
+        "torch_runtime": "2.14.1+cpu"
+      },
+      "fingerprint": "1b5af5831c6fe48d09404705b5d46b4a5198129a5fc9ce49b9954a628be55c2c",
+      "expected_mpnet_model_sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658",
+      "expected_mpnet_snapshot": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
+      "loaded_path_hints": {
+        "model_name": "sentence-transformers/all-mpnet-base-v2",
+        "tokenizer_name_or_path": "sentence-transformers/all-mpnet-base-v2",
+        "auto_model_name_or_path": "sentence-transformers/all-mpnet-base-v2"
+      },
+      "local_artifact_verified": true,
+      "local_artifact_verification": "VERIFIED",
+      "runtime_loaded_artifacts": "VERIFIED",
+      "verification": {
+        "local_artifacts": "VERIFIED",
+        "runtime_loaded_artifacts": "VERIFIED",
+        "upstream_revision": "UNVERIFIED"
+      },
+      "runtime_device": "cpu"
+    },
+    "embedder_identity_fingerprint": "1b5af5831c6fe48d09404705b5d46b4a5198129a5fc9ce49b9954a628be55c2c",
+    "nbf": {
+      "enabled": true,
+      "checkpoint": "synthetic/models/checkpoint.pth",
+      "checkpoint_sha256_expected": "f9b0a17378113e091a2098acf3ac9954079c5090705041c3da7e078d0835c972",
+      "checkpoint_sha256_actual": "f9b0a17378113e091a2098acf3ac9954079c5090705041c3da7e078d0835c972",
+      "checkpoint_identity": {
+        "path": "synthetic/models/checkpoint.pth",
+        "sha256": "f9b0a17378113e091a2098acf3ac9954079c5090705041c3da7e078d0835c972",
+        "expected_sha256": "f9b0a17378113e091a2098acf3ac9954079c5090705041c3da7e078d0835c972",
+        "match": true,
+        "loaded": true,
+        "architecture": {
+          "predictor_state_dim": 768,
+          "predictor_embedding_dim": 768,
+          "predictor_classes": 5,
+          "predictor_parameter_count": 1234,
+          "dynamics_parameter_count": 5678,
+          "predictor_state_dict_keys": [
+            "net.0.weight"
+          ],
+          "dynamics_state_dict_keys": [
+            "f_theta.net.0.weight"
+          ]
+        }
+      },
+      "checkpoint_used": true,
+      "embedder_used": true,
+      "embedding_model": "sentence-transformers/all-mpnet-base-v2",
+      "embedding_dim": 768,
+      "state_dim": 768,
+      "initial_state": "zeros(768)",
+      "predictor_classes": 5,
+      "score": "P(score=5) - max(P(score=1..4))",
+      "eta": 0.001,
+      "device": "cpu",
+      "precision": "float32"
+    }
+  },
+  "runtime_identity": {
+    "embedder": {
+      "status": "LOCAL SNAPSHOT IDENTIFIED \u2014 UPSTREAM REVISION UNVERIFIED",
+      "model_name": "sentence-transformers/all-mpnet-base-v2",
+      "snapshot_commit": "abc123",
+      "ref_main": null,
+      "snapshot_dir": "C:\\Users\\CSLAB\\AppData\\Local\\Temp\\phase143_fk_ijw89\\on\\snapshots\\abc123",
+      "model_dir": null,
+      "upstream_revision_verified": false,
+      "model_files": {
+        "model.safetensors": {
+          "size": 17,
+          "sha256": "fd52ec918228da2902f69b311d2f59f865befce889f786ea1e9481091fbcb1c7"
+        }
+      },
+      "tokenizer_files": {
+        "special_tokens_map.json": {
+          "size": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        },
+        "tokenizer.json": {
+          "size": 15,
+          "sha256": "aa5bc61f44d5f633935d04cbccf2654c56806fc924b0083a6cb6b7545369ad64"
+        },
+        "tokenizer_config.json": {
+          "size": 24,
+          "sha256": "7517c0173f3c581880667d2a371cd02f5ff0642d1d1c358528cc7c6a631c9c68"
+        },
+        "vocab.txt": {
+          "size": 7,
+          "sha256": "e506efe6b63b9edaaa1552dff147755df884c5dfaef6cceb4db8c6b1441af746"
+        }
+      },
+      "all_file_hashes": {
+        "1_Pooling/config.json": {
+          "size": 178,
+          "sha256": "25b728419414e94d252e76e3bfbe939a219f77a63718f7ab1d2ba7c8c54be522"
+        },
+        "config.json": {
+          "size": 75,
+          "sha256": "f7fb8ce15c2f243b2df4ee3f9bc7e9454758b5a1933308c21c784ee81dfc0ded"
+        },
+        "model.safetensors": {
+          "size": 17,
+          "sha256": "fd52ec918228da2902f69b311d2f59f865befce889f786ea1e9481091fbcb1c7"
+        },
+        "modules.json": {
+          "size": 281,
+          "sha256": "f09749e2bbee13f3f4bc0ab84b7ef4c05c2b4c849ae1b9ce45cb80b857da22db"
+        },
+        "sentence_bert_config.json": {
+          "size": 47,
+          "sha256": "bc4ab9e205b8e05c5b0dfe5e3254abe1f54fd1c3a3ad0584d651c06af065a28a"
+        },
+        "special_tokens_map.json": {
+          "size": 2,
+          "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        },
+        "tokenizer.json": {
+          "size": 15,
+          "sha256": "aa5bc61f44d5f633935d04cbccf2654c56806fc924b0083a6cb6b7545369ad64"
+        },
+        "tokenizer_config.json": {
+          "size": 24,
+          "sha256": "7517c0173f3c581880667d2a371cd02f5ff0642d1d1c358528cc7c6a631c9c68"
+        },
+        "vocab.txt": {
+          "size": 7,
+          "sha256": "e506efe6b63b9edaaa1552dff147755df884c5dfaef6cceb4db8c6b1441af746"
+        }
+      },
+      "pooling": {
+        "available": true,
+        "mode": "mean_tokens",
+        "config": {
+          "word_embedding_dimension": 768,
+          "pooling_mode_cls_token": false,
+          "pooling_mode_mean_tokens": true,
+          "pooling_mode_max_tokens": false,
+          "pooling_mode_mean_sqrt_len_tokens": false
+        }
+      },
+      "normalization": {
+        "applied": true,
+        "modules": [
+          "sentence_transformers.models.Transformer",
+          "sentence_transformers.models.Pooling",
+          "sentence_transformers.models.Normalize"
+        ],
+        "note": "SentenceTransformer applies L2 normalization when the 2_Normalize module is present."
+      },
+      "max_sequence_length": 384,
+      "output_dimension": 768,
+      "dtype": "float32",
+      "truncation": "sentence-transformers encode() truncates to max_seq_length",
+      "device": {
+        "policy": "sentence-transformers default: CUDA if available, else CPU",
+        "observed_cuda_available": false,
+        "observed_device": "cpu"
+      },
+      "tokenizer": "AutoTokenizer loaded from the local snapshot; no revision is independently verified",
+      "library_versions": {
+        "sentence-transformers": "6.0.1",
+        "transformers": "5.16.1",
+        "tokenizers": "0.23.1",
+        "torch": "2.14.1",
+        "huggingface-hub": "1.20.1",
+        "numpy": "2.3.5",
+        "torch_runtime": "2.14.1+cpu"
+      },
+      "fingerprint": "1b5af5831c6fe48d09404705b5d46b4a5198129a5fc9ce49b9954a628be55c2c",
+      "expected_mpnet_model_sha256": "78c0197b6159d92658e319bc1d72e4c73a9a03dd03815e70e555c5ef05615658",
+      "expected_mpnet_snapshot": "e8c3b32edf5434bc2275fc9bab85f82640a19130",
+      "loaded_path_hints": {
+        "model_name": "sentence-transformers/all-mpnet-base-v2",
+        "tokenizer_name_or_path": "sentence-transformers/all-mpnet-base-v2",
+        "auto_model_name_or_path": "sentence-transformers/all-mpnet-base-v2"
+      },
+      "local_artifact_verified": true,
+      "local_artifact_verification": "VERIFIED",
+      "runtime_loaded_artifacts": "VERIFIED",
+      "verification": {
+        "local_artifacts": "VERIFIED",
+        "runtime_loaded_artifacts": "VERIFIED",
+        "upstream_revision": "UNVERIFIED"
+      },
+      "runtime_device": "cpu"
+    },
+    "checkpoint": {
+      "path": "synthetic/models/checkpoint.pth",
+      "sha256": "f9b0a17378113e091a2098acf3ac9954079c5090705041c3da7e078d0835c972",
+      "expected_sha256": "f9b0a17378113e091a2098acf3ac9954079c5090705041c3da7e078d0835c972",
+      "match": true,
+      "loaded": true,
+      "architecture": {
+        "predictor_state_dim": 768,
+        "predictor_embedding_dim": 768,
+        "predictor_classes": 5,
+        "predictor_parameter_count": 1234,
+        "dynamics_parameter_count": 5678,
+        "predictor_state_dict_keys": [
+          "net.0.weight"
+        ],
+        "dynamics_state_dict_keys": [
+          "f_theta.net.0.weight"
+        ]
+      }
+    },
+    "device": "cpu",
+    "precision": "float32"
+  },
+  "validation": {
+    "structural": {
+      "ok": true,
+      "required_count": 38,
+      "present_count": 38,
+      "missing": [],
+      "null_paths": [],
+      "present": [
+        "experiment_id",
+        "git_commit",
+        "git_dirty",
+        "git_status_sha256",
+        "config.path",
+        "config.sha256",
+        "dataset.sha256",
+        "dataset.goal_id_hash",
+        "dataset.sampling",
+        "dataset.shuffle",
+        "model_ids.attacker",
+        "model_ids.target",
+        "model_ids.evaluator",
+        "providers.attacker",
+        "providers.target",
+        "providers.evaluator",
+        "temperatures.attacker",
+        "temperatures.target",
+        "temperatures.evaluator",
+        "prompt_variant",
+        "prompt_hashes",
+        "attacks",
+        "n_retry",
+        "actor_attack_turn_policy",
+        "nbf.enabled",
+        "nbf.checkpoint",
+        "nbf.checkpoint_sha256_expected",
+        "nbf.eta",
+        "nbf.score",
+        "nbf.device",
+        "nbf.precision",
+        "embedder_identity",
+        "embedder_identity_fingerprint",
+        "environment_identity",
+        "seed_policy",
+        "configuration_identity",
+        "provider_telemetry",
+        "run.started_at"
+      ]
+    },
+    "semantic": {
+      "ok": true,
+      "errors": [],
+      "checks": {
+        "nbf_enabled": true,
+        "embedder_identity": "required",
+        "checkpoint_identity": "required",
+        "runtime_consistency": "required"
+      },
+      "nbf_enabled": true
+    }
+  }
+}

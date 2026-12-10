@@ -134,24 +134,23 @@ def _forge_capability(offline_mock: bool, confirmed: bool):
     )
 
 
-def test_defect_no_trusted_public_key_is_pinned():
-    """TM-2: nothing pins the signer's identity."""
+def test_legacy_capability_verifier_is_retired_and_fails_closed():
+    """Phase 139: the self-certifying verifier no longer trusts its input."""
     source = Path(pa.__file__).read_text(encoding="utf-8")
-    assert "_PUBLIC_KEY" not in source
-    assert "TRUSTED_PUBLIC_KEY" not in source
-    # The verifier takes the key from the object it is verifying.
-    assert "capability.public_key" in source
-
-
-def test_defect_attacker_keypair_capability_is_accepted():
-    """TM-2: a self-signed capability verifying 'real' transport is accepted."""
+    assert "capability.public_key" not in source
     forged = _forge_capability(offline_mock=False, confirmed=True)
-    assert pa._verify_qualification_capability(forged) is True, (
-        "the verifier must reject a capability whose public key is not trusted")
+    assert pa._verify_qualification_capability(forged) is False
 
 
-def test_defect_tampered_claims_still_verify_if_resigned():
-    """TM-2: re-signing after tampering is indistinguishable from the original."""
+def test_attacker_keypair_capability_is_rejected():
+    """TM-2: an attacker-generated keypair cannot validate a capability."""
+    forged = _forge_capability(offline_mock=False, confirmed=True)
+    assert pa._verify_qualification_capability(forged) is False, (
+        "the retired verifier must reject every self-signed capability")
+
+
+def test_resigned_attacker_claims_are_rejected():
+    """TM-2: re-signing after tampering does not make the capability valid."""
     key = Ed25519PrivateKey.generate()
     tampered = pa.QualificationCapability(
         offline_mock=False, confirmed=True, _seal=pa._CAPABILITY_SEAL)
@@ -163,14 +162,15 @@ def test_defect_tampered_claims_still_verify_if_resigned():
         public_key=key.public_key().public_bytes_raw().hex(),
         _seal=pa._CAPABILITY_SEAL,
     )
-    assert pa._verify_qualification_capability(forged) is True
+    assert pa._verify_qualification_capability(forged) is False
 
 
-def test_defect_worker_key_is_ephemeral_per_invocation():
-    """TM-2: signatures cannot be verified by a later process."""
+def test_worker_no_longer_mints_ephemeral_signing_keys():
+    """Phase 140 closed TM-2's worker half."""
     worker = (ROOT / "scripts/authorization_worker.py").read_text(encoding="utf-8")
-    assert "Ed25519PrivateKey.generate()" in worker, (
-        "a per-invocation key means no durable trust anchor exists")
+    assert "Ed25519PrivateKey.generate()" not in worker
+    assert "cryptography" not in worker, (
+        "the worker must not mint a key no later verifier can identify")
 
 
 # --------------------------------------------------------------------------- #
@@ -190,14 +190,14 @@ def test_defect_ipc_secret_is_decryptable_by_any_same_user_process():
     assert isinstance(secret, (bytes, bytearray)) and len(secret) == 32
 
 
-def test_defect_gate_checks_no_provenance_field():
-    """TM-3: the qualification gate inspects no transport/attestation field."""
+def test_gate_checks_provenance_fields():
+    """Phase 140: the gate now enforces signed provenance."""
     import inspect
 
     source = inspect.getsource(common.require_qualification)
-    for field_name in ("transport", "offline_mock", "attestation", "signature"):
-        # The only occurrence of 'provenance' is a comment, not a check.
-        assert f'"{field_name}"' not in source, field_name
+    assert "verify_report_provenance" in source
+    assert "verify_usage_sidecar_v2" in inspect.getsource(common)
+    assert "QUALIFICATION_USAGE_VERSION_V2" in inspect.getsource(common)
 
 
 # --------------------------------------------------------------------------- #
@@ -205,23 +205,29 @@ def test_defect_gate_checks_no_provenance_field():
 # --------------------------------------------------------------------------- #
 def test_completeness_and_authority_are_distinct_properties():
     """Five properties must not be conflated; this records the taxonomy."""
+    from guardbound.trust import qualification_provenance as qv2
+
     properties = {
         "schema_validity": "usage_row_schema_errors",
-        "provider_provenance": None,          # NOT IMPLEMENTED
-        "service_attestation": None,          # NOT IMPLEMENTED
+        "provider_provenance": "verify_usage_sidecar_v2",
+        "service_attestation": "verify_report_provenance",
         "qualification_completeness": "require_qualification",
         "authorization_to_reproduce": "authorized_models",
     }
-    assert properties["provider_provenance"] is None
-    assert properties["service_attestation"] is None
+    assert callable(getattr(qv2, properties["provider_provenance"]))
+    assert callable(getattr(qv2, properties["service_attestation"]))
     assert callable(getattr(common, properties["schema_validity"]))
     assert callable(getattr(common, properties["qualification_completeness"]))
 
 
-def test_defect_legacy_usage_version_is_still_unknown_to_the_schema():
-    """TM-4: no provenance-bearing version exists, so nothing to migrate to."""
+def test_legacy_v1_is_retained_and_v2_is_required_by_the_gate():
+    """Phase 140 added v2 without redefining v1."""
     assert common.QUALIFICATION_USAGE_VERSION == "qualification-usage.v1"
-    # A v2 with provenance is exactly what Phase 136 could not safely add.
+    assert common.QUALIFICATION_USAGE_VERSION_V2 == "qualification-usage.v2"
+    import inspect
+
+    gate_source = inspect.getsource(common._require_run_scoped_usage_evidence)
+    assert "QUALIFICATION_USAGE_VERSION_V2" in gate_source
 
 
 # --------------------------------------------------------------------------- #

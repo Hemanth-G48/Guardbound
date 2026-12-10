@@ -76,7 +76,10 @@ def test_readiness_event_is_set_only_when_the_listener_exists():
             "operation": "get_execution_status", "correlation_id": "readiness",
         })
         assert reply["ok"] is True
-        assert reply["result"]["status"] == "AVAILABLE"
+        # Phase 140: listener liveness is reported separately from the trust
+        # boundary, which is not provisioned in this environment.
+        assert reply["result"]["listener"] == "AVAILABLE"
+        assert reply["result"]["trust_boundary"] == "NOT PROVISIONED"
     finally:
         _stop(stop, thread)
 
@@ -198,7 +201,10 @@ def test_aborted_client_does_not_terminate_the_service():
             "operation": "get_execution_status", "correlation_id": "after-abort",
         })
         assert reply["ok"] is True
-        assert reply["result"]["status"] == "AVAILABLE"
+        # Phase 140: listener liveness is reported separately from the trust
+        # boundary, which is not provisioned in this environment.
+        assert reply["result"]["listener"] == "AVAILABLE"
+        assert reply["result"]["trust_boundary"] == "NOT PROVISIONED"
         assert thread.is_alive(), "the service thread died on a client abort"
     finally:
         _stop(stop, thread)

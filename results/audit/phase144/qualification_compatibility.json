@@ -1,0 +1,14 @@
+{
+  "conclusion": "The v4 gate's trust root is the pinned Ed25519 anchor plus signed chains, not a Windows service identity. Option B is compatible without modifying the gate.",
+  "gate_capability_verified_in": "src/guardbound/trust/qualification_provenance.py:202",
+  "gate_files_modified_by_phase144": [],
+  "gate_requires_pinned_anchor": true,
+  "gate_requires_signed_capability": true,
+  "gate_requires_signed_v2_sidecar": true,
+  "gate_v1_eligible": false,
+  "provider_calls": 0,
+  "qualification_probes": 0,
+  "qualification_provenance_imports_os": false,
+  "qualification_provenance_sid_references": 0,
+  "test_evidence": "tests/test_phase144_qualification_compatibility.py drives the unmodified require_qualification() with an operator-rooted, non-SID issuer identity and a signed v2 chain; it is accepted. Legacy v1, missing anchor and foreign-key evidence are still rejected."
+}

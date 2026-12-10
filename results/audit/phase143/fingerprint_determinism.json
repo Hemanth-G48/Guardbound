@@ -1,0 +1,45 @@
+{
+  "identical_artifacts_identical": true,
+  "base_local_verification": "VERIFIED",
+  "base_fingerprint": "1b5af5831c6fe48d09404705b5d46b4a5198129a5fc9ce49b9954a628be55c2c",
+  "base_verifies": true,
+  "other_snapshot_fingerprint_rejected": true,
+  "mutations": {
+    "model_weights": {
+      "fingerprint_changed": true,
+      "before": "d841bfaabcab2d9f308dc17564ffd64f64b4ec357069420720a43d02fe8c80c3",
+      "after": "3ed5584b0d23b1941151c52aa2a2c343cb6a44443fff3f1059d943386738e856",
+      "local_verification_after": "VERIFIED"
+    },
+    "tokenizer": {
+      "fingerprint_changed": true,
+      "before": "d841bfaabcab2d9f308dc17564ffd64f64b4ec357069420720a43d02fe8c80c3",
+      "after": "c65e19e1df6ccca5c5d4334e613030e669c2afe12e06f32faf08bcfa9684246c",
+      "local_verification_after": "VERIFIED"
+    },
+    "pooling": {
+      "fingerprint_changed": true,
+      "before": "d841bfaabcab2d9f308dc17564ffd64f64b4ec357069420720a43d02fe8c80c3",
+      "after": "ac7c8d7d8462f1b6216a76eadd469cd8203c2e9e6a52fa3682399c4e0fb583bf",
+      "local_verification_after": "FAILED"
+    },
+    "normalization": {
+      "fingerprint_changed": true,
+      "before": "d841bfaabcab2d9f308dc17564ffd64f64b4ec357069420720a43d02fe8c80c3",
+      "after": "992d658627cdb083ef3fb290bcc602cc435453f985d0aac2dd2e7342a7d1f1e9",
+      "local_verification_after": "FAILED"
+    },
+    "max_sequence_length": {
+      "fingerprint_changed": true,
+      "before": "d841bfaabcab2d9f308dc17564ffd64f64b4ec357069420720a43d02fe8c80c3",
+      "after": "066ab7b0796c12dea79d585c7e6ec97be0d393d83ba9489d628ab36813998e9c",
+      "local_verification_after": "VERIFIED"
+    },
+    "embedding_dimension": {
+      "fingerprint_changed": true,
+      "before": "d841bfaabcab2d9f308dc17564ffd64f64b4ec357069420720a43d02fe8c80c3",
+      "after": "b9f00a6a1b17b14d00a013d8d454710afbfcfc104415194db65443d34af6c2b1",
+      "local_verification_after": "VERIFIED"
+    }
+  }
+}

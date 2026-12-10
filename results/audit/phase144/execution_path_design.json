@@ -1,0 +1,69 @@
+{
+  "components": {
+    "accounting": {
+      "chain": "SHA-256 previous_record_hash",
+      "duplicate_call_id_rejected": true,
+      "durable_head": "guardbound-usage-call-head.v1",
+      "module": "guardbound.research.accounting",
+      "restart_safe": true,
+      "schema": "guardbound-usage-call.v1",
+      "signature": "Ed25519 over canonical payload",
+      "unpriced_cost_is_null_not_zero": true
+    },
+    "authorization": {
+      "durable_budget": "guardbound-experiment-budget.v1",
+      "expiry_enforced": true,
+      "fields": [
+        "experiment_id",
+        "authorized_provider",
+        "authorized_models",
+        "authorized_arms",
+        "authorized_attacks",
+        "maximum_api_calls",
+        "maximum_spend",
+        "authorization_expiry",
+        "operator_identity",
+        "authorization_timestamp",
+        "issuer_identity",
+        "issuer_key_id"
+      ],
+      "module": "guardbound.research.authorization",
+      "schema": "guardbound-experiment-authorization.v1",
+      "self_supplied_key_rejected": true,
+      "signed_by": "operator Ed25519 key"
+    },
+    "credentials": {
+      "env_fallback": "opt-in, disclosed in source field",
+      "module": "guardbound.research.credentials",
+      "plaintext_persisted": false,
+      "repr_redacted": true,
+      "storage": "DPAPI blob, owner-only DACL"
+    },
+    "guard": {
+      "consumes_budget_atomically": true,
+      "module": "guardbound.research.guard",
+      "rejects_credential_in_payload": true,
+      "single_use_authorization": true
+    },
+    "signing_key": {
+      "module": "guardbound.research.signing_key",
+      "protection": "Windows DPAPI, current-user scope",
+      "raw_hex_seed_no_longer_required": true,
+      "verified_against_anchor_on_load": true
+    }
+  },
+  "decision": "OPTION_B_MINIMAL_SINGLE_OPERATOR",
+  "modified_existing_files": [],
+  "provider_calls_made": 0,
+  "qualification_probes": 0,
+  "r1_experiments": 0,
+  "reused_unchanged": [
+    "guardbound.trust.attestation",
+    "guardbound.trust.store",
+    "guardbound.trust.ipc (DPAPI + DACL primitives)",
+    "guardbound.llm.cloud_errors.redact",
+    "scripts/_cloud_common.require_qualification (v4 gate)"
+  ],
+  "schema": "guardbound-research-execution-path.v1",
+  "trust_root": "pinned Ed25519 anchor (unchanged)"
+}

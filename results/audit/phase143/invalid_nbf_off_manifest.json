@@ -1,0 +1,33 @@
+{
+  "fabricated_embedder_identity": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_off: embedder_identity must be null",
+      "nbf_off: embedder_identity_fingerprint must be null"
+    ]
+  },
+  "checkpoint_claimed_used": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_off: nbf.checkpoint_used must be false",
+      "nbf_off: nbf.checkpoint_identity must be null",
+      "nbf_off: nbf.checkpoint_sha256_actual must be null"
+    ]
+  },
+  "embedder_claimed_used": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_off: nbf.embedder_used must be false"
+    ]
+  },
+  "wrong_disabled_device": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_off: nbf.device must be 'not_used'"
+    ]
+  }
+}

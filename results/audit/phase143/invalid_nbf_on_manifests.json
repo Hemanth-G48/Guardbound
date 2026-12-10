@@ -1,0 +1,94 @@
+{
+  "missing_fingerprint": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_on: embedder_identity.fingerprint is missing or a placeholder",
+      "nbf_on: embedder fingerprint is invalid",
+      "nbf_on: embedder fingerprint does not match its artifact fields",
+      "nbf_on: runtime embedder fingerprint does not match manifest"
+    ]
+  },
+  "placeholder_zero_fingerprint": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_on: embedder fingerprint is invalid",
+      "nbf_on: embedder fingerprint does not match its artifact fields",
+      "nbf_on: runtime embedder fingerprint does not match manifest"
+    ]
+  },
+  "placeholder_unknown_fingerprint": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_on: embedder_identity.fingerprint is missing or a placeholder",
+      "nbf_on: embedder fingerprint is invalid",
+      "nbf_on: embedder fingerprint does not match its artifact fields",
+      "nbf_on: runtime embedder fingerprint does not match manifest"
+    ]
+  },
+  "mismatched_fingerprint": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_on: embedder fingerprint does not match its artifact fields",
+      "nbf_on: runtime embedder fingerprint does not match manifest"
+    ]
+  },
+  "missing_checkpoint_sha": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_on: nbf.checkpoint_sha256_actual is invalid",
+      "nbf_on: nbf.checkpoint_identity.sha256 does not match actual"
+    ]
+  },
+  "placeholder_checkpoint_sha": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_on: nbf.checkpoint_sha256_expected is invalid",
+      "nbf_on: nbf.checkpoint_sha256_actual is invalid",
+      "nbf_on: nbf.checkpoint_identity.sha256 does not match actual",
+      "nbf_on: nbf.checkpoint_identity.expected_sha256 does not match"
+    ]
+  },
+  "mismatched_checkpoint_sha": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_on: nbf.checkpoint_sha256_actual does not match expected",
+      "nbf_on: nbf.checkpoint_identity.sha256 does not match actual"
+    ]
+  },
+  "unknown_tokenizer": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_on: embedder_identity.tokenizer_files is empty",
+      "nbf_on: embedder fingerprint does not match its artifact fields"
+    ]
+  },
+  "unknown_status": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_on: embedder_identity.status is not the prescribed local snapshot label 'LOCAL SNAPSHOT IDENTIFIED \u2014 UPSTREAM REVISION UNVERIFIED'"
+    ]
+  },
+  "runtime_mismatch": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_on: runtime checkpoint sha256 does not match manifest"
+    ]
+  },
+  "runtime_missing": {
+    "expected": "FAIL",
+    "semantic_ok": false,
+    "errors": [
+      "nbf_on: runtime identity is required for NBF-enabled semantic validation"
+    ]
+  }
+}

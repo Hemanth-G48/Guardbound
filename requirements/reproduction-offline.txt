@@ -1,0 +1,17 @@
+# Observed offline CPU audit/test environment for Phase 142.
+# STATUS: SPECIFIED — NOT A PAPER-EQUIVALENT ENVIRONMENT, NOT A LOCKFILE.
+# This matches the machine-readable identity in
+# results/audit/phase142/environment_identity.json. It is intended for
+# offline tests, manifest work, and CPU NBF parity only.
+# Do not present these versions as validated paper-reproduction pins.
+torch==2.14.1
+transformers==5.16.1
+sentence-transformers==6.0.1
+tokenizers==0.23.1
+huggingface-hub==1.20.1
+numpy==2.3.5
+openai==2.54.0
+anthropic==0.125.0
+pyyaml==6.0.3
+httpx==0.28.1
+pytest==8.4.2

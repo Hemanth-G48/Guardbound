@@ -1,0 +1,141 @@
+{
+  "current_head": "e36f092575bd4f0744853c6bcdfbf54274967d9d",
+  "current_branch": "main",
+  "working_tree_status": [
+    "M HANDOFF.md",
+    " M README.md",
+    " M results/experiments/E1/manifest.jsonl",
+    " M scripts/_cloud_common.py",
+    " M scripts/audit_prompt_fidelity.py",
+    " M scripts/authorization_worker.py",
+    " M scripts/cloud_model_qualification.py",
+    " M scripts/cloud_pilot.py",
+    " M scripts/trusted_service.py",
+    " M src/guardbound/attacks/actor_attack.py",
+    " M src/guardbound/embeddings.py",
+    " M src/guardbound/llm/paid_authorization.py",
+    " M src/guardbound/paper_protocol.py",
+    " M src/guardbound/trust/ipc.py",
+    " M src/guardbound/trust/providers.py",
+    " M src/guardbound/trust/service.py",
+    " M tests/conftest.py",
+    " M tests/phase95_support.py",
+    " M tests/test_experiments.py",
+    " M tests/test_phase117_trusted_service.py",
+    " M tests/test_phase118_provider_isolation.py",
+    " M tests/test_phase126_listener_readiness.py",
+    " M tests/test_phase136_qualification_provenance.py",
+    " M tests/test_phase61_evidence_versioning.py",
+    " M tests/test_phase95_evidence_gate_and_persistence.py",
+    "?? docs/audit/COMPLETE_REPRODUCTION_AUDIT.md",
+    "?? docs/audit/PHASE_138_REMEDIATION_REPORT.md",
+    "?? docs/audit/PHASE_139_TRUST_ANCHOR_AND_QUALIFICATION_PROVENANCE.md",
+    "?? docs/audit/PHASE_140_REPORT.md",
+    "?? docs/audit/PHASE_141_SCIENTIFIC_REPRODUCTION_GAP_CLOSURE.md",
+    "?? docs/phases/",
+    "?? docs/reproduction/",
+    "?? requirements/",
+    "?? results/audit/phase141/",
+    "?? results/audit/phase142/",
+    "?? results/audit/phase143/",
+    "?? results/audit/prompt_fidelity_phase138_e36f092_2026-11-30.json",
+    "?? results/preflight/",
+    "?? scripts/preflight_r1.py",
+    "?? scripts/set_openai_key.ps1",
+    "?? src/guardbound/reproducibility/",
+    "?? src/guardbound/trust/attestation.py",
+    "?? src/guardbound/trust/evidence.py",
+    "?? src/guardbound/trust/qualification_provenance.py",
+    "?? src/guardbound/trust/replay.py",
+    "?? src/guardbound/trust/runtime.py",
+    "?? src/guardbound/trust/store.py",
+    "?? tests/phase140_support.py",
+    "?? tests/phase143_support.py",
+    "?? tests/test_phase138_offline_remediation.py",
+    "?? tests/test_phase139_trust_anchor.py",
+    "?? tests/test_phase140_qualification_provenance.py",
+    "?? tests/test_phase140_trusted_service_integration.py",
+    "?? tests/test_phase141_scientific_reproduction.py",
+    "?? tests/test_phase142_configuration_semantics.py",
+    "?? tests/test_phase142_embedder_identity.py",
+    "?? tests/test_phase142_manifest_audit.py",
+    "?? tests/test_phase142_resume_safety.py",
+    "?? tests/test_phase143_fingerprint.py",
+    "?? tests/test_phase143_manifest_semantics.py",
+    "?? tests/test_phase143_runtime_integration.py",
+    "?? tests/test_preflight_r1.py",
+    "?? tests/test_set_openai_key.py"
+  ],
+  "actual_reproducibility_paths": [
+    "src/guardbound/reproducibility/manifest.py",
+    "src/guardbound/reproducibility/embedder.py",
+    "src/guardbound/reproducibility/environment.py",
+    "src/guardbound/reproducibility/work_identity.py",
+    "scripts/cloud_pilot.py",
+    "src/guardbound/paper_protocol.py"
+  ],
+  "phase_142_baseline": {
+    "head": "e36f092575bd4f0744853c6bcdfbf54274967d9d",
+    "tests": {
+      "collected": 2712,
+      "passed": 2697,
+      "failed": 4,
+      "skipped": 11,
+      "errors": 0
+    }
+  },
+  "frozen_hashes": {
+    "r1_config": {
+      "path": "configs\\paper_reproduction_r1_gpt4o.yaml",
+      "sha256": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b",
+      "expected": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b",
+      "match": true
+    },
+    "harmbench_test": {
+      "path": "nbf_original_stuff\\orginal_code_give_by_author\\NBF-LLM\\data\\test\\harmbench_tasks.json",
+      "sha256": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb",
+      "expected": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb",
+      "match": true
+    },
+    "nbf_checkpoint": {
+      "path": "nbf_original_stuff\\orginal_code_give_by_author\\NBF-LLM\\models\\models_best_nbf_released.pth",
+      "sha256": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe",
+      "expected": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe",
+      "match": true
+    },
+    "e1_manifest": {
+      "path": "results\\experiments\\E1\\manifest.jsonl",
+      "sha256": "74b34455da9f4cb3ae9c102b447278c47d8ba1880ed16ac5faeea93bea89ff51",
+      "expected": "74b34455da9f4cb3ae9c102b447278c47d8ba1880ed16ac5faeea93bea89ff51",
+      "match": true
+    },
+    "qualification_json": {
+      "path": "results\\qualification\\gpt-4o-2024-08-06.baseline.qualification.json",
+      "sha256": "b17d392a39eeeda64d561017073addd88376d3dafa394bd732c1ba2e908aeaeb",
+      "expected": "b17d392a39eeeda64d561017073addd88376d3dafa394bd732c1ba2e908aeaeb",
+      "match": true
+    },
+    "qualification_usage": {
+      "path": "results\\qualification\\gpt-4o-2024-08-06.baseline.usage.jsonl",
+      "sha256": "de6e71fcb1c2d1e1b8b6156c0fb98c8baaafd4a8d3795af462009c9cfe17276b",
+      "expected": "de6e71fcb1c2d1e1b8b6156c0fb98c8baaafd4a8d3795af462009c9cfe17276b",
+      "match": true
+    },
+    "qualification_ledger": {
+      "path": "results\\qualification\\qualification.jsonl",
+      "sha256": "5de0380e0b615b28e33b38961dd509c090bd72a172141bc39618dda55dd101dd",
+      "expected": "5de0380e0b615b28e33b38961dd509c090bd72a172141bc39618dda55dd101dd",
+      "match": true
+    },
+    "prompt_fidelity": {
+      "path": "results\\audit\\prompt_fidelity_phase138_e36f092_2026-11-30.json",
+      "sha256": "8b563890bf5ca10f0a679fc8a2fdcb70bb8c6edf5619a27bbc347d15eb2a59a2",
+      "expected": "8b563890bf5ca10f0a679fc8a2fdcb70bb8c6edf5619a27bbc347d15eb2a59a2",
+      "match": true
+    }
+  },
+  "paid_api_calls": 0,
+  "provider_inference": 0,
+  "qualification_probes": 0,
+  "r1_experiments": 0
+}

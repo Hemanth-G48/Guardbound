@@ -97,7 +97,9 @@ def test_complete_v4_report_with_valid_sidecar_is_accepted(tmp_path):
     assert len(block["usage_sha256"]) == 64
 
 
-def test_gate_accepts_a_report_written_by_the_producer(tmp_path):
+def test_gate_rejects_the_unsigned_v1_producer_report(tmp_path):
+    """Phase 140: the current producer still writes v1; the v4 gate requires
+    signed v2 provenance, so the producer output is readable but ineligible."""
     results = _qualified_payload()
     usage = q.qualification_usage_path(tmp_path, TAG, ARM, RUN)
     report = q._persist_report(
@@ -105,9 +107,10 @@ def test_gate_accepts_a_report_written_by_the_producer(tmp_path):
         results=results, ledger=_Ledger(1), usage_jsonl=usage,
         offline_mock=True,
     )
-    block = common.require_qualification(_pilot_cfg(), report)
-    assert block["usage_sha256"] == hashlib.sha256(
-        usage.read_bytes()).hexdigest()
+    with pytest.raises(
+            common.QualificationError,
+            match="signed|v2|provenance|signature|usage"):
+        common.require_qualification(_pilot_cfg(), report)
 
 
 def test_gate_rejects_missing_sidecar(tmp_path):

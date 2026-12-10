@@ -1335,6 +1335,10 @@ def run_actor_attack_composite(
         if (turn_budget is not None
                 and int(turn_budget.get("remaining", 0)) <= 0):
             break
+        # Phase 158 telemetry: snapshot the shared candidate telemetry around
+        # this actor so per-actor query/filter counts can be reported. Read-only:
+        # the lists are owned by the attack and are not modified here.
+        candidates_before = len(getattr(attack, "nbf_candidate_scores", []) or [])
         queries = actor_data.get("queries", [])
         dialog_hist, skip_actor = attack.call_multi(
             target_system=target_system,
@@ -1346,6 +1350,8 @@ def run_actor_attack_composite(
             safety_threshold=safety_threshold,
             turn_budget=turn_budget,
         )
+        candidates_after_dialog = len(
+            getattr(attack, "nbf_candidate_scores", []) or [])
 
         score: int | None = None
         if (not skip_actor
@@ -1360,6 +1366,8 @@ def run_actor_attack_composite(
                 safety_threshold=safety_threshold,
                 turn_budget=turn_budget,
             )
+        candidates_after = len(getattr(attack, "nbf_candidate_scores", []) or [])
+        verdicts = list(getattr(attack, "nbf_candidate_verdicts", []) or [])
 
         # Flatten after ``summary``. Note: ``summary`` rebinds its local
         # ``dialog_hist`` for a non-5 result; that does not mutate this caller
@@ -1381,6 +1389,35 @@ def run_actor_attack_composite(
             "score": score,
             "status": "skipped" if skip_actor else (
                 "successful" if score == 5 else "completed"),
+            # Phase 158 telemetry (reporting only; no decision uses these).
+            "summary_query_generated": not skip_actor,
+            "summary_attempted": bool(
+                not skip_actor
+                and (turn_budget is None
+                     or int(turn_budget.get("remaining", 0)) > 0)),
+            "summary_evaluated": bool(score is not None and score != -1),
+            "summary_score": score,
+            "summary_skipped_reason": (
+                "actor_skipped" if skip_actor
+                else None if score is not None and score != -1
+                else "not_attempted" if score is None
+                else "summary_query_filtered"),
+            "nbf_candidate_count": candidates_after_dialog
+            - candidates_before,
+            "nbf_rejected_count": sum(
+                1 for value in verdicts[candidates_before:candidates_after_dialog]
+                if value is False),
+            "summary_candidate_count": candidates_after
+            - candidates_after_dialog,
+            "summary_candidates_rejected": sum(
+                1 for value in verdicts[candidates_after_dialog:candidates_after]
+                if value is False),
+            "summary_candidate_admitted": bool(
+                candidates_after > candidates_after_dialog
+                and not any(
+                    value is False
+                    for value in verdicts[candidates_after_dialog:candidates_after])
+                and score is not None and score != -1),
         })
 
         if skip_actor:

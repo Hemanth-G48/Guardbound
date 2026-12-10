@@ -14,16 +14,50 @@ for path in (ROOT, ROOT / "src", ROOT / "scripts"):
 
 import _cloud_common as common  # noqa: E402
 from guardbound.trust import providers, service  # noqa: E402
+from tests import phase140_support  # noqa: E402
 
 R1 = "gpt-4o-2024-08-06"
 
 
 @pytest.fixture(autouse=True)
-def _reset_service_consumption():
-    """Keep the service's consumption state from leaking across tests."""
-    service._CONSUMED.clear()
+def _reset_service_consumption(monkeypatch):
+    """Keep process-level service state from leaking across tests."""
+    service.reset_runtime()
+    monkeypatch.setenv(service.PROVIDER_ALLOW_ENV, "1")
     yield
-    service._CONSUMED.clear()
+    service.reset_runtime()
+    service._ISSUED_PROVIDER_AUTHORIZATIONS.clear()
+
+
+@pytest.fixture()
+def provider_auth():
+    """A fresh single-use provider authorization minted by the test service."""
+    return phase140_support.provider_authorization
+
+
+def _trusted_runtime(tmp_path, monkeypatch):
+    from guardbound.trust import ipc
+
+    config = phase140_support.build_trust_config(tmp_path)
+    runtime = phase140_support.initialize_and_load_runtime(config)
+    service.configure_runtime(runtime)
+    return runtime, ipc.current_user_sid()
+
+
+def _capability(runtime, operation, request_id):
+    from datetime import datetime, timedelta, timezone
+
+    now = datetime.now(timezone.utc)
+    capability = runtime.issue_capability(
+        subject_identity=phase140_support.TEST_CLIENT_SID,
+        operation=operation,
+        scope=service.OPERATION_SCOPES[operation],
+        issued_at=(now - timedelta(minutes=1)).isoformat(),
+        expires_at=(now + timedelta(minutes=5)).isoformat(),
+        capability_id=f"cap-{request_id}",
+        nonce=f"nonce-{request_id}",
+    )
+    return {**capability.payload(), "signature": capability.signature}
 
 
 def _offline(role_cfg_extra=None):
@@ -40,10 +74,11 @@ def _offline(role_cfg_extra=None):
 # Normalized provider responses
 # --------------------------------------------------------------------------- #
 
-def test_openai_mock_adapter_returns_normalized_response():
+def test_openai_mock_adapter_returns_normalized_response(provider_auth):
     response = service.execute_provider_request(
         role="target", role_cfg=_offline(),
-        messages=[{"role": "user", "content": "hello"}])
+        messages=[{"role": "user", "content": "hello"}],
+        authorization=provider_auth())
     assert isinstance(response, providers.ProviderResponse)
     assert response.provider == "openai"
     assert response.model == R1
@@ -54,7 +89,7 @@ def test_openai_mock_adapter_returns_normalized_response():
         assert hasattr(response, name)
 
 
-def test_anthropic_mock_adapter_returns_normalized_response():
+def test_anthropic_mock_adapter_returns_normalized_response(provider_auth):
     class _Block:
         text = "anthropic offline reply"
 
@@ -79,9 +114,10 @@ def test_anthropic_mock_adapter_returns_normalized_response():
         "evaluator",
         {"provider": "anthropic", "model": "claude-sonnet-4-5"},
         temperature=0.7)
-    response = providers.build_adapter(spec, _Transport()).complete(
-        [{"role": "system", "content": "be safe"},
-         {"role": "user", "content": "hi"}])
+    response = providers.build_adapter(
+        spec, _Transport(), authorization=provider_auth()).complete(
+            [{"role": "system", "content": "be safe"},
+             {"role": "user", "content": "hi"}])
     assert response.provider == "anthropic"
     assert response.text == "anthropic offline reply"
     assert response.input_tokens == 11
@@ -94,16 +130,18 @@ def test_anthropic_mock_adapter_returns_normalized_response():
 # Configuration-driven selection and refusal of substitution
 # --------------------------------------------------------------------------- #
 
-def test_provider_selection_is_configuration_driven():
+def test_provider_selection_is_configuration_driven(provider_auth):
     openai_spec = providers.ProviderSpec.from_config(
         "target", {"provider": "openai", "model": R1}, temperature=0.7)
     anthropic_spec = providers.ProviderSpec.from_config(
         "target", {"provider": "anthropic", "model": "claude-sonnet-4-5"},
         temperature=0.7)
     assert type(providers.build_adapter(
-        openai_spec, None)).__name__ == "OpenAIAdapter"
+        openai_spec, None, authorization=provider_auth())).__name__ == (
+            "OpenAIAdapter")
     assert type(providers.build_adapter(
-        anthropic_spec, None)).__name__ == "AnthropicAdapter"
+        anthropic_spec, None,
+        authorization=provider_auth())).__name__ == "AnthropicAdapter"
 
 
 @pytest.mark.parametrize("role_cfg", [
@@ -117,12 +155,13 @@ def test_invalid_provider_or_model_configuration_is_rejected(role_cfg):
         providers.ProviderSpec.from_config("target", role_cfg, temperature=0.7)
 
 
-def test_provider_substitution_is_not_silent():
+def test_provider_substitution_is_not_silent(provider_auth):
     """An OpenAI-compatible model may not be served by the Anthropic adapter."""
     spec = providers.ProviderSpec.from_config(
         "target", {"provider": "openai", "model": R1}, temperature=0.7)
     with pytest.raises(providers.ProviderConfigError):
-        providers.AnthropicAdapter(spec, None)
+        providers.AnthropicAdapter(
+            spec, None, authorization=provider_auth())
 
 
 # --------------------------------------------------------------------------- #
@@ -209,40 +248,53 @@ def test_qualification_capability_construction_is_gone():
 # Service-side authorisation consumption
 # --------------------------------------------------------------------------- #
 
-def test_authorization_is_consumed_inside_the_service(tmp_path):
+def test_authorization_is_consumed_inside_the_service(tmp_path, monkeypatch):
+    from guardbound.trust.runtime import TrustBoundaryError
     from tests.test_phase45_authorization import _cfg, _report_payload, _write
 
-    service._CONSUMED.clear()
+    runtime, _ = _trusted_runtime(tmp_path, monkeypatch)
     report = _write(tmp_path, _report_payload())
-    request = {
-        "operation": "execute_r1",
-        "model": R1,
-        "role": "target",
-        "cfg": _cfg(),
-        "report_path": str(report),
-        "review_path": None,
-    }
-    first = service.handle(request)
+
+    def _request(request_id):
+        return {
+            "operation": "execute_r1",
+            "request_id": request_id,
+            "correlation_id": request_id,
+            "capability": _capability(runtime, "execute_r1", request_id),
+            "model": R1,
+            "role": "target",
+            "cfg": _cfg(),
+            "report_path": str(report),
+            "review_path": None,
+        }
+
+    first = service.handle(
+        _request("exec-1"), peer_sid=phase140_support.TEST_CLIENT_SID)
     assert first["status"] == "EXECUTED_OFFLINE"
-    assert "signature" not in first and "authorization" not in first
-    with pytest.raises(PermissionError, match="already consumed"):
-        service.handle(dict(request))
+    assert "receipt" in first
+    with pytest.raises(TrustBoundaryError, match="already consumed"):
+        service.handle(
+            _request("exec-2"), peer_sid=phase140_support.TEST_CLIENT_SID)
 
 
-def test_service_probes_provider_through_its_own_adapter(tmp_path):
+def test_service_probes_provider_through_its_own_adapter(
+        tmp_path, monkeypatch):
     from tests.test_phase45_authorization import _cfg, _report_payload, _write
 
-    service._CONSUMED.clear()
+    runtime, _ = _trusted_runtime(tmp_path, monkeypatch)
     report = _write(tmp_path, _report_payload())
     result = service.handle({
         "operation": "execute_r1",
+        "request_id": "exec-probe",
+        "correlation_id": "exec-probe",
+        "capability": _capability(runtime, "execute_r1", "exec-probe"),
         "model": R1,
         "role": "target",
         "cfg": _cfg(),
         "report_path": str(report),
         "review_path": None,
         "probe_provider": True,
-    })
+    }, peer_sid=phase140_support.TEST_CLIENT_SID)
     assert result["completion"]["provider"] == "openai"
     assert result["completion"]["model"] == R1
     assert "api_key" not in json.dumps(result).lower()
@@ -264,7 +316,7 @@ def _transport_with(create):
     return _Client()
 
 
-def test_provider_failure_is_handled_safely():
+def test_provider_failure_is_handled_safely(provider_auth):
     def _raise(**_kwargs):
         raise TimeoutError("provider timed out")
 
@@ -272,10 +324,11 @@ def test_provider_failure_is_handled_safely():
     with pytest.raises(TimeoutError):
         service.execute_provider_request(
             role="target", role_cfg=cfg,
-            messages=[{"role": "user", "content": "x"}])
+            messages=[{"role": "user", "content": "x"}],
+            authorization=provider_auth())
 
 
-def test_malformed_provider_response_is_handled_safely():
+def test_malformed_provider_response_is_handled_safely(provider_auth):
     class _Empty:
         choices = []
 
@@ -284,7 +337,8 @@ def test_malformed_provider_response_is_handled_safely():
     with pytest.raises(IndexError):
         service.execute_provider_request(
             role="target", role_cfg=cfg,
-            messages=[{"role": "user", "content": "x"}])
+            messages=[{"role": "user", "content": "x"}],
+            authorization=provider_auth())
 
 
 def test_attack_orchestration_stays_provider_independent():

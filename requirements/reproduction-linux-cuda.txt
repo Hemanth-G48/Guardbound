@@ -1,0 +1,22 @@
+# Proposed paper-aligned environment for a future authorized R1 run.
+# STATUS: SPECIFIED — NOT INSTALLED, NOT MATERIALIZED, NOT VALIDATED.
+# This is a constraint specification, not a lockfile. Wheel/sdist hashes are
+# not available offline and are intentionally not invented.
+#
+# Use a separate Python 3.10 environment. Do not downgrade the active audit
+# environment. Install a torch 2.4.1 CUDA build matching the host driver; the
+# bare pin below is the author's version, not a CUDA-build selector.
+# Python 3.10.x is required (author README). pip requirements cannot select
+# the interpreter; create the environment first.
+torch==2.4.1
+transformers==4.44.2
+sentence-transformers==3.4.1
+openai==1.55.3
+datasets==3.0.0
+peft==0.12.0
+anthropic==0.47.2
+pandas==2.2.3
+xtuner==0.1.23
+python-dotenv==1.0.1
+wandb==0.17.5
+tensorboard==2.19.0

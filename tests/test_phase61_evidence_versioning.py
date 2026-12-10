@@ -52,9 +52,14 @@ def _write(tmp_path, payload: dict, schema: str) -> Path:
 
 
 def _v4(tmp_path, cfg, *, mutate=None, run_id="20260101T000000Z") -> Path:
+    from tests import phase140_support
+
     payload = _payload(tmp_path, cfg, run_id)
     if mutate is not None:
         mutate(payload)
+    # The fixture mutates a signed report; re-sign the mutated content so the
+    # test exercises the intended gate rule, not the signature check.
+    payload = phase140_support.sign_report(payload)
     return _write(tmp_path, payload, "v4")
 
 
