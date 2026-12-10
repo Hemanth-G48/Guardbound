@@ -477,7 +477,7 @@ $ git rev-parse HEAD
 | `31296a6` | **implementation** (Phases 144–160) | 208 | parent `e36f092`; 51,071 insertions, 336 deletions |
 | `63be587` | docs-only (this report) | 1 | parent `31296a6`; 519 insertions |
 
-The final HEAD is therefore **`63be587`**, and the implementation commit remains **`31296a6`** — the SHA quoted throughout the report body. Both are ordinary commits: no amend, no rewrite, no force-push, no remote push. Phase 161.1 adds a third, documentation-only commit on top.
+The final HEAD after the implementation commit was therefore **`63be587`**, and the implementation commit remains **`31296a6`** — the SHA quoted throughout the report body. Both are ordinary commits: no amend, no rewrite, no force-push, no remote push. Phase 161.1 adds documentation-only commits on top; because a commit cannot contain its own SHA, this report names the verified state rather than claiming to name the tip.
 
 ### C-03 — Why the 12.3 MB `results/experiments/E1/manifest.jsonl` was committed
 
@@ -577,10 +577,11 @@ NOT GRANTED
 Report:
 docs/PHASE_161_REPOSITORY_AND_MODEL_AVAILABILITY_REPORT.md
 
-Final HEAD:
+HEAD at the moment of verification:
 63be5873fb0c59bd1805c294d6e2ef8395fb52d9
-(implementation 31296a6; docs 63be587; phase-161.1 correction commit is the
-child of 63be587)
+(implementation 31296a6; docs 63be587)
+Documentation-only commits follow this SHA as children; the final HEAD is
+whatever the last docs commit leaves and is reported in the phase handoff.
 
 Corrected retirement interval:
 35 days (2026-12-10 -> 2027-01-14)
