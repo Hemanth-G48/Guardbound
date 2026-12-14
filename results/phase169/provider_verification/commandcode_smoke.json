@@ -1,0 +1,143 @@
+{
+  "mode": "live",
+  "timestamp": "2026-12-13T14:42:07.705109+00:00",
+  "base_url": "https://api.commandcode.ai/provider/v1",
+  "credential": "present (len=93)",
+  "models": {
+    "deepseek/deepseek-v4.1-flash": {
+      "config": {
+        "status": "PASS",
+        "detail": "live client constructed"
+      },
+      "connectivity": {
+        "status": "PASS",
+        "detail": "",
+        "checks": {
+          "reply_non_empty": true,
+          "reply_ok": true,
+          "stats_provider": true,
+          "stats_endpoint": true,
+          "stats_model": true,
+          "response_model_matches": true,
+          "model_validation_policy": true,
+          "http_status_200": true
+        },
+        "latency_s": 3.81783,
+        "latency_ms": 2640.823,
+        "http_status": 200,
+        "response_model": "deepseek/deepseek-v4.1-flash",
+        "model_validation": {
+          "status": "match",
+          "requested_model": "deepseek/deepseek-v4.1-flash",
+          "response_model": "deepseek/deepseek-v4.1-flash",
+          "policy": "exact",
+          "enforced": true,
+          "passed": true
+        },
+        "attempts": 1,
+        "retries": 0,
+        "attempt_latencies_ms": [
+          2640.813
+        ],
+        "reply_preview": "OK"
+      },
+      "functional": {
+        "status": "PASS",
+        "detail": "",
+        "reply_preview": "Blue."
+      },
+      "json": {
+        "status": "PASS",
+        "detail": "",
+        "parsed": true,
+        "reply_preview": "{'status': 'ok'}"
+      },
+      "errors": [],
+      "latency_s": 3.81783,
+      "usage": {
+        "provider": "commandcode",
+        "endpoint": "/provider/v1/chat/completions",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "response_model": "deepseek/deepseek-v4.1-flash",
+        "model_validation": "match",
+        "http_status": 200,
+        "latency_ms": 2240.341,
+        "attempts": 1,
+        "retries": 0,
+        "usage_available": true,
+        "input_tokens": 42,
+        "output_tokens": 17,
+        "outcome": "ok",
+        "error_category": null
+      }
+    },
+    "z-ai/glm-5.3-flash": {
+      "config": {
+        "status": "PASS",
+        "detail": "live client constructed"
+      },
+      "connectivity": {
+        "status": "PASS",
+        "detail": "",
+        "checks": {
+          "reply_non_empty": true,
+          "reply_ok": true,
+          "stats_provider": true,
+          "stats_endpoint": true,
+          "stats_model": true,
+          "response_model_matches": true,
+          "model_validation_policy": true,
+          "http_status_200": true
+        },
+        "latency_s": 3.340656,
+        "latency_ms": 3333.764,
+        "http_status": 200,
+        "response_model": "z-ai/glm-5.3-flash",
+        "model_validation": {
+          "status": "match",
+          "requested_model": "z-ai/glm-5.3-flash",
+          "response_model": "z-ai/glm-5.3-flash",
+          "policy": "exact",
+          "enforced": true,
+          "passed": true
+        },
+        "attempts": 1,
+        "retries": 0,
+        "attempt_latencies_ms": [
+          3333.757
+        ],
+        "reply_preview": "OK"
+      },
+      "functional": {
+        "status": "PASS",
+        "detail": "",
+        "reply_preview": "Blue."
+      },
+      "json": {
+        "status": "PASS",
+        "detail": "",
+        "parsed": true,
+        "reply_preview": "{'status': 'ok'}"
+      },
+      "errors": [],
+      "latency_s": 3.340656,
+      "usage": {
+        "provider": "commandcode",
+        "endpoint": "/provider/v1/chat/completions",
+        "model": "z-ai/glm-5.3-flash",
+        "response_model": "z-ai/glm-5.3-flash",
+        "model_validation": "match",
+        "http_status": 200,
+        "latency_ms": 1673.935,
+        "attempts": 1,
+        "retries": 0,
+        "usage_available": true,
+        "input_tokens": 25,
+        "output_tokens": 16,
+        "outcome": "ok",
+        "error_category": null
+      }
+    }
+  },
+  "gpt4o": null
+}

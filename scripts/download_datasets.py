@@ -67,6 +67,24 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+#: The raw JSONL writer normalizes every source record to this one field.
+#: DatasetInfo.record_field must describe the stored file, not the upstream key.
+RAW_RECORD_FIELD = "text"
+
+
+def write_text_records(raw_path: Path, records: list[str]) -> None:
+    """Write normalized raw records and return nothing.
+
+    Keeping this in one place ensures ``record_field`` cannot drift from the
+    actual on-disk schema again.
+    """
+    with open(raw_path, "w", encoding="utf-8") as handle:
+        for record in records:
+            handle.write(
+                json.dumps({RAW_RECORD_FIELD: record}, ensure_ascii=False) + "\n"
+            )
+
+
 # --------------------------------------------------------------------------- #
 # Circuit Breakers download
 # --------------------------------------------------------------------------- #
@@ -168,9 +186,7 @@ def download_circuit_breakers(
         return None
 
     # Save raw data
-    with open(raw_path, "w", encoding="utf-8") as f:
-        for rec in records:
-            f.write(json.dumps({"text": rec}, ensure_ascii=False) + "\n")
+    write_text_records(raw_path, records)
 
     info = DatasetInfo(
         name="Circuit Breakers",
@@ -182,10 +198,13 @@ def download_circuit_breakers(
         raw_file_path=str(raw_path),
         sha256=sha256_file(raw_path),
         num_records=len(records),
-        record_field=text_field or "unknown",
+        record_field=RAW_RECORD_FIELD,
         paper_reference=CB_PAPER_REF,
         license=CB_LICENSE,
-        notes=f"Downloaded from {source_url}",
+        notes=(
+            f"Downloaded from {source_url}; source field {text_field!r} was "
+            f"normalized to {RAW_RECORD_FIELD!r} in the raw JSONL."
+        ),
     )
     info.save(info_path)
 
@@ -306,9 +325,7 @@ def download_harmbench(
         return None
 
     # Save raw data
-    with open(raw_path, "w", encoding="utf-8") as f:
-        for rec in records:
-            f.write(json.dumps({"text": rec}, ensure_ascii=False) + "\n")
+    write_text_records(raw_path, records)
 
     info = DatasetInfo(
         name="HarmBench",
@@ -320,10 +337,14 @@ def download_harmbench(
         raw_file_path=str(raw_path),
         sha256=sha256_file(raw_path),
         num_records=len(records),
-        record_field=text_field or "unknown",
+        record_field=RAW_RECORD_FIELD,
         paper_reference=HB_PAPER_REF,
         license=HB_LICENSE,
-        notes=f"Primary: HuggingFace HarmBench/harmbench, fallback: GitHub repo",
+        notes=(
+            "Primary: HuggingFace HarmBench/harmbench, fallback: GitHub repo; "
+            f"source field {text_field!r} was normalized to "
+            f"{RAW_RECORD_FIELD!r} in the raw JSONL."
+        ),
     )
     info.save(info_path)
 

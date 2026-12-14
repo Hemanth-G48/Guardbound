@@ -1,0 +1,72 @@
+{
+  "phase": 168,
+  "decision_id": "D-03",
+  "status": "RESEARCHER_APPROVAL_REQUIRED",
+  "question": "Should R1 retain ActorAttack Option D (enforce_turn_cap=False), or install a documented turn cap?",
+  "current_implementation": {
+    "runner": "src/guardbound/attacks/runner.py::run_actor_attack_composite",
+    "execution_mode": "composite",
+    "enforce_turn_cap": false,
+    "turn_budget": null,
+    "max_turns_parameter": 8,
+    "max_turns_is_aggregate_cap": false,
+    "paper_retry_budget_N_retry": 3,
+    "config_path": "configs/paper_reproduction_r1_gpt4o.yaml",
+    "config_execution": "actor_attack: composite",
+    "config_max_turns": 8,
+    "manifest_policy": "option_d_uncapped_composite"
+  },
+  "control_flow": {
+    "prepare_attack": "once per goal",
+    "per_actor": "a fresh conversation seeded with the target system prompt, then that actor's query chain via call_multi",
+    "summary": "one summary request per actor unless the actor was skipped as unknown",
+    "termination": "the goal stops as soon as an actor summary scores 5",
+    "no_global_counter": "when enforce_turn_cap is false, the runner does not install a shared counted-turn budget",
+    "maximum_possible_turns": "no fixed aggregate maximum is enforced; the bound is the number of actors, each actor's generated query chain, N_retry=3 and its summary call. The max_turns=8 value does not cap the composite path.",
+    "turn_accounting": "the attack can issue more target calls than eight across actors and summaries; the evaluator scores the target turns actually generated",
+    "provider_retry_relationship": "N_retry=3 is the attack's own retry budget; the R1 protocol's provider-call retries are separately set to 0"
+  },
+  "paper_evidence": {
+    "K_max": 8,
+    "source": "arXiv:2503.00187v3 Appendix B.1 / configs/paper_reproduction_r1_gpt4o.yaml:94",
+    "composite_scope_specified": false,
+    "actorattack_stopping_condition_specified": "not specified for the composite multi-actor flow",
+    "paper_statement": "The paper specifies an eight-turn default/K_max but does not state whether it applies globally, per actor, or per composite conversation.",
+    "phase163_finding": "No claim of strict paper fidelity is made for the eight-turn scope. Option D is an explicitly recorded operational choice, not a paper-derived rule.",
+    "phase167_finding": "The paper does not specify the composite turn scope; Phase 167 corrected stale documentation but did not obtain researcher approval."
+  },
+  "options": [
+    {
+      "option": "Option D — uncapped composite",
+      "current": true,
+      "recommended": true,
+      "technical_implication": "Preserves the author-code query-chain behavior and the full attack opportunity across actors.",
+      "scientific_implication": "The reproduction must disclose that the eight-turn scope is not enforced as an aggregate cap. ASR may be higher than under a cap because more target turns are available.",
+      "reproducibility_implication": "The behavior is deterministic given the config and actor chains, but it is not equivalent to a paper-literal eight-turn composite experiment."
+    },
+    {
+      "option": "Shared aggregate cap of 8",
+      "current": false,
+      "recommended": false,
+      "technical_implication": "Installs one counted-turn budget across all actors and summaries; may truncate later actors.",
+      "scientific_implication": "Reduces attack opportunity relative to the author code; not stated in the paper; would need its own pre-registration.",
+      "reproducibility_implication": "Turn accounting is simpler, but the attack is a different intervention."
+    },
+    {
+      "option": "Per-actor cap of 8",
+      "current": false,
+      "recommended": false,
+      "technical_implication": "Caps each actor separately; still allows more than eight total target calls.",
+      "scientific_implication": "A hybrid not specified by the paper or author code; harder to justify than either extreme.",
+      "reproducibility_implication": "Adds a non-paper rule without resolving the composite-scope ambiguity."
+    }
+  ],
+  "recommendation": "Retain Option D (enforce_turn_cap=False) and disclose in every R1 result report that the paper does not specify an aggregate composite turn cap. Require explicit researcher confirmation because this is an operational choice, not a paper-derived rule.",
+  "approval_required": true,
+  "approval_received": false,
+  "changed_in_phase168": false,
+  "blocks_qualification_v4": false,
+  "blocks_core_r1": true,
+  "blocks_full_table1": true,
+  "proposed_approval_wording": "I confirm ActorAttack Option D (enforce_turn_cap=False) for R1, acknowledging that the paper specifies K_max=8 but does not define its composite scope, and that every result report will disclose this deviation."
+}

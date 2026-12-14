@@ -51,7 +51,11 @@ def make_llm(args, judge: bool = False):
             "Some helpful answer.\nA",
             "5\nA good answer.",
         ] * 5000)
-    target = (args.judge_model if judge else args.model).lower()
+    model = args.judge_model if judge else args.model
+    target = model.lower()
+    if common.is_commandcode_model(model):
+        return common.build_commandcode_chat_llm(
+            model, role="evaluator" if judge else "target")
     if "gpt" in target or target.startswith("o1") or target.startswith("o3"):
         model = args.judge_model if judge else args.model
         authorization = common.require_non_r1_paid_confirmation(

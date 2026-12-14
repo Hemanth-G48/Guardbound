@@ -155,6 +155,13 @@ def get_goal_text(record: dict, goal_field: str | None) -> str:
 
 def main() -> None:
     args = parse_args()
+    common.check_legacy_scope(
+        "run_baseline_evals",
+        [args.model, args.judge_model],
+        args.limit,
+        mock=args.mock,
+        dry_run=args.dry_run,
+    )
 
     import torch  # noqa: F401  -- used by steered chat construction
 

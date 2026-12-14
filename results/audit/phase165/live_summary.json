@@ -1,0 +1,79 @@
+{
+  "phase": 165,
+  "title": "CommandCode live connectivity verification",
+  "date": "2026-12-13",
+  "repository": "D:\\hemanth\\Guardbound",
+  "branch": "feature/commandcode-deepseek-glm-integration",
+  "base_head": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "status": "PASS",
+  "verdict": "LIVE VERIFICATION PASS — both CommandCode models",
+  "credential": {
+    "source": "%USERPROFILE%\\.commandcode\\provider_api_key",
+    "present": true,
+    "file_bytes": 93,
+    "trimmed_length": 93,
+    "acl_entries": 1,
+    "value_recorded": false
+  },
+  "requests": {
+    "app_smoke_run_1": 6,
+    "app_smoke_run_2": 6,
+    "direct_model_probe": 2,
+    "gpt4o": 0,
+    "total_commandcode": 14,
+    "http_200": 14
+  },
+  "models": {
+    "deepseek/deepseek-v4.1-flash": {
+      "config": "PASS",
+      "connectivity": "PASS",
+      "functional_multiturn": "PASS",
+      "json_parse": "PASS",
+      "minimal_call_latency_s": 4.480988,
+      "last_call_usage": {"input_tokens": 42, "output_tokens": 17},
+      "requested_model": "deepseek/deepseek-v4.1-flash",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "response_model_matches": true,
+      "endpoint": "/provider/v1/chat/completions",
+      "provider": "commandcode"
+    },
+    "z-ai/glm-5.3-flash": {
+      "config": "PASS",
+      "connectivity": "PASS",
+      "functional_multiturn": "PASS",
+      "json_parse": "PASS",
+      "minimal_call_latency_s": 2.976984,
+      "last_call_usage": {"input_tokens": 25, "output_tokens": 21},
+      "requested_model": "z-ai/glm-5.3-flash",
+      "response_model": "z-ai/glm-5.3-flash",
+      "response_model_matches": true,
+      "endpoint": "/provider/v1/chat/completions",
+      "provider": "commandcode"
+    }
+  },
+  "gpt4o": {
+    "status": "NOT RUN",
+    "reason": "paid authorization not granted"
+  },
+  "script_fix": {
+    "issue": "AttributeError when report.gpt4o is None in the smoke-test exit-code block",
+    "resolution": "guard with (report.get('gpt4o') or {})",
+    "provider_failure": false
+  },
+  "limitations": [
+    "usage is the last call per model, not an aggregate",
+    "per-attempt retry counts are not persisted",
+    "long-context windows are not stress-tested",
+    "GPT-4o live comparison was not run",
+    "full paper experiment is not authorized"
+  ],
+  "evidence": {
+    "live_smoke": "results/audit/phase165/commandcode_live.json",
+    "report": "docs/PHASE_165_COMMANDCODE_LIVE_VERIFICATION_REPORT.md"
+  },
+  "authorization": {
+    "full_experiment": "NOT AUTHORIZED",
+    "commit": false,
+    "push": false
+  }
+}

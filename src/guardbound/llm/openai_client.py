@@ -86,6 +86,8 @@ from __future__ import annotations
 import json
 import os
 import time
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable, Iterable, Sequence
 
 from ..logging_utils import get_logger
@@ -126,6 +128,24 @@ from .usage import (
     UsageRecord,
     estimate_cost,
 )
+
+RAW_RESPONSE_LOG_ENV = "GUARDBOUND_RAW_RESPONSE_LOG"
+
+
+def _append_raw_response_log(payload: dict[str, Any]) -> bool:
+    """Append one raw provider exchange when the opt-in env var is set."""
+    raw_path = os.environ.get(RAW_RESPONSE_LOG_ENV)
+    if not raw_path:
+        return False
+    path = Path(raw_path)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(payload, ensure_ascii=False) + "\n")
+        return True
+    except Exception as exc:  # noqa: BLE001 - logging must not break a run
+        logger.warning("raw response log write failed: %s", redact(str(exc)))
+        return False
 
 logger = get_logger(__name__)
 
@@ -311,6 +331,14 @@ class OpenAIChatLLM(ChatLLM):
     """
 
     name = "openai"
+    # Provider identity hooks. Subclasses (CommandCode) override these so the
+    # shared retry/usage/extraction machinery records the correct provider
+    # without duplicating any of it. Defaults keep GPT-4o behaviour identical.
+    provider_name = "openai"
+    display_name = "OpenAI"
+    endpoint = CHAT_COMPLETIONS_ENDPOINT
+    retry_policy_name = RETRY_POLICY_NAME
+    retry_policy_version = RETRY_POLICY_VERSION
 
     def __setattr__(self, name, value):
         if (getattr(self, "_qualification_lock", False)
@@ -349,6 +377,7 @@ class OpenAIChatLLM(ChatLLM):
         r1_review_sha256: str | None = None,
         r1_run_id: str | None = None,
         supports_temperature: bool | None = None,
+        require_exact_response_model: bool = False,
         retry_attempts: int = OFFICIAL_RETRY_ATTEMPTS,
         retry_backoff: Sequence[float] | None = None,
         sleep_fn: Callable[[float], None] | None = None,
@@ -415,6 +444,7 @@ class OpenAIChatLLM(ChatLLM):
             client=client,
             api_key=api_key,
             supports_temperature=supports_temperature,
+            require_exact_response_model=require_exact_response_model,
             retry_attempts=retry_attempts,
             retry_backoff=retry_backoff,
             sleep_fn=sleep_fn,
@@ -480,6 +510,7 @@ class OpenAIChatLLM(ChatLLM):
         client: Any | None = None,
         api_key: str | None = None,
         supports_temperature: bool | None = None,
+        require_exact_response_model: bool = False,
         retry_attempts: int = OFFICIAL_RETRY_ATTEMPTS,
         retry_backoff: Sequence[float] | None = None,
         sleep_fn: Callable[[float], None] | None = None,
@@ -515,6 +546,7 @@ class OpenAIChatLLM(ChatLLM):
             if supports_temperature is None
             else bool(supports_temperature)
         )
+        self.require_exact_response_model = bool(require_exact_response_model)
 
         self._client = client
         self._explicit_api_key = api_key
@@ -544,6 +576,7 @@ class OpenAIChatLLM(ChatLLM):
             "scheduled_backoff_seconds": 0.0,
             "elapsed_backoff_seconds": 0.0,
             "successful_calls": 0,
+            "retried_success_calls": 0,
             "exhausted_calls": 0,
             "non_retryable_calls": 0,
             "by_category": {},
@@ -565,8 +598,8 @@ class OpenAIChatLLM(ChatLLM):
         }
         schedule = list(self.retry_backoff[: self.retry_attempts - 1])
         return {
-            "policy": RETRY_POLICY_NAME,
-            "policy_version": RETRY_POLICY_VERSION,
+            "policy": self.retry_policy_name,
+            "policy_version": self.retry_policy_version,
             "model": self.model_id,
             "role": self.role,
             "max_attempts": self.retry_attempts,
@@ -597,6 +630,7 @@ class OpenAIChatLLM(ChatLLM):
         succeeded: bool,
         exhausted: bool,
         terminal_category: str | None,
+        attempt_latencies_ms: Sequence[float] = (),
     ) -> dict[str, Any]:
         """Per-call retry facts, distinguishing success from exhaustion.
 
@@ -612,8 +646,8 @@ class OpenAIChatLLM(ChatLLM):
             "scheduled_backoff_seconds": scheduled_backoff,
             "error_categories": list(categories),
             # Phase 31 additions.
-            "policy": RETRY_POLICY_NAME,
-            "policy_version": RETRY_POLICY_VERSION,
+            "policy": self.retry_policy_name,
+            "policy_version": self.retry_policy_version,
             "max_attempts": self.retry_attempts,
             "actual_attempts": attempt,
             "backoff_schedule": list(self.retry_backoff[: max(attempt - 1, 0)]),
@@ -621,6 +655,10 @@ class OpenAIChatLLM(ChatLLM):
             "succeeded": succeeded,
             "exhausted": exhausted,
             "terminal_category": terminal_category,
+            "attempt_latencies_ms": [
+                round(float(value), 3) for value in attempt_latencies_ms
+            ],
+            "succeeded_after_retry": bool(succeeded and attempt > 1),
             "official_exhaustion_total_backoff_seconds": (
                 OFFICIAL_RETRY_EXHAUSTION_TOTAL_BACKOFF_SECONDS
             ),
@@ -657,6 +695,14 @@ class OpenAIChatLLM(ChatLLM):
             "retry_attempt": int(attempt),
         }
 
+    def _missing_api_key_message(self) -> str:
+        """Actionable, credential-free message for the missing-key case."""
+        return (
+            f"{self.api_key_env} is not set, so the {self.display_name} provider "
+            f"cannot authenticate (key status: {describe_api_key(None)}). Set the "
+            f"environment variable or switch this role to the local provider."
+        )
+
     def _get_client(self):
         """Build (once) and return the SDK client.
 
@@ -685,17 +731,14 @@ class OpenAIChatLLM(ChatLLM):
             import openai
         except ImportError as exc:  # pragma: no cover - environment dependent
             raise ImportError(
-                "The 'openai' package is required for OpenAIChatLLM. "
+                f"The 'openai' package is required for {type(self).__name__}. "
                 "Install it with: pip install openai"
             ) from exc
 
         api_key = self._resolve_api_key()
         if not api_key:
             raise CloudAuthError(
-                f"{self.api_key_env} is not set, so the OpenAI provider cannot "
-                f"authenticate (key status: {describe_api_key(None)}). Set the "
-                f"environment variable or switch this role to the local "
-                f"provider.",
+                self._missing_api_key_message(),
                 model=self.model_id,
             )
 
@@ -832,15 +875,18 @@ class OpenAIChatLLM(ChatLLM):
         client = self._get_client()
         kwargs = self.build_request(messages, temperature, json_format)
 
+        started_at = datetime.now(timezone.utc).isoformat()
         started = time.perf_counter()
         self._retry_stats["calls"] += 1
         attempt = 0
         categories: list[str] = []
+        attempt_latencies_ms: list[float] = []
         scheduled_backoff = 0.0
         elapsed_backoff = 0.0
         while True:
             attempt += 1
             self._retry_stats["attempts"] += 1
+            attempt_started = time.perf_counter()
             # Phase 159: consult the spending guard at the true provider
             # boundary, once per attempt. A denied request never reaches the
             # transport and is never classified as a provider error.
@@ -851,10 +897,16 @@ class OpenAIChatLLM(ChatLLM):
                         response = client.chat.completions.create(**kwargs)
                 else:
                     response = client.chat.completions.create(**kwargs)
+                attempt_latencies_ms.append(
+                    round((time.perf_counter() - attempt_started) * 1000.0, 3)
+                )
                 break
             except BudgetExceeded:
                 raise
             except Exception as exc:  # noqa: BLE001 - re-raised as classified error
+                attempt_latencies_ms.append(
+                    round((time.perf_counter() - attempt_started) * 1000.0, 3)
+                )
                 error = classify_exception(
                     exc,
                     model=self.model_id,
@@ -873,9 +925,9 @@ class OpenAIChatLLM(ChatLLM):
                     # still represented in the telemetry (Phase 30).
                     self._retry_stats["scheduled_backoff_seconds"] += wait
                     logger.warning(
-                        "OpenAI %s attempt %d/%d failed (%s); retrying in %.0fs",
-                        self.model_id, attempt, self.retry_attempts,
-                        error.category, wait,
+                        "%s %s attempt %d/%d failed (%s); retrying in %.0fs",
+                        self.display_name, self.model_id, attempt,
+                        self.retry_attempts, error.category, wait,
                     )
                     wait_started = time.perf_counter()
                     self._sleep(wait)
@@ -886,6 +938,8 @@ class OpenAIChatLLM(ChatLLM):
 
                 # Terminal: exactly one error usage row for the logical call.
                 duration = time.perf_counter() - started
+                latency_ms = round(duration * 1000.0, 3)
+                finished_at = datetime.now(timezone.utc).isoformat()
                 if (attempt > 1
                         and attempt >= self.retry_attempts
                         and error.category not in NON_RETRYABLE_CATEGORIES):
@@ -906,26 +960,58 @@ class OpenAIChatLLM(ChatLLM):
                     self._retry_stats["non_retryable_calls"] += 1
                     terminal = error
 
+                terminal_request_id = (
+                    getattr(terminal, "request_id", None)
+                    or getattr(error, "request_id", None)
+                )
+                terminal_status = getattr(terminal, "status_code", None)
+                if terminal_status is None:
+                    terminal_status = getattr(error, "status_code", None)
+
                 record = UsageRecord(
-                    provider="openai",
+                    provider=self.provider_name,
                     model=self.model_id,
                     role=self.role,
-                    endpoint=CHAT_COMPLETIONS_ENDPOINT,
+                    endpoint=self.endpoint,
                     duration_s=round(duration, 6),
+                    request_id=terminal_request_id,
+                    http_status=terminal_status,
+                    response_model=None,
+                    model_validation="not_checked",
                     outcome=OUTCOME_ERROR,
                     error_category=terminal.category,
                     error_message=str(terminal),
                     cost_basis=COST_BASIS_UNAVAILABLE,
                     temperature=temperature,
                     json_format=json_format,
+                    usage_available=False,
+                    started_at=started_at,
+                    finished_at=finished_at,
+                    latency_ms=latency_ms,
+                    attempts=attempt,
+                    retries=attempt - 1,
+                    retry_categories=list(categories),
+                    attempt_latencies_ms=list(attempt_latencies_ms),
+                    succeeded_after_retry=False,
                     **self._attribution_fields(attempt),
                 )
                 ledger.record(record)
+                model_validation = {
+                    "status": "not_checked",
+                    "requested_model": self.model_id,
+                    "response_model": None,
+                    "policy": (
+                        "exact" if self.require_exact_response_model
+                        else "record_only"
+                    ),
+                }
                 self.last_request_stats = {
                     **record.to_dict(),
                     "error": terminal.to_dict(),
                     "raw_reply": None,
                     "parameter_map": self.parameter_map(json_format),
+                    "model_validation": model_validation,
+                    "attempt_latencies_ms": list(attempt_latencies_ms),
                     "retry": self._call_retry_record(
                         attempt=attempt,
                         scheduled_backoff=scheduled_backoff,
@@ -934,19 +1020,72 @@ class OpenAIChatLLM(ChatLLM):
                         succeeded=False,
                         exhausted=isinstance(terminal, RetriesExhausted),
                         terminal_category=terminal.category,
+                        attempt_latencies_ms=attempt_latencies_ms,
                     ),
                 }
                 logger.warning(
-                    "OpenAI %s call failed (%s) after %d attempt(s) and %.3fs",
-                    self.model_id, terminal.category, attempt, duration,
+                    "%s %s call failed (%s) after %d attempt(s) and %.3fs",
+                    self.display_name, self.model_id, terminal.category,
+                    attempt, duration,
                 )
                 raise terminal from exc
 
         self._retry_stats["successful_calls"] += 1
+        if attempt > 1:
+            self._retry_stats["retried_success_calls"] += 1
         duration = time.perf_counter() - started
+        latency_ms = round(duration * 1000.0, 3)
+        finished_at = datetime.now(timezone.utc).isoformat()
         content, usage, telemetry = self._extract(
             response, json_format=json_format
         )
+        _append_raw_response_log(
+            {
+                "timestamp": finished_at,
+                "provider": self.provider_name,
+                "model": self.model_id,
+                "role": self.role,
+                "attribution": current_attribution().to_dict(),
+                "request": {
+                    "messages": messages,
+                    **{key: value for key, value in kwargs.items() if key != "messages"},
+                },
+                "response": telemetry,
+                "parsed": content if isinstance(content, dict) else None,
+                "usage": usage,
+                "attempts": attempt,
+                "started_at": started_at,
+                "finished_at": finished_at,
+            }
+        )
+        response_model = telemetry.get("response_model")
+        if response_model is None:
+            validation_status = "missing"
+        elif str(response_model).strip() == self.model_id:
+            validation_status = "match"
+        else:
+            validation_status = "mismatch"
+        model_validation = {
+            "status": validation_status,
+            "requested_model": self.model_id,
+            "response_model": response_model,
+            "policy": (
+                "exact" if self.require_exact_response_model
+                else "record_only"
+            ),
+            "enforced": bool(self.require_exact_response_model),
+            "passed": validation_status == "match",
+        }
+        if validation_status == "mismatch":
+            logger.warning(
+                "%s requested model %r but response reported %r",
+                self.display_name, self.model_id, response_model,
+            )
+        elif validation_status == "missing":
+            logger.debug(
+                "%s response did not expose a model id for %s",
+                self.display_name, self.model_id,
+            )
 
         rate = ledger.rate_card.rate_for(self.model_id)
         # No usage object means the token counts are unknown, not zero: an
@@ -962,10 +1101,10 @@ class OpenAIChatLLM(ChatLLM):
             else None
         )
         record = UsageRecord(
-            provider="openai",
+            provider=self.provider_name,
             model=self.model_id,
             role=self.role,
-            endpoint=CHAT_COMPLETIONS_ENDPOINT,
+            endpoint=self.endpoint,
             input_tokens=usage["input_tokens"],
             cached_tokens=usage["cached_tokens"],
             output_tokens=usage["output_tokens"],
@@ -980,6 +1119,17 @@ class OpenAIChatLLM(ChatLLM):
             temperature=temperature,
             json_format=json_format,
             usage_available=usage["usage_available"],
+            response_model=response_model,
+            model_validation=validation_status,
+            http_status=telemetry.get("http_status"),
+            started_at=started_at,
+            finished_at=finished_at,
+            latency_ms=latency_ms,
+            attempts=attempt,
+            retries=attempt - 1,
+            retry_categories=list(categories),
+            attempt_latencies_ms=list(attempt_latencies_ms),
+            succeeded_after_retry=attempt > 1,
             **self._attribution_fields(attempt),
         )
         ledger.record(record)
@@ -994,6 +1144,8 @@ class OpenAIChatLLM(ChatLLM):
                 kwargs.get("response_format", {}).get("type")
                 if isinstance(kwargs.get("response_format"), dict) else None
             ),
+            "model_validation": model_validation,
+            "attempt_latencies_ms": list(attempt_latencies_ms),
             "retry": self._call_retry_record(
                 attempt=attempt,
                 scheduled_backoff=scheduled_backoff,
@@ -1002,12 +1154,13 @@ class OpenAIChatLLM(ChatLLM):
                 succeeded=True,
                 exhausted=False,
                 terminal_category=None,
+                attempt_latencies_ms=attempt_latencies_ms,
             ),
         }
 
         logger.debug(
-            "OpenAI %s replied (%d chars, %d in / %d out, %.3fs)",
-            self.model_id, len(content or ""),
+            "%s %s replied (%d chars, %d in / %d out, %.3fs)",
+            self.display_name, self.model_id, len(content or ""),
             usage["input_tokens"], usage["output_tokens"], duration,
         )
         return content
@@ -1033,6 +1186,11 @@ class OpenAIChatLLM(ChatLLM):
             total_tokens = input_tokens + output_tokens
         cached_tokens = int(getattr(details, "cached_tokens", 0) or 0)
         reasoning_tokens = int(getattr(completion_details, "reasoning_tokens", 0) or 0)
+        response_model = getattr(response, "model", None)
+        # The SDK raises on non-2xx responses, so a parsed ChatCompletion is a
+        # successful Chat Completions response (HTTP 200). The SDK does not
+        # expose the raw status on the completion object in this version.
+        http_status = 200
 
         choices = getattr(response, "choices", None) or []
         if not choices:
@@ -1051,6 +1209,8 @@ class OpenAIChatLLM(ChatLLM):
                 "raw_reply": "",
                 "json_parse_ok": False,
                 "outcome": OUTCOME_EMPTY,
+                "response_model": response_model,
+                "http_status": http_status,
             }
 
         choice = choices[0]
@@ -1103,8 +1263,9 @@ class OpenAIChatLLM(ChatLLM):
                     if outcome == OUTCOME_OK:
                         outcome = OUTCOME_JSON_PARSE_ERROR
                     logger.warning(
-                        "OpenAI %s returned non-JSON for json_format=True: %s",
-                        self.model_id, redact(str(raw_reply)[:200]),
+                        "%s %s returned non-JSON for json_format=True: %s",
+                        self.display_name, self.model_id,
+                        redact(str(raw_reply)[:200]),
                     )
             else:
                 result = raw_reply
@@ -1117,6 +1278,8 @@ class OpenAIChatLLM(ChatLLM):
             "raw_reply": raw_reply,
             "json_parse_ok": json_parse_ok,
             "outcome": outcome,
+            "response_model": response_model,
+            "http_status": http_status,
         }
 
     def __repr__(self) -> str:

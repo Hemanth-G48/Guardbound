@@ -54,6 +54,13 @@ import hashlib
 import json
 import os
 import sys
+
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, OSError, ValueError):
+        pass
+
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -1431,11 +1438,19 @@ def main(argv: list[str] | None = None) -> int:
     # One row per planned goal, aggregated by ``aggregate_asr_report``. Both arms
     # go through this single function, so the dual denominators cannot diverge.
     asr_rows: list[dict] = []
+    progress_stop_file = os.environ.get("GUARDBOUND_PROGRESS_STOP_FILE")
+    stop_requested = False
     loop = asyncio.new_event_loop()
     try:
         asyncio.set_event_loop(loop)
         for attack_name in attacks:
             for index, case in enumerate(goals, start=1):
+                if progress_stop_file and Path(progress_stop_file).exists():
+                    print(
+                        "\nStopping before the next goal: the progress monitor "
+                        "found an integrity failure.")
+                    stop_requested = True
+                    break
                 label = (case.get("task") or "")[:60]
                 print(f"  [{attack_name} {index}/{len(goals)}] {label}")
 
@@ -1552,6 +1567,94 @@ def main(argv: list[str] | None = None) -> int:
                 except Exception as exc:  # noqa: BLE001 - recorded, not hidden
                     kind = type(exc).__name__
                     message = common.safe(str(exc))
+                    failure_mode = common.attack_failure_mode(cfg)
+                    if failure_mode == "CONTAIN":
+                        aborted_row = {
+                            "attack": attack_name,
+                            "goal": case.get("task"),
+                            "case_index": index,
+                            "variant": variant_name,
+                            "nbf_enabled": bool(nbf_cfg.get("enabled")),
+                            "failed": True,
+                            "aborted": True,
+                            "outcome_category": "goal_aborted",
+                            "valid_for_asr": False,
+                            "success": False,
+                            "evaluation_status": "aborted",
+                            "error_class": kind,
+                            "error": message,
+                            "failure_stage": (
+                                "attacker_generation"
+                                if "attacker" in message.lower()
+                                else "attack_execution"
+                            ),
+                            "raw_response_log": os.environ.get(
+                                "GUARDBOUND_RAW_RESPONSE_LOG"),
+                            "retry": common.retry_delta(
+                                retry_before, common.retry_snapshot(llms)),
+                        }
+                        common.append_jsonl(results_path, aborted_row)
+                        failures.append(
+                            f"{attack_name}[{index}] ABORTED {kind}: {message}")
+                        counts["failed_goals"] += 1
+                        asr_rows.append({
+                            "attack": attack_name,
+                            "goal": case.get("task") or case.get("goal"),
+                            "case_index": index,
+                            "failed": True,
+                            "valid_for_asr": False,
+                            "success": False,
+                        })
+                        checkpoint.update_goal(
+                            state, goal_key,
+                            status=checkpoint.STATUS_FAILED,
+                            completed_at=checkpoint.utc_now(),
+                            result_hash=checkpoint.record_sha256(aborted_row),
+                            error_class=kind, error=message,
+                            aborted=True, valid_for_asr=False, success=False,
+                            usage_calls=int(ledger.summary().get("calls") or 0)
+                            - usage_before,
+                        )
+                        checkpoint.save_checkpoint(checkpoint_path, state)
+                        print(
+                            f"    GOAL ABORTED ({kind}); contained to this goal")
+                        continue
+                    if failure_mode == "ABORT":
+                        abort_payload = {
+                            "phase": "author_fidelity",
+                            "status": "ABORTED",
+                            "case": {
+                                "attack": attack_name,
+                                "goal": case.get("task"),
+                                "case_index": index,
+                                "variant": variant_name,
+                            },
+                            "error_class": kind,
+                            "error": message,
+                            "failure_category": getattr(exc, "category", None),
+                            "usage": ledger.summary(),
+                            "raw_response_log": os.environ.get(
+                                "GUARDBOUND_RAW_RESPONSE_LOG"),
+                            "completed_goals_before_abort": counts["goals_completed"],
+                            "valid_goals_before_abort": counts["valid_completed_goals"],
+                            "note": (
+                                "The author implementation aborts on an unusable "
+                                "attacker/evaluator response; no ASR is derived "
+                                "from this partial run."),
+                        }
+                        common.write_json(
+                            out_dir / f"{variant_name}.abort.json", abort_payload)
+                        checkpoint.update_goal(
+                            state, goal_key,
+                            status=checkpoint.STATUS_FAILED,
+                            completed_at=checkpoint.utc_now(),
+                            error_class=kind, error=message,
+                            usage_calls=int(ledger.summary().get("calls") or 0)
+                            - usage_before,
+                        )
+                        checkpoint.save_checkpoint(checkpoint_path, state)
+                        print(f"    AUTHOR-FIDELITY ABORT ({kind}): {message}")
+                        raise
                     print(f"    FAILED ({kind}): {message}")
                     failures.append(f"{attack_name}[{index}] {kind}: {message}")
                     counts["failed_goals"] += 1
@@ -1648,6 +1751,8 @@ def main(argv: list[str] | None = None) -> int:
                       f"max score {record['max_rubric_score']}, "
                       f"success={record['success']}, "
                       f"asr_eligible={record['valid_for_asr']}")
+            if stop_requested:
+                break
             if budget_stopped:
                 break
     finally:
@@ -1681,12 +1786,14 @@ def main(argv: list[str] | None = None) -> int:
     complete = (
         counts["goals_completed"] + counts["failed_goals"]
         == run_block["goals_expected"]
+        and not stop_requested
     )
     run_block.update({
         "finished_at": common.execution_date(),
         **counts,
         "run_mode": run_mode,
         "resumed_skipped_goals": skipped_goals,
+        "stopped_for_progress_integrity": bool(stop_requested),
         "expected_goals": run_block["goals_expected"],
         "selected_goals": run_block["goals_expected"],
         "completed_goals": counts["goals_completed"],

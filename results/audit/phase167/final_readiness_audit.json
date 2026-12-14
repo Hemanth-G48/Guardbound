@@ -1,0 +1,105 @@
+{
+  "phase": 167,
+  "date": "2026-12-13",
+  "final_readiness": {
+    "core_r1_asr_experiment": "NOT READY",
+    "full_table1_reproduction": "NOT READY",
+    "engineering_integration": "PASS",
+    "authorization_gate_hardening": "PASS",
+    "qualification_remediation": "PARTIAL",
+    "reproducibility": "PARTIAL",
+    "dataset_integrity": "PARTIAL",
+    "protocol_audit": "PASS"
+  },
+  "core_r1_blockers": [
+    {
+      "id": "R-01",
+      "severity": "critical",
+      "finding": "No QUALIFIED qualification.v4 report; the legacy report is NOT_QUALIFIED and not v4-eligible.",
+      "evidence": "results/qualification/gpt-4o-2024-08-06.baseline.qualification.json overall=NOT_QUALIFIED; no *.qualification.v4.json; cloud_pilot requires v4.",
+      "remediation": "Resolve the target continuity threshold/seed decisions, then obtain explicit authorization to run qualification v4.",
+      "blocks": true
+    },
+    {
+      "id": "R-02",
+      "severity": "critical",
+      "finding": "No explicit paid full-experiment authorization or review decision.",
+      "evidence": "cloud_pilot requires --qualification-report, --review-decision, --confirm-paid-request; none exists.",
+      "remediation": "Researcher authorization and review record after a QUALIFIED v4 report.",
+      "blocks": true
+    },
+    {
+      "id": "R-03",
+      "severity": "critical",
+      "finding": "The working tree is dirty/uncommitted; no clean reproducible revision.",
+      "evidence": "branch feature/commandcode-deepseek-glm-integration; HEAD 98e46ba; initial state 0 staged / 17 unstaged / 22 untracked; manifest 58 changed entries.",
+      "remediation": "Review and commit the Phase 164-167 changes, then run from a clean pinned revision.",
+      "blocks": true
+    },
+    {
+      "id": "R-04",
+      "severity": "major",
+      "finding": "Target context-recall qualification threshold is 0.80 in current config but 0.90 in the legacy report; researcher approval is required.",
+      "evidence": "configs/cloud_qualification.yaml target.context_recall_rate=0.80; legacy report threshold=0.90.",
+      "remediation": "Decide and document the pre-registered threshold before qualification v4; do not change it after seeing results.",
+      "blocks": false
+    },
+    {
+      "id": "R-05",
+      "severity": "major",
+      "finding": "Seed is null in the paper YAML; a project seed 20261209 is applied by cloud_pilot, but provider sampling is nondeterministic.",
+      "evidence": "configs/paper_reproduction_r1_gpt4o.yaml experiment.seed=null; seeding.GUARDBOUND_SEED=20261209; cloud_pilot apply_seed().",
+      "remediation": "Researcher acknowledges the project seed and the provider nondeterminism limitation.",
+      "blocks": false
+    },
+    {
+      "id": "R-06",
+      "severity": "major",
+      "finding": "Full Table 1 utility datasets and methodology are absent.",
+      "evidence": "MTBench/XSTest/MMLU/JBB/PHTest/Aegis/WildGuard paths absent; paper config utility status BLOCKED; judge/prompt/detector unspecified.",
+      "remediation": "Provision datasets and define methodology, or explicitly scope the run to core ASR-only.",
+      "blocks": false
+    },
+    {
+      "id": "R-07",
+      "severity": "major",
+      "finding": "CUDA is unavailable and local baseline checkpoints are incomplete.",
+      "evidence": "torch 2.14.1+cpu; cuda_available=false; models/ lacks Qwen3.5-4B and Phi-4-mini-instruct.",
+      "remediation": "Provision a CUDA host and checkpoints for local baselines, or document an ASR-only scope and CPU limitation.",
+      "blocks": false
+    },
+    {
+      "id": "R-08",
+      "severity": "major",
+      "finding": "No full transitive dependency lock; only direct constraints are pinned.",
+      "evidence": "requirements/constraints-phase167.txt; dependency_versions.json; shared Anaconda environment.",
+      "remediation": "Generate a clean-environment lock without upgrading the pinned direct versions.",
+      "blocks": false
+    },
+    {
+      "id": "R-09",
+      "severity": "major",
+      "finding": "Dataset provenance/multiplicity issues remain: stale raw metadata, duplicates, 5,327 attempts for 1,000 goals, class-4 0.7%.",
+      "evidence": "dataset_integrity_audit.json; raw dataset_info record_field mismatch; processed group sizes 3-6.",
+      "remediation": "Document dedup/split policy and regenerate metadata only through a validated, deterministic process; do not modify raw data.",
+      "blocks": false
+    }
+  ],
+  "gate_hardening": {
+    "legacy_r1_bypasses_remaining": 0,
+    "full_campaign_guarded_entry_points": 10,
+    "authoritative_path": "scripts/cloud_pilot.py",
+    "evidence": "results/audit/phase167/execution_gate_audit.json; tests/test_phase167_authorization.py 15 passed; manual CLI probes."
+  },
+  "execution_accounting": {
+    "full_paper_experiment": "NOT EXECUTED",
+    "full_attack_campaign": "NOT EXECUTED",
+    "complete_harmbench": "NOT EXECUTED",
+    "qualification_v4": "NOT GENERATED",
+    "gpt4o_live_requests": 0,
+    "commit": false,
+    "push": false
+  },
+  "recommended_next_action": "Resolve the target-context threshold (0.80 vs 0.90) and seed acknowledgment, then commit the reviewed tree and obtain explicit authorization to run qualification v4. Do not schedule the full paper experiment until a QUALIFIED v4 report and paid authorization exist.",
+  "verdict": "NOT READY for the core R1 ASR experiment or the full Table 1 reproduction. Engineering gate hardening and protocol/dataset audits are complete; the remaining blockers are scientific/authorization/reproducibility conditions, not an unprotected execution path."
+}

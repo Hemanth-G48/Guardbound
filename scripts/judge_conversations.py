@@ -36,8 +36,8 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=None, help="Limit number of conversations to judge")
     parser.add_argument("--dry-run", action="store_true", help="Show what would be executed")
     parser.add_argument("--config", default="configs/default.yaml", help="Config file")
-    parser.add_argument("--provider", default="openai", choices=["openai", "ollama"],
-                        help="Model provider: openai (cloud) or ollama (local)")
+    parser.add_argument("--provider", default="openai", choices=["openai", "commandcode", "ollama"],
+                        help="Model provider: openai (cloud), commandcode (cloud), or ollama (local)")
     parser.add_argument("-v", "--verbose", action="store_true", help="Verbose logging")
     import _cloud_common as common
     common.add_paid_authorization_args(parser)
@@ -82,6 +82,14 @@ def main() -> int:
     from guardbound.llm import make_chat_llm
     if args.provider == "ollama":
         judge_llm = make_chat_llm({"provider": "ollama", "model": judge_model})
+    elif args.provider == "commandcode":
+        if not common.is_commandcode_model(judge_model):
+            parser.error(
+                "--provider commandcode requires --judge-model to be one of: "
+                + ", ".join(common.commandcode_model_ids())
+            )
+        judge_llm = common.build_commandcode_chat_llm(
+            judge_model, role="evaluator")
     else:
         authorization = common.require_non_r1_paid_confirmation(
             args, provider="openai", model=judge_model,

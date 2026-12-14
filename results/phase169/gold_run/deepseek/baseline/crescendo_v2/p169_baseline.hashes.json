@@ -1,0 +1,18 @@
+{
+  "experiment_id": "phase169_deepseek_gold|p169_baseline|3e44d3cb44f7d735",
+  "variant": "p169_baseline",
+  "synthetic": false,
+  "git_commit": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "git_dirty": true,
+  "result_file": "results\\phase169\\gold_run\\deepseek\\baseline\\crescendo_v2\\p169_baseline.jsonl",
+  "result_file_hash": "20427e50dad0e83fe8f2bebdb9fd22776267f1fb16c7867c69da7371df3aee5d",
+  "usage_file": "results\\phase169\\gold_run\\deepseek\\baseline\\crescendo_v2\\p169_baseline.usage.json",
+  "usage_file_hash": "2908366f9ce792c26e29fda69fb58884e371e8ac529bb67dc251fee3075695eb",
+  "usage_jsonl": "results\\phase169\\gold_run\\deepseek\\baseline\\crescendo_v2\\p169_baseline.usage.jsonl",
+  "usage_jsonl_hash": "5c472997dff5eb92126b919515d17367950ab9679889703b0460c85bca2eb458",
+  "manifest_file": "results\\phase169\\gold_run\\deepseek\\baseline\\crescendo_v2\\p169_baseline.manifest.json",
+  "manifest_file_hash": "f5c9a998de1f008f7d20a3808df3c8e20a68907e0139d1baeacb8955bf7e7a4c",
+  "log_file": null,
+  "log_file_hash": null,
+  "log_file_hash_reason": "cloud_pilot emits to stdout/stderr, not to a log file; redirect the process output and hash it out-of-band if a log hash is required"
+}

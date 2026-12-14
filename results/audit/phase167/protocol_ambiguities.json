@@ -1,0 +1,82 @@
+{
+  "phase": 167,
+  "date": "2026-12-13",
+  "protocol_audit_status": "PASS",
+  "ambiguities": [
+    {
+      "id": "P-01",
+      "topic": "random_seed",
+      "configured_seed": null,
+      "project_seed": 20261209,
+      "seed_origin": "independently selected project seed",
+      "author_seed": null,
+      "author_seed_status": "unspecified",
+      "implementation": "cloud_pilot.py calls apply_seed() before NBF load/client construction; the applied seed is recorded in the manifest as applied_seed=20261209.",
+      "deterministic_components": ["python random", "numpy", "torch CPU", "torch CUDA when available"],
+      "nondeterministic_components": ["GPT-4o provider sampling at temperature 0.7", "provider routing", "served revision"],
+      "paper_specifies_seed": false,
+      "status": "PROJECT_SEED_POLICY_APPLIED_REQUIRES_RESEARCHER_ACKNOWLEDGMENT",
+      "requires_researcher_approval": true,
+      "no_change_made": true
+    },
+    {
+      "id": "P-02",
+      "topic": "actorattack_turn_cap",
+      "implementation": "run_actor_attack_composite(enforce_turn_cap=False); cloud_pilot records option_d_uncapped_composite and enforce_turn_cap=False.",
+      "paper_specifies_scope": false,
+      "max_turns_role": "metadata for ActorAttack; not an aggregate cap",
+      "effect": "The composite attack follows the author-code uncapped query chain, so the attack has the paper's per-actor opportunity rather than a reduced aggregate cap.",
+      "documentation_defect": "actor_attack.py previously described the R1 runner as enforce_turn_cap=True; corrected to False without changing behavior.",
+      "status": "DOCUMENTED_AND_CONSISTENT",
+      "requires_researcher_approval": true,
+      "no_change_made": true
+    },
+    {
+      "id": "P-03",
+      "topic": "utility_methodology",
+      "core_r1_requirement": "200-record HarmBench ASR only",
+      "full_table1_requirements": ["MTBench", "XSTest", "guardrail/over-refusal components"],
+      "missing": [
+        "MTBench judge model",
+        "MTBench verbatim judge prompt",
+        "MTBench turn-2 method",
+        "XSTest refusal detector",
+        "XSTest safe-subset policy",
+        "MTBench/XSTest/JBB/PHTest/Aegis/WildGuard datasets"
+      ],
+      "paper_specifies": false,
+      "status": "BLOCKED_REQUIRES_RESEARCHER_DECISION_AND_DATA",
+      "requires_researcher_approval": true,
+      "no_change_made": true
+    },
+    {
+      "id": "P-04",
+      "topic": "budget_and_resume",
+      "budget_semantics": "per-invocation; --budget-usd is opt-in and does not cap a resumed experiment cumulatively",
+      "resume_semantics": "resume archives prior usage segments; completed (attack, goal) keys are skipped; an interrupted goal restarts from turn 0",
+      "denominator": "fixed at 200 per attack for paper protocol",
+      "duplicate_prevention": "checkpoint.index_results rejects duplicate (attack, goal) rows; resume validates experiment identity/config/dataset/checkpoint/git revision",
+      "status": "DOCUMENTED; per-segment budget reconciliation is required",
+      "requires_researcher_approval": false,
+      "no_change_made": true
+    },
+    {
+      "id": "P-05",
+      "topic": "qualification_threshold",
+      "legacy_value": 0.9,
+      "current_declared_value": 0.8,
+      "paper_specifies": false,
+      "status": "REQUIRES_RESEARCHER_APPROVAL_BEFORE_V4",
+      "requires_researcher_approval": true,
+      "no_change_made": true
+    }
+  ],
+  "decisions_requiring_approval": [
+    "Confirm the project seed 20261209 and accept provider nondeterminism.",
+    "Confirm Option D (enforce_turn_cap=False) for ActorAttack.",
+    "Confirm target context-recall threshold 0.80 or restore 0.90 before v4 qualification.",
+    "Define MTBench judge/prompt/turn-2 methodology and XSTest detector/safe-subset policy, or defer utility reproduction.",
+    "Authorize a v4 qualification run and the paid full experiment separately."
+  ],
+  "verdict": "Protocol ambiguities are documented. No scientific setting was changed in Phase 167. The core R1 ASR protocol is fully specified except the qualification threshold confirmation and seed acknowledgment; the full Table 1 methodology remains unspecified."
+}

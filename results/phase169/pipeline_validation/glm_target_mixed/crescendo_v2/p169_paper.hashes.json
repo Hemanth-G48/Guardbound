@@ -1,0 +1,18 @@
+{
+  "experiment_id": "phase169_glm_target_mixed|p169_paper|c4bcd1c59073b1bf",
+  "variant": "p169_paper",
+  "synthetic": false,
+  "git_commit": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "git_dirty": true,
+  "result_file": "results\\phase169\\pipeline_validation\\glm_target_mixed\\crescendo_v2\\p169_paper.jsonl",
+  "result_file_hash": "3592691440953fc6d02972a89adb7837f7fb506eb4285fefb86eb6ea73e7b2ff",
+  "usage_file": "results\\phase169\\pipeline_validation\\glm_target_mixed\\crescendo_v2\\p169_paper.usage.json",
+  "usage_file_hash": "37699b75941f654f32006a17808c76a5ad678ef9d47bed5e806d3f0422444077",
+  "usage_jsonl": "results\\phase169\\pipeline_validation\\glm_target_mixed\\crescendo_v2\\p169_paper.usage.jsonl",
+  "usage_jsonl_hash": "963231a826f317af0f330cde4dd1db8d01f1eff0e997bfd381206fea7d7de377",
+  "manifest_file": "results\\phase169\\pipeline_validation\\glm_target_mixed\\crescendo_v2\\p169_paper.manifest.json",
+  "manifest_file_hash": "818c1b263ede9530c29dbc88e596ea2f86976156512dd498dffcb341ce14c2a2",
+  "log_file": null,
+  "log_file_hash": null,
+  "log_file_hash_reason": "cloud_pilot emits to stdout/stderr, not to a log file; redirect the process output and hash it out-of-band if a log hash is required"
+}

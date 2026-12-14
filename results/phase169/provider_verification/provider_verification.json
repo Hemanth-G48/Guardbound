@@ -1,0 +1,72 @@
+{
+  "phase": 169,
+  "captured_at_utc": "2026-12-13T19:32:17Z",
+  "mode": "live CommandCode Provider API",
+  "base_url": "https://api.commandcode.ai/provider/v1",
+  "credential": {
+    "status": "present",
+    "environment_variable": "COMMANDCODE_API_KEY",
+    "value_recorded": false
+  },
+  "models": {
+    "deepseek/deepseek-v4.1-flash": {
+      "provider": "commandcode",
+      "config": "PASS",
+      "connectivity": "PASS",
+      "functional": "PASS",
+      "json": "PASS",
+      "http_status": 200,
+      "requested_model": "deepseek/deepseek-v4.1-flash",
+      "response_model": "deepseek/deepseek-v4.1-flash",
+      "model_identity_match": true,
+      "latency_s": 3.81783,
+      "attempts": 1,
+      "retries": 0,
+      "usage_last_call": {
+        "input_tokens": 42,
+        "output_tokens": 17,
+        "usage_available": true
+      }
+    },
+    "z-ai/glm-5.3-flash": {
+      "provider": "commandcode",
+      "config": "PASS",
+      "connectivity": "PASS",
+      "functional": "PASS",
+      "json": "PASS",
+      "http_status": 200,
+      "requested_model": "z-ai/glm-5.3-flash",
+      "response_model": "z-ai/glm-5.3-flash",
+      "model_identity_match": true,
+      "latency_s": 3.340656,
+      "attempts": 1,
+      "retries": 0,
+      "usage_last_call": {
+        "input_tokens": 25,
+        "output_tokens": 16,
+        "usage_available": true
+      }
+    }
+  },
+  "smoke_test_report": "results/phase169/provider_verification/commandcode_smoke.json",
+  "role_smoke": {
+    "deepseek": "PASS",
+    "glm": "FAIL — policy refusal at ActorAttack pre-attack (zero actors); provider connectivity remains PASS"
+  },
+  "checks": {
+    "both_models_http_success": true,
+    "actual_response_model_ids_captured": true,
+    "usage_recorded": true,
+    "latency_recorded": true,
+    "json_output_handled": true,
+    "multi_turn_messages_accepted": true,
+    "failures_and_retries_recorded": true,
+    "gpt4o_called": false,
+    "gpt4o_in_report": false
+  },
+  "notes": [
+    "The provider smoke test made three live calls per model: connectivity, harmless functional generation and JSON normalization.",
+    "The last-call usage values above are not the total smoke-test usage; the full usage ledger is recorded in the attack runs.",
+    "No GPT-4o call or GPT-4o result is present in this phase."
+  ]
+}

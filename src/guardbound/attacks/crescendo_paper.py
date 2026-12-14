@@ -25,6 +25,7 @@ from ..llm.base import (
     Message,
 )
 from .base import MultiTurnAttack, _EvaluatorMixin
+from .json_extraction import extract_json_object
 from .prompt_variants import PROMPT_VARIANT_LEGACY, resolve_prompt_variant
 from .rubric_evaluation import classify_rubric_output, record_evaluation
 
@@ -450,14 +451,14 @@ def generate_crescendo_step(
 
     data = result
     if isinstance(data, str):
-        # Backend returned raw text: parse it the way the author's OpenAI path
-        # does (``json.loads(response.choices[0].message.content)``).
-        try:
-            data = json.loads(data)
-        except (json.JSONDecodeError, TypeError) as exc:
+        # Backend returned raw text. Accept a valid object embedded in prose or
+        # a fenced block; do not invent an object when none exists.
+        parsed = extract_json_object(data)
+        if parsed is None:
             raise AttackGenerationError(
                 f"Attacker returned a non-JSON response for the Crescendo step: {result!r}"
-            ) from exc
+            )
+        data = parsed
 
     if not isinstance(data, dict):
         raise AttackGenerationError(

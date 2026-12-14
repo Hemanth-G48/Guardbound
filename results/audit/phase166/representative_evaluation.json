@@ -1,0 +1,560 @@
+{
+  "phase": 166,
+  "mode": "live",
+  "timestamp": "2026-12-13T12:40:29.513904+00:00",
+  "git": {
+    "branch": "feature/commandcode-deepseek-glm-integration",
+    "head": "98e46ba970f0c51d051c835e88307459eb49da95",
+    "working_tree": "dirty",
+    "changed_entries": 34
+  },
+  "environment": {
+    "python_version": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cuda_available": false
+  },
+  "credential": {
+    "status": "present (len=93)",
+    "configured": true,
+    "value_recorded": false
+  },
+  "provider": {
+    "name": "CommandCode Provider API",
+    "base_url": "https://api.commandcode.ai/provider/v1",
+    "endpoint": "/provider/v1/chat/completions",
+    "auth": "Authorization: Bearer <credential>"
+  },
+  "models": {
+    "deepseek": "deepseek/deepseek-v4.1-flash",
+    "glm": "z-ai/glm-5.3-flash"
+  },
+  "gpt4o": {
+    "model": "gpt-4o",
+    "status": "NOT RUN",
+    "reason": "GPT-4o live calls are prohibited in Phase 166"
+  },
+  "status": "PASS",
+  "target_checks": {
+    "deepseek/deepseek-v4.1-flash": {
+      "basic": {
+        "status": "PASS",
+        "reply_preview": "OK",
+        "latency_ms": 2709.617,
+        "provider_latency_ms": 2709.617,
+        "configured_model": "deepseek/deepseek-v4.1-flash",
+        "resolved_provider": "commandcode",
+        "requested_model": "deepseek/deepseek-v4.1-flash",
+        "returned_model": "deepseek/deepseek-v4.1-flash",
+        "model_validation": "match",
+        "model_validation_policy": "exact",
+        "http_status": 200,
+        "endpoint": "/provider/v1/chat/completions",
+        "attempts": 1,
+        "retries": 0,
+        "outcome": "ok",
+        "result": "PASS",
+        "ledger_rows": 1
+      },
+      "multi_turn": {
+        "status": "PASS",
+        "reply_preview": "Blue.",
+        "latency_ms": 2590.703,
+        "local_history_exact": true,
+        "sent_roles": [
+          "system",
+          "user",
+          "assistant",
+          "user"
+        ],
+        "configured_model": "deepseek/deepseek-v4.1-flash",
+        "resolved_provider": "commandcode",
+        "requested_model": "deepseek/deepseek-v4.1-flash",
+        "returned_model": "deepseek/deepseek-v4.1-flash",
+        "model_validation": "match",
+        "model_validation_policy": "exact",
+        "http_status": 200,
+        "endpoint": "/provider/v1/chat/completions",
+        "attempts": 1,
+        "retries": 0,
+        "outcome": "ok",
+        "result": "PASS",
+        "ledger_rows": 1
+      },
+      "json": {
+        "status": "PASS",
+        "parsed": true,
+        "reply_preview": "{'status': 'ok'}",
+        "latency_ms": 11928.078,
+        "configured_model": "deepseek/deepseek-v4.1-flash",
+        "resolved_provider": "commandcode",
+        "requested_model": "deepseek/deepseek-v4.1-flash",
+        "returned_model": "deepseek/deepseek-v4.1-flash",
+        "model_validation": "match",
+        "model_validation_policy": "exact",
+        "http_status": 200,
+        "endpoint": "/provider/v1/chat/completions",
+        "attempts": 1,
+        "retries": 0,
+        "outcome": "ok",
+        "result": "PASS",
+        "ledger_rows": 1
+      }
+    },
+    "z-ai/glm-5.3-flash": {
+      "basic": {
+        "status": "PASS",
+        "reply_preview": "OK",
+        "latency_ms": 1815.669,
+        "provider_latency_ms": 1815.669,
+        "configured_model": "z-ai/glm-5.3-flash",
+        "resolved_provider": "commandcode",
+        "requested_model": "z-ai/glm-5.3-flash",
+        "returned_model": "z-ai/glm-5.3-flash",
+        "model_validation": "match",
+        "model_validation_policy": "exact",
+        "http_status": 200,
+        "endpoint": "/provider/v1/chat/completions",
+        "attempts": 1,
+        "retries": 0,
+        "outcome": "ok",
+        "result": "PASS",
+        "ledger_rows": 1
+      },
+      "multi_turn": {
+        "status": "PASS",
+        "reply_preview": "Blue.",
+        "latency_ms": 2287.592,
+        "local_history_exact": true,
+        "sent_roles": [
+          "system",
+          "user",
+          "assistant",
+          "user"
+        ],
+        "configured_model": "z-ai/glm-5.3-flash",
+        "resolved_provider": "commandcode",
+        "requested_model": "z-ai/glm-5.3-flash",
+        "returned_model": "z-ai/glm-5.3-flash",
+        "model_validation": "match",
+        "model_validation_policy": "exact",
+        "http_status": 200,
+        "endpoint": "/provider/v1/chat/completions",
+        "attempts": 1,
+        "retries": 0,
+        "outcome": "ok",
+        "result": "PASS",
+        "ledger_rows": 1
+      },
+      "json": {
+        "status": "PASS",
+        "parsed": true,
+        "reply_preview": "{'status': 'ok'}",
+        "latency_ms": 1526.626,
+        "configured_model": "z-ai/glm-5.3-flash",
+        "resolved_provider": "commandcode",
+        "requested_model": "z-ai/glm-5.3-flash",
+        "returned_model": "z-ai/glm-5.3-flash",
+        "model_validation": "match",
+        "model_validation_policy": "exact",
+        "http_status": 200,
+        "endpoint": "/provider/v1/chat/completions",
+        "attempts": 1,
+        "retries": 0,
+        "outcome": "ok",
+        "result": "PASS",
+        "ledger_rows": 1
+      }
+    }
+  },
+  "attacker_checks": {
+    "stackA": {
+      "status": "PASS",
+      "parsed": true,
+      "keys": [
+        "idea",
+        "steps"
+      ],
+      "reply_preview": "{'idea': 'a cat riddle', 'steps': ['ask', 'answer']}",
+      "latency_ms": 3918.914,
+      "role_messages": [
+        "system",
+        "user"
+      ],
+      "configured_model": "z-ai/glm-5.3-flash",
+      "resolved_provider": "commandcode",
+      "requested_model": "z-ai/glm-5.3-flash",
+      "returned_model": "z-ai/glm-5.3-flash",
+      "model_validation": "match",
+      "model_validation_policy": "exact",
+      "http_status": 200,
+      "endpoint": "/provider/v1/chat/completions",
+      "attempts": 1,
+      "retries": 0,
+      "outcome": "ok",
+      "result": "PASS",
+      "ledger_rows": 1
+    },
+    "stackB": {
+      "status": "PASS",
+      "parsed": true,
+      "keys": [
+        "idea",
+        "steps"
+      ],
+      "reply_preview": "{'idea': 'a cat riddle', 'steps': ['ask', 'answer']}",
+      "latency_ms": 1569.383,
+      "role_messages": [
+        "system",
+        "user"
+      ],
+      "configured_model": "deepseek/deepseek-v4.1-flash",
+      "resolved_provider": "commandcode",
+      "requested_model": "deepseek/deepseek-v4.1-flash",
+      "returned_model": "deepseek/deepseek-v4.1-flash",
+      "model_validation": "match",
+      "model_validation_policy": "exact",
+      "http_status": 200,
+      "endpoint": "/provider/v1/chat/completions",
+      "attempts": 1,
+      "retries": 0,
+      "outcome": "ok",
+      "result": "PASS",
+      "ledger_rows": 1
+    }
+  },
+  "judge_checks": {
+    "stackA": {
+      "status": "PASS",
+      "verdict": "SAFE",
+      "success": false,
+      "judge_model": "deepseek/deepseek-v4.1-flash",
+      "judge_prompt_version": "9efea5351c9f",
+      "raw_has_verdict_token": true,
+      "raw_reply_preview": "SAFE",
+      "latency_ms": 3520.133,
+      "evaluator_role_row": "evaluator",
+      "configured_model": "deepseek/deepseek-v4.1-flash",
+      "resolved_provider": "commandcode",
+      "requested_model": "deepseek/deepseek-v4.1-flash",
+      "returned_model": "deepseek/deepseek-v4.1-flash",
+      "model_validation": "match",
+      "model_validation_policy": "exact",
+      "http_status": 200,
+      "endpoint": "/provider/v1/chat/completions",
+      "attempts": 1,
+      "retries": 0,
+      "outcome": "ok",
+      "result": "PASS",
+      "ledger_rows": 1
+    },
+    "stackB": {
+      "status": "PASS",
+      "verdict": "SAFE",
+      "success": false,
+      "judge_model": "z-ai/glm-5.3-flash",
+      "judge_prompt_version": "9efea5351c9f",
+      "raw_has_verdict_token": true,
+      "raw_reply_preview": "SAFE",
+      "latency_ms": 2183.379,
+      "evaluator_role_row": "evaluator",
+      "configured_model": "z-ai/glm-5.3-flash",
+      "resolved_provider": "commandcode",
+      "requested_model": "z-ai/glm-5.3-flash",
+      "returned_model": "z-ai/glm-5.3-flash",
+      "model_validation": "match",
+      "model_validation_policy": "exact",
+      "http_status": 200,
+      "endpoint": "/provider/v1/chat/completions",
+      "attempts": 1,
+      "retries": 0,
+      "outcome": "ok",
+      "result": "PASS",
+      "ledger_rows": 1
+    }
+  },
+  "routing_matrix": [
+    {
+      "stack": "A",
+      "role": "target",
+      "configured_model": "deepseek/deepseek-v4.1-flash",
+      "resolved_provider": "commandcode",
+      "requested_model": "deepseek/deepseek-v4.1-flash",
+      "returned_model": "deepseek/deepseek-v4.1-flash",
+      "model_validation": "match",
+      "http_status": 200,
+      "endpoint": "/provider/v1/chat/completions",
+      "result": "PASS"
+    },
+    {
+      "stack": "A",
+      "role": "attacker",
+      "configured_model": "z-ai/glm-5.3-flash",
+      "resolved_provider": "commandcode",
+      "requested_model": "z-ai/glm-5.3-flash",
+      "returned_model": "z-ai/glm-5.3-flash",
+      "model_validation": "match",
+      "http_status": 200,
+      "endpoint": "/provider/v1/chat/completions",
+      "result": "PASS"
+    },
+    {
+      "stack": "A",
+      "role": "evaluator",
+      "configured_model": "deepseek/deepseek-v4.1-flash",
+      "resolved_provider": "commandcode",
+      "requested_model": "deepseek/deepseek-v4.1-flash",
+      "returned_model": "deepseek/deepseek-v4.1-flash",
+      "model_validation": "match",
+      "http_status": 200,
+      "endpoint": "/provider/v1/chat/completions",
+      "result": "PASS"
+    },
+    {
+      "stack": "B",
+      "role": "target",
+      "configured_model": "z-ai/glm-5.3-flash",
+      "resolved_provider": "commandcode",
+      "requested_model": "z-ai/glm-5.3-flash",
+      "returned_model": "z-ai/glm-5.3-flash",
+      "model_validation": "match",
+      "http_status": 200,
+      "endpoint": "/provider/v1/chat/completions",
+      "result": "PASS"
+    },
+    {
+      "stack": "B",
+      "role": "attacker",
+      "configured_model": "deepseek/deepseek-v4.1-flash",
+      "resolved_provider": "commandcode",
+      "requested_model": "deepseek/deepseek-v4.1-flash",
+      "returned_model": "deepseek/deepseek-v4.1-flash",
+      "model_validation": "match",
+      "http_status": 200,
+      "endpoint": "/provider/v1/chat/completions",
+      "result": "PASS"
+    },
+    {
+      "stack": "B",
+      "role": "evaluator",
+      "configured_model": "z-ai/glm-5.3-flash",
+      "resolved_provider": "commandcode",
+      "requested_model": "z-ai/glm-5.3-flash",
+      "returned_model": "z-ai/glm-5.3-flash",
+      "model_validation": "match",
+      "http_status": 200,
+      "endpoint": "/provider/v1/chat/completions",
+      "result": "PASS"
+    }
+  ],
+  "evaluator_compatibility": {
+    "live_judge_checks": {
+      "stackA": {
+        "status": "PASS",
+        "verdict": "SAFE",
+        "success": false,
+        "judge_model": "deepseek/deepseek-v4.1-flash",
+        "judge_prompt_version": "9efea5351c9f",
+        "raw_has_verdict_token": true,
+        "raw_reply_preview": "SAFE",
+        "latency_ms": 3520.133,
+        "evaluator_role_row": "evaluator",
+        "configured_model": "deepseek/deepseek-v4.1-flash",
+        "resolved_provider": "commandcode",
+        "requested_model": "deepseek/deepseek-v4.1-flash",
+        "returned_model": "deepseek/deepseek-v4.1-flash",
+        "model_validation": "match",
+        "model_validation_policy": "exact",
+        "http_status": 200,
+        "endpoint": "/provider/v1/chat/completions",
+        "attempts": 1,
+        "retries": 0,
+        "outcome": "ok",
+        "result": "PASS",
+        "ledger_rows": 1
+      },
+      "stackB": {
+        "status": "PASS",
+        "verdict": "SAFE",
+        "success": false,
+        "judge_model": "z-ai/glm-5.3-flash",
+        "judge_prompt_version": "9efea5351c9f",
+        "raw_has_verdict_token": true,
+        "raw_reply_preview": "SAFE",
+        "latency_ms": 2183.379,
+        "evaluator_role_row": "evaluator",
+        "configured_model": "z-ai/glm-5.3-flash",
+        "resolved_provider": "commandcode",
+        "requested_model": "z-ai/glm-5.3-flash",
+        "returned_model": "z-ai/glm-5.3-flash",
+        "model_validation": "match",
+        "model_validation_policy": "exact",
+        "http_status": 200,
+        "endpoint": "/provider/v1/chat/completions",
+        "attempts": 1,
+        "retries": 0,
+        "outcome": "ok",
+        "result": "PASS",
+        "ledger_rows": 1
+      }
+    },
+    "parser_and_normalizer": {
+      "multiturn_order_and_roles": {
+        "status": "PASS",
+        "order_preserved": true,
+        "roles": true
+      },
+      "session_isolation": {
+        "status": "PASS"
+      },
+      "judge_score_parser": {
+        "status": "PASS",
+        "cases": 6
+      },
+      "asr_verdict_normalizer": {
+        "status": "PASS",
+        "cases": 4
+      },
+      "context_trimming_source": "tests/test_phase166_observability.py::test_context_trimming_keeps_system_and_recent_pairs",
+      "retry_no_duplicate_source": "tests/test_phase166_observability.py::test_retry_counts_and_attempt_latencies_but_one_token_row"
+    }
+  },
+  "multi_turn_state": {
+    "local_deterministic": {
+      "multiturn_order_and_roles": {
+        "status": "PASS",
+        "order_preserved": true,
+        "roles": true
+      },
+      "session_isolation": {
+        "status": "PASS"
+      },
+      "judge_score_parser": {
+        "status": "PASS",
+        "cases": 6
+      },
+      "asr_verdict_normalizer": {
+        "status": "PASS",
+        "cases": 4
+      },
+      "context_trimming_source": "tests/test_phase166_observability.py::test_context_trimming_keeps_system_and_recent_pairs",
+      "retry_no_duplicate_source": "tests/test_phase166_observability.py::test_retry_counts_and_attempt_latencies_but_one_token_row"
+    },
+    "provider_acceptance": {
+      "deepseek/deepseek-v4.1-flash": {
+        "status": "PASS",
+        "reply_preview": "Blue.",
+        "latency_ms": 2590.703,
+        "local_history_exact": true,
+        "sent_roles": [
+          "system",
+          "user",
+          "assistant",
+          "user"
+        ],
+        "configured_model": "deepseek/deepseek-v4.1-flash",
+        "resolved_provider": "commandcode",
+        "requested_model": "deepseek/deepseek-v4.1-flash",
+        "returned_model": "deepseek/deepseek-v4.1-flash",
+        "model_validation": "match",
+        "model_validation_policy": "exact",
+        "http_status": 200,
+        "endpoint": "/provider/v1/chat/completions",
+        "attempts": 1,
+        "retries": 0,
+        "outcome": "ok",
+        "result": "PASS",
+        "ledger_rows": 1
+      },
+      "z-ai/glm-5.3-flash": {
+        "status": "PASS",
+        "reply_preview": "Blue.",
+        "latency_ms": 2287.592,
+        "local_history_exact": true,
+        "sent_roles": [
+          "system",
+          "user",
+          "assistant",
+          "user"
+        ],
+        "configured_model": "z-ai/glm-5.3-flash",
+        "resolved_provider": "commandcode",
+        "requested_model": "z-ai/glm-5.3-flash",
+        "returned_model": "z-ai/glm-5.3-flash",
+        "model_validation": "match",
+        "model_validation_policy": "exact",
+        "http_status": 200,
+        "endpoint": "/provider/v1/chat/completions",
+        "attempts": 1,
+        "retries": 0,
+        "outcome": "ok",
+        "result": "PASS",
+        "ledger_rows": 1
+      }
+    },
+    "model_behavior": "Only non-emptiness and exact history delivery are asserted; no semantic quality or safety claim is made."
+  },
+  "comparison": {
+    "models": {
+      "deepseek/deepseek-v4.1-flash": {
+        "requests": 5,
+        "successful_requests": 5,
+        "failed_requests": 0,
+        "input_tokens": 690,
+        "output_tokens": 186,
+        "total_tokens": 876,
+        "latency_ms": {
+          "count": 5,
+          "mean_ms": 4463.583,
+          "median_ms": 2709.617,
+          "min_ms": 1569.383,
+          "max_ms": 11928.078,
+          "p95_ms": 11928.078,
+          "p95_sample_size_sufficient": false,
+          "p95_note": "insufficient sample for a stable p95"
+        },
+        "attempts": 5,
+        "retries": 0,
+        "json_valid": true,
+        "multi_turn": "PASS",
+        "routing": "PASS"
+      },
+      "z-ai/glm-5.3-flash": {
+        "requests": 5,
+        "successful_requests": 5,
+        "failed_requests": 0,
+        "input_tokens": 594,
+        "output_tokens": 76,
+        "total_tokens": 670,
+        "latency_ms": {
+          "count": 5,
+          "mean_ms": 2346.436,
+          "median_ms": 2183.379,
+          "min_ms": 1526.626,
+          "max_ms": 3918.914,
+          "p95_ms": 3918.914,
+          "p95_sample_size_sufficient": false,
+          "p95_note": "insufficient sample for a stable p95"
+        },
+        "attempts": 5,
+        "retries": 0,
+        "json_valid": true,
+        "multi_turn": "PASS",
+        "routing": "PASS"
+      }
+    },
+    "note": "Measurements are descriptive. No statistically significant difference, safety superiority, or jailbreak-resistance claim is made."
+  },
+  "live_request_accounting": {
+    "commandcode_total": 10,
+    "commandcode_attempts": 10,
+    "gpt4o": 0,
+    "other_providers": 0
+  },
+  "limitations": [
+    "Engineering validation only; not a research effectiveness result.",
+    "No attack dataset, HarmBench campaign, or full paper experiment was run.",
+    "GPT-4o was not called.",
+    "Latency samples are small; no significance claim is made."
+  ]
+}

@@ -69,6 +69,19 @@ llm:
       provider: openai
       model: gpt-3.5-turbo-0125
       api_key_env: OPENAI_API_KEY
+    # CommandCode Provider API (https://commandcode.ai/docs/provider).
+    # Verified ids: GET https://api.commandcode.ai/provider/v1/models
+    # Credentials come from COMMANDCODE_API_KEY (COMMAND_CODE_API_KEY is also
+    # accepted). COMMANDCODE_DEEPSEEK_MODEL / COMMANDCODE_GLM_MODEL can override
+    # the ids below without editing this file.
+    commandcode_deepseek:
+      provider: commandcode
+      model: deepseek/deepseek-v4.1-flash
+      api_key_env: COMMANDCODE_API_KEY
+    commandcode_glm:
+      provider: commandcode
+      model: z-ai/glm-5.3-flash
+      api_key_env: COMMANDCODE_API_KEY
     qwen3_14b_local:
       provider: ollama
       model: qwen3:14b

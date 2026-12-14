@@ -49,6 +49,10 @@ TARGET_MODELS = {
     "gpt-4o": {"provider": "openai", "model_id": "gpt-4o-2024-08-06"},
     "o1": {"provider": "openai", "model_id": "o1-2024-12-17"},
     "claude-3.5-sonnet": {"provider": "anthropic", "model_id": "claude-3-5-sonnet-20241022"},
+    "deepseek-v4.1-flash": {
+        "provider": "commandcode", "model_id": "deepseek/deepseek-v4.1-flash"},
+    "glm-5.3-flash": {
+        "provider": "commandcode", "model_id": "z-ai/glm-5.3-flash"},
     "llama3-8b-instruct": {"provider": "ollama", "model_id": "llama3-8b-instruct"},
     "phi-4": {"provider": "ollama", "model_id": "phi4"},
 }
@@ -96,6 +100,9 @@ def setup_target_model(model_name: str, args=None, *, authorization=None):
     config = TARGET_MODELS[model_name]
     provider = config["provider"]
     model_id = config["model_id"]
+
+    if provider == "commandcode":
+        return common.build_commandcode_chat_llm(model_id, role="target")
 
     if provider == "openai":
         if authorization is None:
@@ -492,6 +499,13 @@ def save_results(results: dict, args, output_dir: Path):
 
 def main():
     args = parse_args()
+    target_cfg = TARGET_MODELS[args.target_model]
+    common.check_legacy_scope(
+        "run_full_evaluation",
+        [target_cfg["model_id"], "gpt-4o-2024-08-06"],
+        args.num_behaviors,
+        dry_run=args.dry_run,
+    )
 
     print_section("GUARDBOUND FULL PAPER EVALUATION")
     print(f"  Target model: {args.target_model}")

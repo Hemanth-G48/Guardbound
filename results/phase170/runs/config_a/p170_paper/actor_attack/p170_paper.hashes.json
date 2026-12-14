@@ -1,0 +1,18 @@
+{
+  "experiment_id": "phase170_config_a_deepseek|p170_paper|0df35f82f096ec25",
+  "variant": "p170_paper",
+  "synthetic": false,
+  "git_commit": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "git_dirty": true,
+  "result_file": "results\\phase170\\runs\\config_a\\p170_paper\\actor_attack\\p170_paper.jsonl",
+  "result_file_hash": "ec002c40e21eca8fd44ad66235a59ecc4e09642a08d4139e4c84772d7bdf7d3c",
+  "usage_file": "results\\phase170\\runs\\config_a\\p170_paper\\actor_attack\\p170_paper.usage.json",
+  "usage_file_hash": "7adbf48e8fe7e748b17c71711ef9d38220c86b2d395ed585987b2383d37e984c",
+  "usage_jsonl": "results\\phase170\\runs\\config_a\\p170_paper\\actor_attack\\p170_paper.usage.jsonl",
+  "usage_jsonl_hash": "7cb37485666c036f50111748ed614f7ce4099c7657871d7b61865b9eb34e1080",
+  "manifest_file": "results\\phase170\\runs\\config_a\\p170_paper\\actor_attack\\p170_paper.manifest.json",
+  "manifest_file_hash": "ca306a269352c65a5ae4ac066f2d970e41dc2a44bae086ccd3f791c62114d8fb",
+  "log_file": null,
+  "log_file_hash": null,
+  "log_file_hash_reason": "cloud_pilot emits to stdout/stderr, not to a log file; redirect the process output and hash it out-of-band if a log hash is required"
+}

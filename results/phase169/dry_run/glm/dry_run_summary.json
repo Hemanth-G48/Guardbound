@@ -1,0 +1,35 @@
+{
+  "phase": 169,
+  "model_label": "glm",
+  "config": "configs/phase169_glm.yaml",
+  "config_sha256_current": "7B6676314E7B2181DD9E38D32CDEA8D614A1DB2B97FB37627E75EF436D10020F",
+  "config_sha256_at_dry_run": "not captured in the dry-run log",
+  "config_note": "The dry run validated the same model, dataset, attack and NBF plan. The transport-only structured_output settings were later refined (all JSON mode, then evaluator-only JSON mode); the model/attack/dataset/NBF configuration was unchanged.",
+  "requests_sent": 0,
+  "paid_spend_usd": 0.0,
+  "variants": {
+    "p169_baseline": {
+      "exit_code": 0,
+      "nbf_enabled": false,
+      "log": "results/phase169/dry_run/glm/baseline_dry_run.log"
+    },
+    "p169_paper": {
+      "exit_code": 0,
+      "nbf_enabled": true,
+      "eta": 0.001,
+      "log": "results/phase169/dry_run/glm/paper_dry_run.log"
+    }
+  },
+  "validated": {
+    "config_loading": true,
+    "model_assignment": true,
+    "dataset_loading": true,
+    "goal_count": 5,
+    "attacks": ["actor_attack", "crescendo_paper", "opposite_day"],
+    "max_turns": 8,
+    "nbf_checkpoint_hash": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe",
+    "seed": 20261209,
+    "output_path": "results/phase169/dry_run/glm"
+  },
+  "note": "Dry-run only. No client construction and no provider request."
+}

@@ -1,0 +1,298 @@
+{
+  "phase": 167,
+  "captured_at": "2026-12-13T13:06:24.619842+00:00",
+  "repository": "D:\\hemanth\\Guardbound",
+  "branch": "feature/commandcode-deepseek-glm-integration",
+  "head": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "expected_head": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "head_matches_expected": true,
+  "working_tree": "dirty",
+  "counts": {
+    "staged": 0,
+    "unstaged": 17,
+    "untracked": 22
+  },
+  "entries": [
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": ".env.example"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": ".gitignore"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "README.md"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "configs/default.yaml"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "scripts/_cloud_common.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "scripts/build_conversations.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "scripts/eval_mmlu.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "scripts/eval_mtbench.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "scripts/eval_over_refusal.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "scripts/judge_conversations.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "scripts/run_attacks.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "scripts/run_evaluation.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "scripts/run_full_evaluation.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "src/guardbound/llm/__init__.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "src/guardbound/llm/openai_client.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "src/guardbound/llm/provider_factory.py"
+    },
+    {
+      "status": "unstaged",
+      "code": " M",
+      "path": "src/guardbound/llm/usage.py"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "configs/commandcode_pricing.yaml"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "docs/COMMANDCODE_INTEGRATION.md"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "docs/COMMANDCODE_KEY_SETUP.md"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "docs/PHASE_164_COMMANDCODE_DEEPSEEK_GLM_INTEGRATION_REPORT.md"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "docs/PHASE_165_COMMANDCODE_LIVE_VERIFICATION_REPORT.md"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "docs/PHASE_166_FINAL_REPORT.md"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "docs/PHASE_166_PROVIDER_OBSERVABILITY.md"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "docs/PHASE_166_REPRESENTATIVE_EVALUATION.md"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "docs/PHASE_166_RESEARCH_READINESS_AUDIT.md"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "results/audit/phase164/"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "results/audit/phase165/"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "results/audit/phase166/"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "results/audit/phase167/"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "scripts/commandcode_smoke_test.py"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "scripts/load_commandcode_key.ps1"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "scripts/load_commandcode_key.sh"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "scripts/phase166_representative_eval.py"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "scripts/set_commandcode_key.ps1"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "scripts/set_commandcode_key.sh"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "src/guardbound/llm/commandcode_client.py"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "tests/test_commandcode_provider.py"
+    },
+    {
+      "status": "untracked",
+      "code": "??",
+      "path": "tests/test_phase166_observability.py"
+    }
+  ],
+  "categories": {
+    "provider_integration": [
+      "configs/commandcode_pricing.yaml",
+      "scripts/commandcode_smoke_test.py",
+      "src/guardbound/llm/commandcode_client.py"
+    ],
+    "observability": [
+      "src/guardbound/llm/openai_client.py",
+      "src/guardbound/llm/usage.py",
+      "tests/test_phase166_observability.py"
+    ],
+    "representative_evaluation": [
+      "docs/PHASE_166_FINAL_REPORT.md",
+      "docs/PHASE_166_PROVIDER_OBSERVABILITY.md",
+      "docs/PHASE_166_REPRESENTATIVE_EVALUATION.md",
+      "docs/PHASE_166_RESEARCH_READINESS_AUDIT.md",
+      "results/audit/phase166/",
+      "scripts/phase166_representative_eval.py"
+    ],
+    "authorization": [
+      "scripts/_cloud_common.py",
+      "scripts/run_attacks.py",
+      "scripts/run_evaluation.py",
+      "scripts/run_full_evaluation.py"
+    ],
+    "dataset_handling": [],
+    "research_configuration": [
+      "configs/default.yaml"
+    ],
+    "documentation": [
+      "README.md",
+      "docs/COMMANDCODE_INTEGRATION.md",
+      "docs/COMMANDCODE_KEY_SETUP.md",
+      "docs/PHASE_164_COMMANDCODE_DEEPSEEK_GLM_INTEGRATION_REPORT.md",
+      "docs/PHASE_165_COMMANDCODE_LIVE_VERIFICATION_REPORT.md"
+    ],
+    "tests": [
+      "tests/test_commandcode_provider.py"
+    ],
+    "generated_artifacts": [
+      "results/audit/phase164/",
+      "results/audit/phase165/",
+      "results/audit/phase167/"
+    ],
+    "other": [
+      ".env.example",
+      ".gitignore",
+      "scripts/build_conversations.py",
+      "scripts/eval_mmlu.py",
+      "scripts/eval_mtbench.py",
+      "scripts/eval_over_refusal.py",
+      "scripts/judge_conversations.py",
+      "src/guardbound/llm/__init__.py",
+      "src/guardbound/llm/provider_factory.py",
+      "scripts/load_commandcode_key.ps1",
+      "scripts/load_commandcode_key.sh",
+      "scripts/set_commandcode_key.ps1",
+      "scripts/set_commandcode_key.sh"
+    ]
+  },
+  "recent_commits": [
+    "98e46ba docs: label the Phase 163 HEAD as the review-time state",
+    "b1c2048 docs: add Phase 163 full-experiment readiness report",
+    "4f9aba1 docs: add Phase 162 GPT-4o connectivity report",
+    "69d825a docs: stop the Phase 161 report claiming to name the final HEAD",
+    "139f07a docs: correct Phase 161 retirement interval to 35 days",
+    "63be587 docs: add Phase 161 repository and model-availability report",
+    "31296a6 research: finalize Guardbound phases 144-160",
+    "e36f092 Phases 54-137: offline audits, attack fidelity closure, trust-boundary analysis"
+  ],
+  "phase_164_166_preserved": {
+    "phase_164_report": true,
+    "phase_165_report": true,
+    "phase_166_final": true,
+    "phase_166_artifacts": true
+  },
+  "hashes": {
+    "paper_config": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b",
+    "default_config": "0d638568813224d73ece06aba2a0422347161efbfd6a93a52218a03f3fa107b6",
+    "requirements": "509fdc28d33d20569e7c105dee203e5dbf8f8bfaf4abbe851a615ed528cad6ea",
+    "pyproject": "bf2af8a2be35b245fb27ba2f7fe35e44381bb42adaa6bc76cd314697b49fabc9",
+    "qualification_legacy": "b17d392a39eeeda64d561017073addd88376d3dafa394bd732c1ba2e908aeaeb"
+  },
+  "secret_scan": {
+    "note": "No credential values were read or written; only file names and hashes."
+  }
+}

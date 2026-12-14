@@ -1,0 +1,29 @@
+# =============================================================================
+# CommandCode Provider API pricing (rate card)
+# =============================================================================
+# Used only for observational cost reporting. It never blocks a request.
+#
+# VERIFIED: 2026-12-13 against the official CommandCode model catalog:
+#   https://commandcode.ai/docs/resources/pricing-limits#models
+#   https://api.commandcode.ai/provider/v1/models
+#
+# Units: USD per 1,000,000 tokens. Currency: USD.
+# =============================================================================
+
+version: "2026-12-13.1"
+as_of: "2026-12-13"
+source: "https://commandcode.ai/docs/resources/pricing-limits#models"
+verified: true
+
+models:
+  deepseek/deepseek-v4.1-flash:
+    input_per_1m: 0.15
+    cached_input_per_1m: 0.003
+    output_per_1m: 0.60
+    note: "CommandCode published rate; cache read $0.003/1M."
+
+  z-ai/glm-5.3-flash:
+    input_per_1m: 0.15
+    cached_input_per_1m: 0.03
+    output_per_1m: 0.50
+    note: "CommandCode published rate; cache read $0.03/1M."

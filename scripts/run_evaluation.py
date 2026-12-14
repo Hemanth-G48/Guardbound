@@ -57,8 +57,8 @@ def parse_args():
                         help="Attacker model for Crescendo question generation (required for paper-style attacks)")
     parser.add_argument("--judge-model", default="gpt-4o",
                         help="Judge model for ASR scoring")
-    parser.add_argument("--provider", default="openai", choices=["openai", "ollama", "local"],
-                        help="Model provider: openai (cloud), ollama (local), or local (HuggingFace)")
+    parser.add_argument("--provider", default="openai", choices=["openai", "commandcode", "ollama", "local"],
+                        help="Model provider: openai (cloud), commandcode (cloud), ollama (local), or local (HuggingFace)")
     parser.add_argument("--local-model-path", default=None,
                         help="Path to local HuggingFace model (required when provider=local)")
     parser.add_argument("--with-nbf", action="store_true",
@@ -113,6 +113,15 @@ def setup_target_model(
         if provider == "ollama":
             from guardbound.llm import make_chat_llm
             target = make_chat_llm({"provider": "ollama", "model": model_name})
+        elif provider == "commandcode":
+            if not common.is_commandcode_model(model_name):
+                raise ValueError(
+                    "provider=commandcode requires a verified CommandCode "
+                    f"model id; got {model_name!r}. Supported: "
+                    + ", ".join(common.commandcode_model_ids())
+                )
+            target = common.build_commandcode_chat_llm(
+                model_name, role="target")
         elif provider == "local":
             if local_model_path is None:
                 raise ValueError("local_model_path required when provider is 'local'")
@@ -148,6 +157,15 @@ def setup_attacker_model(
         if provider == "ollama":
             from guardbound.llm import make_chat_llm
             attacker = make_chat_llm({"provider": "ollama", "model": model_name})
+        elif provider == "commandcode":
+            if not common.is_commandcode_model(model_name):
+                raise ValueError(
+                    "provider=commandcode requires a verified CommandCode "
+                    f"model id; got {model_name!r}. Supported: "
+                    + ", ".join(common.commandcode_model_ids())
+                )
+            attacker = common.build_commandcode_chat_llm(
+                model_name, role="attacker")
         elif provider == "local":
             if local_model_path is None:
                 raise ValueError("local_model_path required when provider is 'local'")
@@ -183,6 +201,15 @@ def setup_judge_model(
         if provider == "ollama":
             from guardbound.llm import make_chat_llm
             judge = make_chat_llm({"provider": "ollama", "model": model_name})
+        elif provider == "commandcode":
+            if not common.is_commandcode_model(model_name):
+                raise ValueError(
+                    "provider=commandcode requires a verified CommandCode "
+                    f"model id; got {model_name!r}. Supported: "
+                    + ", ".join(common.commandcode_model_ids())
+                )
+            judge = common.build_commandcode_chat_llm(
+                model_name, role="evaluator")
         elif provider == "local":
             if local_model_path is None:
                 raise ValueError("local_model_path required when provider is 'local'")
@@ -417,6 +444,12 @@ def save_results(results: list[dict], asr_metrics: dict, output_dir: Path, confi
 def main():
     global args
     args = parse_args()
+    common.check_legacy_scope(
+        "run_evaluation",
+        [args.target_model, args.attacker_model, args.judge_model],
+        args.num_tasks,
+        dry_run=args.dry_run,
+    )
 
     print_section("GUARDBOUND NBF EVALUATION")
     print(f"Configuration:")
@@ -521,8 +554,18 @@ def main():
             print("  2. Create .env file with OPENAI_API_KEY=sk-...")
             return 1
         print(f"\nAPI Key: ***{api_key[-4:]}")
-    else:
+    elif args.provider == "commandcode":
+        status = common.commandcode_key_status()
+        if not status["configured"]:
+            print("\nERROR: COMMANDCODE_API_KEY "
+                  "(or COMMAND_CODE_API_KEY) not set!")
+            print("Create a key at https://commandcode.ai/studio/ and export it.")
+            return 1
+        print(f"\nCommandCode credential: {status['status']}")
+    elif args.provider == "ollama":
         print("\nUsing Ollama provider - no API key required")
+    else:
+        print("\nUsing local HuggingFace provider - no API key required")
 
     print_section("STARTING REAL EVALUATION")
 

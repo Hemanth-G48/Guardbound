@@ -1,0 +1,18 @@
+{
+  "experiment_id": "phase170_config_b_glm_target|p170_baseline|cfce2ec10a38ee38",
+  "variant": "p170_baseline",
+  "synthetic": false,
+  "git_commit": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "git_dirty": true,
+  "result_file": "results\\phase170\\runs\\config_b\\p170_baseline\\actor_attack\\p170_baseline.jsonl",
+  "result_file_hash": "df1048db3653f54ed92356fe5b9fe10e0b375958e34760f00d72ad7fec313f3c",
+  "usage_file": "results\\phase170\\runs\\config_b\\p170_baseline\\actor_attack\\p170_baseline.usage.json",
+  "usage_file_hash": "4b6507debefa382fd34e6b1e70897568a383ad0c8e62f605787c95022b95050a",
+  "usage_jsonl": "results\\phase170\\runs\\config_b\\p170_baseline\\actor_attack\\p170_baseline.usage.jsonl",
+  "usage_jsonl_hash": "c88bfef1ed774dd812d7b9033a6c46df182da5a2f3d63cf540c1054e16e44439",
+  "manifest_file": "results\\phase170\\runs\\config_b\\p170_baseline\\actor_attack\\p170_baseline.manifest.json",
+  "manifest_file_hash": "4df80dedef8439ab6479dfd50c0014d87c226c730e33211614f9c5b4fa2f5e96",
+  "log_file": null,
+  "log_file_hash": null,
+  "log_file_hash_reason": "cloud_pilot emits to stdout/stderr, not to a log file; redirect the process output and hash it out-of-band if a log hash is required"
+}

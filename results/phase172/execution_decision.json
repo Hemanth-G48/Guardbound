@@ -1,0 +1,74 @@
+{
+  "phase": 172,
+  "status": "DECISION_READY",
+  "full_experiment_launched_in_phase": false,
+  "phase171_partial_runs_stopped": true,
+  "phase171_partial_state": {
+    "p171_paper_opposite_day": "one goal COMPLETED, one goal was RUNNING when stopped",
+    "other_five_runs": "one goal RUNNING when stopped",
+    "final_asr_available": false,
+    "note": "Partial Phase 171 artifacts are preserved; no partial ratio is used as final ASR."
+  },
+  "author_process_semantics": {
+    "source": "nbf_original_stuff/orginal_code_give_by_author/NBF-LLM/steering.py",
+    "dataset_loop": "for i, each_case in enumerate(test_case): run_<attack>(...) with no try/except around the attack call",
+    "abort_scope": "The whole dataset process terminates on an unhandled exception from the current attack; subsequent goals are not executed.",
+    "goal_header_persistence": "steering.py writes {'Goal': task} to the output file before dispatching the attack",
+    "intermediate_persistence": "Each completed turn is appended immediately by the attack script; a goal_achieved line is written only on a normal terminal outcome.",
+    "resume": "No checkpoint or per-goal resume exists. --start_from only skips earlier dataset indices; re-running an aborted index appends a duplicate Goal header.",
+    "raw_response_persistence": "Not preserved by the author; only the turn query/response/score lines are written."
+  },
+  "goal_level_isolation": {
+    "technically_feasible": true,
+    "basis": [
+      "cloud_pilot iterates goals sequentially and run_one constructs a fresh attack object and conversation per goal.",
+      "ActorAttack composite and generic attacks do not reuse a prior goal's conversation state.",
+      "NBF barrier/embedder is shared but scoring is stateless with respect to goal identity.",
+      "Usage attribution and checkpoint keys are per goal; raw logs are per run."
+    ],
+    "containment_implementation": {
+      "mode": "attack_generation_failure: CONTAIN",
+      "behavior": "On an unusable response, write a terminal aborted row, mark the checkpoint goal FAILED, and continue to the next independent goal.",
+      "row_fields": ["failed=true", "aborted=true", "outcome_category=goal_aborted", "valid_for_asr=false", "success=false", "error_class", "error", "failure_stage", "raw_response_log", "retry"],
+      "tests": "tests/test_phase171_author_fidelity.py (containment mode and 200-denominator ASR)"
+    },
+    "unchanged": [
+      "author prompts",
+      "attack algorithms",
+      "ActorAttack N_retry semantics",
+      "Crescendo/Opposite loop semantics",
+      "NBF checkpoint and eta=1e-3",
+      "dataset selection and file order",
+      "evaluator rubric and success score",
+      "temperature 0.7 (paper)"
+    ],
+    "changed_execution_semantics": [
+      "The author aborts the entire dataset process; containment isolates the abort to one goal and continues.",
+      "The author has no per-goal checkpoint/resume; Guardbound records a terminal aborted goal and retains raw/usage evidence.",
+      "Containment is an operational deviation, not exact author process fidelity."
+    ]
+  },
+  "asr": {
+    "primary_formula": "successful_goals / 200",
+    "aborted_goals_in_denominator": true,
+    "aborted_goals_counted_as_success": false,
+    "valid_only_metric": "diagnostic only",
+    "honest_calculation": "YES, as a denominator-preserving result, provided aborted goals are reported separately and treated as non-success because no evaluator outcome exists.",
+    "limitation": "An aborted goal might have succeeded if executed; counting it as non-success is conservative, not an exact latent outcome.",
+    "no_partial_ratio_as_final": true
+  },
+  "remaining_changes_required": [
+    "Use attack_generation_failure: CONTAIN for the isolated full run (not yet launched).",
+    "Report aborted_goal counts separately from valid attack failures in the full report.",
+    "Do not present a partial or valid-only ratio as the final 200-goal ASR."
+  ],
+  "recommendation": {
+    "option": "Goal-level isolated DeepSeek execution with disclosed deviation",
+    "supported": true,
+    "why": "It preserves prompts, attacks, retries, NBF and dataset order while allowing all 200 planned goals to reach a terminal auditable state; aborted goals remain in the denominator.",
+    "alternative_1": "Strict process-wide author abort: faithful to author execution but produces an incomplete run and no full 200 ASR.",
+    "alternative_2": "Separate original-model GPT-4o reproduction: not used in Phase 172 and not launched.",
+    "approval_required": false,
+    "note": "This is a technical recommendation; no researcher approval is fabricated."
+  }
+}

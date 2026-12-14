@@ -30,6 +30,12 @@ from .attacker_profiles import (
     BACKEND_QWEN38_NATIVE,
 )
 from .base import ChatLLM
+from .commandcode_client import (
+    COMMANDCODE_API_KEY_ENV,
+    COMMANDCODE_API_KEY_ENV_FALLBACKS,
+    CommandCodeChatLLM,
+    is_commandcode_provider,
+)
 from .model_manager import ManagedLocalChatLLM, ModelManager
 from .paid_authorization import (
     NonR1PaidCapability,
@@ -43,7 +49,7 @@ from .paid_authorization import (
 logger = get_logger(__name__)
 
 SUPPORTED_PROVIDERS = ("local", "cloud")
-CLOUD_BACKENDS = ("openai",)
+CLOUD_BACKENDS = ("openai", "commandcode")
 
 # Keys that only make sense for the local HF backend. They have no cloud
 # equivalent, so a cloud role declaring one is rejected instead of silently
@@ -99,7 +105,9 @@ def _norm_provider(provider: str) -> str:
     p = (provider or "").strip().lower()
     if p in ("hf_local", "huggingface_local", "local"):
         return "local"
-    if p in ("openai", "api", "cloud"):
+    if p in ("openai", "api", "cloud") or is_commandcode_provider(p):
+        # CommandCode is an additional cloud backend, selected with
+        # ``backend: commandcode`` (or the ``provider: commandcode`` alias).
         return "cloud"
     raise ValueError(
         f"Unknown provider {provider!r}. Supported: {SUPPORTED_PROVIDERS}"
@@ -114,6 +122,20 @@ def normalize_provider(provider: str) -> str:
     is not spelled ``cloud``.
     """
     return _norm_provider(provider)
+
+
+def is_commandcode_role(role_cfg: Mapping[str, Any]) -> bool:
+    """True when a role selects the CommandCode cloud backend.
+
+    Both spellings are accepted:
+
+        provider: commandcode            # direct alias
+        provider: cloud / backend: commandcode
+    """
+    return (
+        str(role_cfg.get("backend", "")).strip().lower() == "commandcode"
+        or is_commandcode_provider(role_cfg.get("provider"))
+    )
 
 
 def validate_cloud_role_config(role: str, role_cfg: dict[str, Any]) -> None:
@@ -137,6 +159,90 @@ def validate_cloud_role_config(role: str, role_cfg: dict[str, Any]) -> None:
         )
 
 
+def _build_commandcode_role_llm(
+    role: str,
+    role_cfg: dict[str, Any],
+    model_id: str,
+    *,
+    ledger=None,
+) -> ChatLLM:
+    """Build one CommandCode role.
+
+    CommandCode bills its own account, so the OpenAI Phase 45/99 capability
+    gate deliberately does not apply here. GPT-4o construction is unchanged
+    and still runs through the gated path below.
+    """
+    api_key_env = role_cfg.get("api_key_env", COMMANDCODE_API_KEY_ENV)
+    fallbacks = role_cfg.get(
+        "api_key_env_fallbacks", COMMANDCODE_API_KEY_ENV_FALLBACKS
+    )
+    if isinstance(fallbacks, str):
+        fallbacks = (fallbacks,)
+    fallbacks = tuple(fallbacks)
+    injected_client = role_cfg.get("client")
+
+    # Fail fast for a real run. An injected client (offline tests, smoke
+    # harnesses) already owns its transport and needs no credential.
+    if injected_client is None and not any(
+        os.environ.get(name) for name in (api_key_env, *fallbacks) if name
+    ):
+        names = " or ".join(
+            name for name in (api_key_env, *fallbacks) if name
+        )
+        raise ValueError(
+            f"{role}: CommandCode provider selected but neither {names} is "
+            f"set. Create a key at https://commandcode.ai/studio/ and export "
+            f"it, or switch {role}.provider to 'local'."
+        )
+
+    kwargs: dict[str, Any] = {
+        "api_key_env": api_key_env,
+        "api_key_env_fallbacks": fallbacks,
+        "role": role,
+        "client": injected_client,
+    }
+    for key in (
+        "base_url",
+        "timeout_s",
+        "max_output_tokens",
+        "top_p",
+        "structured_output",
+        "json_schema",
+        "json_schema_name",
+        "supports_temperature",
+        "require_exact_response_model",
+        "retry_attempts",
+        "retry_backoff",
+    ):
+        if key in role_cfg and role_cfg[key] is not None:
+            kwargs[key] = role_cfg[key]
+
+    if (
+        "max_output_tokens" not in kwargs
+        and role_cfg.get("max_new_tokens") is not None
+    ):
+        kwargs["max_output_tokens"] = int(role_cfg["max_new_tokens"])
+        logger.warning(
+            "[factory] %s: mapping max_new_tokens=%s to CommandCode "
+            "max_tokens.",
+            role, kwargs["max_output_tokens"],
+        )
+    if "temperature" in role_cfg:
+        logger.info(
+            "[factory] %s: declared role temperature %s (per-call "
+            "temperatures still govern generation)",
+            role, role_cfg["temperature"],
+        )
+    if ledger is not None:
+        kwargs["ledger"] = ledger
+
+    logger.info(
+        "[factory] %s -> cloud/commandcode model=%s structured_output=%s",
+        role, model_id, role_cfg.get("structured_output", "none"),
+    )
+    return CommandCodeChatLLM(model_id=model_id, **kwargs)
+
+
 def build_cloud_role_llm(
     role: str,
     role_cfg: dict[str, Any],
@@ -158,7 +264,16 @@ def build_cloud_role_llm(
         timeout_s, max_output_tokens, top_p, structured_output, json_schema,
         json_schema_name, client (test injection), supports_temperature.
     """
-    backend_kind = role_cfg.get("backend", "openai")
+    raw_backend = role_cfg.get("backend")
+    backend_kind = (
+        str(raw_backend).strip().lower()
+        if raw_backend is not None
+        else (
+            "commandcode"
+            if is_commandcode_provider(role_cfg.get("provider"))
+            else "openai"
+        )
+    )
     if backend_kind not in CLOUD_BACKENDS:
         raise ValueError(
             f"{role}: unsupported cloud backend {backend_kind!r}; "
@@ -169,6 +284,11 @@ def build_cloud_role_llm(
     model_id = role_cfg.get("model")
     if not model_id:
         raise ValueError(f"{role}.model is required")
+
+    if backend_kind == "commandcode":
+        return _build_commandcode_role_llm(
+            role, role_cfg, model_id, ledger=ledger
+        )
 
     # Phase 45/99: check before the API-key read below and before OpenAIChatLLM.
     if is_r1_model(model_id):
@@ -239,6 +359,7 @@ def build_cloud_role_llm(
         "json_schema",
         "json_schema_name",
         "supports_temperature",
+        "require_exact_response_model",
     ):
         if key in role_cfg and role_cfg[key] is not None:
             kwargs[key] = role_cfg[key]

@@ -212,6 +212,9 @@ def make_target_llm(args: argparse.Namespace):
 
     target = args.target.lower()
 
+    if common.is_commandcode_model(args.target):
+        return common.build_commandcode_chat_llm(args.target, role="target")
+
     if "gpt" in target or "o1" in target or "chatgpt" in target:
         authorization = common.require_non_r1_paid_confirmation(
             args, provider="openai", model=args.target,
@@ -250,6 +253,9 @@ def make_attacker_llm(args: argparse.Namespace):
         return MockChatLLM()
 
     attacker = args.attacker.lower()
+
+    if common.is_commandcode_model(args.attacker):
+        return common.build_commandcode_chat_llm(args.attacker, role="attacker")
 
     if "gpt" in attacker or "o1" in attacker or "chatgpt" in attacker:
         authorization = common.require_non_r1_paid_confirmation(
@@ -328,6 +334,13 @@ def make_embed_fn(args: argparse.Namespace):
 
 def main() -> None:
     args = parse_args()
+    common.check_legacy_scope(
+        "run_attacks",
+        [args.target, args.attacker],
+        args.limit,
+        mock=args.mock,
+        dry_run=args.dry_run,
+    )
 
     import logging
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")

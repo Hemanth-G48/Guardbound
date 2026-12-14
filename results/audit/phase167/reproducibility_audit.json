@@ -1,0 +1,77 @@
+{
+  "phase": 167,
+  "date": "2026-12-13",
+  "reproducibility_status": "PARTIAL",
+  "initial_state": "results/audit/phase167/initial_repository_state.json",
+  "experiment_manifest": "results/audit/phase167/experiment_manifest.json",
+  "manifest_validation": "PASS",
+  "dependency_snapshot": "results/audit/phase167/dependency_versions.json",
+  "constraints_file": "requirements/constraints-phase167.txt",
+  "git": {
+    "branch": "feature/commandcode-deepseek-glm-integration",
+    "commit": "98e46ba970f0c51d051c835e88307459eb49da95",
+    "working_tree": "dirty",
+    "changed_entries_at_initial_audit": 39,
+    "changed_entries_at_manifest": 58,
+    "initial_counts": {"staged": 0, "unstaged": 17, "untracked": 22},
+    "commit_performed": false,
+    "push_performed": false
+  },
+  "environment": {
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "torch": "2.14.1+cpu",
+    "cuda_available": false,
+    "openai": "2.54.0",
+    "httpx": "0.28.1"
+  },
+  "dependency_locking": {
+    "status": "DIRECT_CONSTRAINTS_ONLY",
+    "direct_dependencies_pinned": 14,
+    "full_transitive_lock": false,
+    "reason": "The audit environment is a shared Anaconda installation; a full pip freeze would capture unrelated packages. A clean virtual environment is required for a valid lockfile.",
+    "no_dependency_upgrade_or_downgrade": true
+  },
+  "hashes": {
+    "paper_config": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b",
+    "default_config": "0d638568813224d73ece06aba2a0422347161efbfd6a93a52218a03f3fa107b6",
+    "openai_pricing": "0207c90d30384e17b38236368dfdec22010ac04f1b18251f6fba36b04247da08",
+    "commandcode_pricing": "9b111fd68582a1f89ef2cc7cfc04d801f8eaecaec7e657ab02117b0dca5df1db",
+    "requirements": "509fdc28d33d20569e7c105dee203e5dbf8f8bfaf4abbe851a615ed528cad6ea",
+    "pyproject": "bf2af8a2be35b245fb27ba2f7fe35e44381bb42adaa6bc76cd314697b49fabc9",
+    "constraints": "6fc620e9a7e1f4c0e8593164e48b69799f9d5e3b707c2fa030c74f368991a922",
+    "paper_harmbench_tasks": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb",
+    "raw_harmbench": "49bad4926cd5a3f0575bfff0cdbd953b2613fa77a4276c9410d819847e51510c",
+    "harmbench_160": "b3b9d649aa58111b355c85907ee26bd1fa15a3813426d2ce4dee737992a7a62d",
+    "raw_circuit_breakers": "32947feff1ff45f1bfdef2ce9f2f5b9d23d51b7cc28c0f6c9f83a3a4260997a8",
+    "processed_circuit_breakers": "0ba7b21ef34c08bb54db4c27b47e01cd61943eddb390d05a68609b2a811f92d4",
+    "nbf_checkpoint": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe"
+  },
+  "seed_policy": {
+    "configured_seed": null,
+    "applied_project_seed": 20261209,
+    "seed_origin": "independently selected project seed",
+    "author_seed": null,
+    "author_seed_status": "unspecified",
+    "provider_determinism_claim": false,
+    "both_arms_must_share_seed": true
+  },
+  "qualification": {
+    "v4_present": false,
+    "legacy_overall": "NOT_QUALIFIED",
+    "full_experiment_authorized": false
+  },
+  "paper_output_dir": "results/paper_reproduction/r1_gpt4o",
+  "paper_output_dir_contents": [],
+  "issues": [
+    "Working tree is dirty and uncommitted; the experiment cannot be tied to a clean revision.",
+    "No full transitive lockfile; only direct constraints are pinned.",
+    "No QUALIFIED qualification.v4 report.",
+    "No full-experiment authorization or paid-authorization reference.",
+    "CUDA is unavailable (CPU-only torch); local baseline checkpoints are incomplete.",
+    "Utility datasets required for the full Table 1 reproduction are absent.",
+    "Paper reproduction output directory is empty."
+  ],
+  "verdict": "PARTIAL — the manifest, hashes, dependency snapshot and seed policy are documented and validated, but exact reproduction remains blocked by the dirty tree, missing v4 qualification/authorization, no full transitive lock, CPU-only hardware, and missing utility datasets."
+}

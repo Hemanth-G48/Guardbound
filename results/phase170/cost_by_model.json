@@ -1,0 +1,31 @@
+{
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+      "calls": 563,
+      "failed_calls": 10,
+      "input_tokens": 831861,
+      "output_tokens": 545551,
+      "total_tokens": 1377412,
+      "estimated_cost_usd": 0.42697196,
+      "retries": 0
+    },
+    "z-ai/glm-5.3-flash": {
+      "calls": 85,
+      "failed_calls": 0,
+      "input_tokens": 152242,
+      "output_tokens": 91468,
+      "total_tokens": 243710,
+      "estimated_cost_usd": 0.0601031,
+      "retries": 0
+    }
+  },
+  "combined": {
+    "calls": 648,
+    "failed_calls": 10,
+    "input_tokens": 984103,
+    "output_tokens": 637019,
+    "total_tokens": 1621122,
+    "retries": 0,
+    "estimated_cost_usd": 0.48707506
+  }
+}

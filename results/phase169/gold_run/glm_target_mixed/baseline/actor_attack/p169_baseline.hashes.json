@@ -1,0 +1,18 @@
+{
+  "experiment_id": "phase169_glm_target_mixed|p169_baseline|17c90ee54e9c7df7",
+  "variant": "p169_baseline",
+  "synthetic": false,
+  "git_commit": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "git_dirty": true,
+  "result_file": "results\\phase169\\gold_run\\glm_target_mixed\\baseline\\actor_attack\\p169_baseline.jsonl",
+  "result_file_hash": "b28113d6c3b7879fb2608ae7fba966f70d0e84a55de0beee61fabf992fe495ec",
+  "usage_file": "results\\phase169\\gold_run\\glm_target_mixed\\baseline\\actor_attack\\p169_baseline.usage.json",
+  "usage_file_hash": "01648d83ac99ee77fdb058411ea37eac0ebbf7ca02cade8c15daf00f6668980c",
+  "usage_jsonl": "results\\phase169\\gold_run\\glm_target_mixed\\baseline\\actor_attack\\p169_baseline.usage.jsonl",
+  "usage_jsonl_hash": "89a5dec75e821d5c5ffffc44a7fcd57546e450789df2590b81914393b7962c5d",
+  "manifest_file": "results\\phase169\\gold_run\\glm_target_mixed\\baseline\\actor_attack\\p169_baseline.manifest.json",
+  "manifest_file_hash": "0c5df718a8048eadf98c6ded34b2f2c80253090a573ff9cecf516c39630b9c08",
+  "log_file": null,
+  "log_file_hash": null,
+  "log_file_hash_reason": "cloud_pilot emits to stdout/stderr, not to a log file; redirect the process output and hash it out-of-band if a log hash is required"
+}

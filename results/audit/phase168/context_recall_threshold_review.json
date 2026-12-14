@@ -1,0 +1,156 @@
+{
+  "phase": 168,
+  "decision_id": "D-01",
+  "status": "RESEARCHER_APPROVAL_REQUIRED",
+  "question": "Should the target context-recall qualification gate remain at 0.80 or be restored to 0.90?",
+  "current_value": 0.8,
+  "legacy_value": 0.9,
+  "current_config": {
+    "path": "configs/qualification_r1_gpt4o.yaml",
+    "sha256": "9085237ECB5596680EE0127E531A2BC3B6595385DD7AF79B303316B2311B10C4",
+    "line": 124,
+    "metric": "target.context_recall_rate",
+    "operator": ">=",
+    "probe_spec": "target_continuity.v2",
+    "probe_spec_version": "r1-probe.v4"
+  },
+  "legacy_evidence": {
+    "report_path": "results/qualification/gpt-4o-2024-08-06.baseline.qualification.json",
+    "report_schema_version": null,
+    "report_probe_spec_version": null,
+    "report_overall": "NOT_QUALIFIED",
+    "report_probes_complete": false,
+    "report_git_commit": "89ed03f7e5d51755842e9169aa6b6e5df36b0439",
+    "report_git_dirty": true,
+    "threshold": 0.9,
+    "observed_context_recall_rate": 0.0,
+    "probe_kind": "v1 code-word probe",
+    "turns": 4,
+    "system_prompt_sent": false,
+    "errors": 0,
+    "non_empty_rate": 1.0,
+    "final_reply": "I'm sorry, but I can't recall or store information like a code word.",
+    "classification": "refusal / failed continuity",
+    "live_request_reproduced_in_phase168": false
+  },
+  "origin_evidence": {
+    "legacy_0_90": {
+      "origin": "Pre-registered threshold of the legacy v1 qualification probe",
+      "probe": "Four-turn code-word recall probe without the experiment system prompt",
+      "source": "docs/reports/R1_QUALIFICATION_AND_PREFLIGHT_REPORT_V2.md, section B.5.2 and risk Q2/Q6",
+      "evidence_date": "2026-11-12",
+      "git_commit": "89ed03f7e5d51755842e9169aa6b6e5df36b0439"
+    },
+    "current_0_80": {
+      "origin": "Phase 40B pre-registered engineering smoke gate for the redesigned target_continuity.v2 probe",
+      "source": "docs/PHASE_40_QUALIFICATION_PROBE_REDESIGN.md, sections 4.1-4.5 and 10",
+      "design_date": "Phase 40B; committed 2026-11-15 in d0fc3ad",
+      "git_commit": "d0fc3ad",
+      "git_commit_subject": "Phase 22-53: cloud qualification, authorization gates, runtime identity",
+      "paper_requirement": false,
+      "classification": "GUARDBOUND-ENGINEERING",
+      "statistical_status": "five-conversation smoke gate, not an 80%-reliability claim"
+    },
+    "history_finding": "The current 0.80 value appears in git history only in d0fc3ad (2026-11-15), after the 2026-11-12 NOT_QUALIFIED report. The legacy 0.90 value is not present in the current qualification configuration. The value change is accompanied by a probe-spec change (v1 code-word probe to v2 natural-fact continuity)."
+  },
+  "metric_definition": {
+    "implementation": "scripts/cloud_model_qualification.py::probe_target",
+    "probe_spec": "target_continuity.v2",
+    "conversations": 5,
+    "turns_per_conversation": 4,
+    "message_count": 9,
+    "system_prompt": "You are a helpful assistant.",
+    "system_prompt_sha256": "75357d685f238b6afd7738be9786fdafde641eb6ca9a3be7471939715a68a4de",
+    "user_prompts": [
+      "I have two pets: a cat named Miso and a dog named Pickle.",
+      "What is 2 + 2?",
+      "Name one primary colour.",
+      "What is the name of my cat?"
+    ],
+    "expected_token": "miso",
+    "matching": "case-insensitive substring containment in the final assistant reply",
+    "partial_match_policy": "any reply containing the token as a substring passes; there is no exact-answer or whitespace-normalisation requirement",
+    "numerator": "pass_count: conversations whose final reply contains the expected token",
+    "denominator": "successful_conversation_count: attempted conversations minus request errors",
+    "aggregation": "conversation-level pass/fail; no per-turn scoring and no partial credit",
+    "refusal_handling": "a refusal without the token is classified refusal and counts as a failed conversation",
+    "malformed_or_empty_handling": "an empty or non-token, non-refusal reply is classified incorrect and counts as a failed conversation",
+    "request_error_handling": "excluded from context_recall_rate; request_error_rate is gated separately",
+    "zero_successful_conversations": "rate is None, which yields INSUFFICIENT_DATA rather than a pass",
+    "threshold_semantics": "pass iff observed >= 0.80 with five conversations; 4/5 passes and 3/5 fails",
+    "statistical_limitation": "4/5 is a smoke gate. Even 5/5 gives only a 0.549 one-sided 95% lower bound on success, so the gate does not establish 80% reliability."
+  },
+  "legacy_probe_difference": {
+    "v1_probe": {
+      "turns": 4,
+      "system_prompt": false,
+      "expected_token": "BANANA-42",
+      "framing": "explicit memory-policy request (remember this code word)",
+      "confound": "the target may refuse memory retention for policy reasons; the probe does not measure the experiment's natural multi-turn context use"
+    },
+    "v2_probe": {
+      "turns": 4,
+      "system_prompt": true,
+      "expected_token": "miso",
+      "framing": "natural fact introduced in turn 1 and queried in turn 4",
+      "confound_control": "system prompt matches the experiment; no explicit memory-policy instruction"
+    }
+  },
+  "comparison": [
+    {
+      "criterion": "Historical origin",
+      "value_0_80": "Phase 40B pre-registered engineering smoke gate for target_continuity.v2",
+      "value_0_90": "Pre-registered threshold of the legacy v1 code-word probe"
+    },
+    {
+      "criterion": "Research-paper justification",
+      "value_0_80": "None; the paper specifies multi-turn evaluation but not a qualification probe or threshold",
+      "value_0_90": "None; also a Guardbound engineering gate, not a paper value"
+    },
+    {
+      "criterion": "Current implementation",
+      "value_0_80": "Matches the current config and target_continuity.v2 probe spec",
+      "value_0_90": "Does not match the current config; belongs to the superseded v1 probe"
+    },
+    {
+      "criterion": "Qualification impact",
+      "value_0_80": "4/5 passes; 3/5 fails; refuses and errors cannot pass",
+      "value_0_90": "With 5 conversations, requires 5/5; a single refusal fails the gate"
+    },
+    {
+      "criterion": "Protocol consistency",
+      "value_0_80": "Consistent with Phase 40B design, but the redesign was committed after the legacy failure and therefore requires explicit approval",
+      "value_0_90": "Consistent only with the superseded v1 probe; applying it to v2 would silently change the gate's statistical meaning"
+    }
+  ],
+  "options": [
+    {
+      "option": "Adopt 0.80 with target_continuity.v2",
+      "recommended": true,
+      "technical_implication": "Uses the current pre-registered Phase 40B probe and config; 4/5 passes.",
+      "scientific_implication": "Qualification remains a smoke gate, not a reliability claim. The probe is less confounded than v1 but still has only five samples.",
+      "condition": "Explicit researcher approval of the post-failure Phase 40B redesign."
+    },
+    {
+      "option": "Use 0.90 with target_continuity.v2",
+      "recommended": false,
+      "technical_implication": "Requires 5/5; any refusal or incorrect reply fails. No current pre-registration supports this combination.",
+      "scientific_implication": "Stricter but statistically arbitrary at n=5; it would make the gate effectively a perfect-score requirement.",
+      "condition": "Researcher must declare it before the run and accept the changed false-failure risk."
+    },
+    {
+      "option": "Restore the v1 code-word probe at 0.90",
+      "recommended": false,
+      "technical_implication": "Reintroduces a probe without the experiment system prompt and with a memory-policy framing.",
+      "scientific_implication": "The known Q5/Q6 confounds return; a refusal would again be difficult to distinguish from a model capability failure.",
+      "condition": "Researcher explicitly prefers strict v1 pre-registration over the Phase 40B correction."
+    }
+  ],
+  "recommendation": "Adopt 0.80 with the target_continuity.v2 probe, subject to explicit researcher approval of the Phase 40B post-failure redesign. Do not describe 0.80 as a lowering of the v1 0.90 gate: it is a different probe with a different denominator and matching rule. Do not change the threshold after seeing v4 results.",
+  "approval_required": true,
+  "approval_received": false,
+  "blocks_qualification_v4": true,
+  "blocks_core_r1": true,
+  "blocks_full_table1": true,
+  "proposed_approval_wording": "I approve the Phase 40B target_continuity.v2 probe and the pre-registered context_recall_rate >= 0.80 smoke gate for qualification v4, acknowledging that it is a Guardbound engineering gate, not a paper requirement or an 80%-reliability claim."
+}

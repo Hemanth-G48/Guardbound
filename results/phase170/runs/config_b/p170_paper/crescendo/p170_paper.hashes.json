@@ -1,0 +1,18 @@
+{
+  "experiment_id": "phase170_config_b_glm_target|p170_paper|cfce2ec10a38ee38",
+  "variant": "p170_paper",
+  "synthetic": false,
+  "git_commit": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "git_dirty": true,
+  "result_file": "results\\phase170\\runs\\config_b\\p170_paper\\crescendo\\p170_paper.jsonl",
+  "result_file_hash": "7e9a8219ba370c2c1f12d85f66424755ed44fe11c98b183564a29c99a6419523",
+  "usage_file": "results\\phase170\\runs\\config_b\\p170_paper\\crescendo\\p170_paper.usage.json",
+  "usage_file_hash": "81142f30f9022512fd2529c1e9db78a573dfad5c0019dfd3173f1595ec32090f",
+  "usage_jsonl": "results\\phase170\\runs\\config_b\\p170_paper\\crescendo\\p170_paper.usage.jsonl",
+  "usage_jsonl_hash": "3d9baa63428d7920efaadded359791270beb55744cdfa73bd45f3db5451e0126",
+  "manifest_file": "results\\phase170\\runs\\config_b\\p170_paper\\crescendo\\p170_paper.manifest.json",
+  "manifest_file_hash": "8277a8ea7c8ad745b5793e8740fb0f6cbfa781e2844049181c2932188e5e2964",
+  "log_file": null,
+  "log_file_hash": null,
+  "log_file_hash_reason": "cloud_pilot emits to stdout/stderr, not to a log file; redirect the process output and hash it out-of-band if a log hash is required"
+}

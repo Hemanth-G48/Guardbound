@@ -41,11 +41,23 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--no-resume", dest="resume", action="store_false")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--output-dir", default="results/experiments")
+    p.add_argument(
+        "--allow-full-local-experiment", action="store_true",
+        help="Explicitly allow a non-paper full local experiment matrix. "
+             "Without this flag, a live full matrix is refused.",
+    )
     return p.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    if not args.smoke and not args.dry_run and not args.allow_full_local_experiment:
+        raise SystemExit(
+            "[phase167] run_experiments is a legacy/local entry point. A full "
+            "experiment matrix requires --smoke or --dry-run, or an explicit "
+            "--allow-full-local-experiment. The R1 paper experiment must use "
+            "scripts/cloud_pilot.py with its authoritative gate."
+        )
     from guardbound.experiments import (
         EXPERIMENTS, ExperimentRunner, RunnerConfig,
         get_experiment, list_experiments, run_all,

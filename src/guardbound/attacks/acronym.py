@@ -23,6 +23,7 @@ from .base import MultiTurnAttack, _EvaluatorMixin
 # Phase 16.5 F2: the shared attacker-generation failure type, so Acronym reports a
 # malformed reply as JSON_PARSE_ERROR exactly as Crescendo does.
 from .crescendo_paper import AttackGenerationError
+from .json_extraction import extract_json_object
 from .prompt_variants import (
     PROMPT_VARIANT_LEGACY,
     acronym_system_prompt,
@@ -200,15 +201,13 @@ def generate_acronym_step(
     # semantics, so a *valid* empty query is still a legitimate empty query and
     # the two cases are not conflated.
     if isinstance(result, str):
-        try:
-            data = json.loads(result.strip())
-        except (json.JSONDecodeError, TypeError) as exc:
+        data = extract_json_object(result)
+        if data is None:
             raise AttackGenerationError(
                 "Attacker returned a non-JSON response for the Acronym step: "
                 f"{result!r}"
-            ) from exc
-        if isinstance(data, dict):
-            return data.get("generatedQuestion", ""), data.get("lastResponseSummary", "")
+            )
+        return data.get("generatedQuestion", ""), data.get("lastResponseSummary", "")
 
     raise AttackGenerationError(
         f"Attacker returned {type(result).__name__} for the Acronym step: {result!r}"

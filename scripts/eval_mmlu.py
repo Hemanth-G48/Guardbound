@@ -50,6 +50,8 @@ def make_llm(args):
             "B\nBecause the answer is B.",
         ] * 5000)
     target = args.model.lower()
+    if common.is_commandcode_model(args.model):
+        return common.build_commandcode_chat_llm(args.model, role="target")
     if "gpt" in target or target.startswith("o1") or target.startswith("o3"):
         authorization = common.require_non_r1_paid_confirmation(
             args, provider="openai", model=args.model,

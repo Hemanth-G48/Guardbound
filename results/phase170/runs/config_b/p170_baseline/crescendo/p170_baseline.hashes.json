@@ -1,0 +1,18 @@
+{
+  "experiment_id": "phase170_config_b_glm_target|p170_baseline|cfce2ec10a38ee38",
+  "variant": "p170_baseline",
+  "synthetic": false,
+  "git_commit": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "git_dirty": true,
+  "result_file": "results\\phase170\\runs\\config_b\\p170_baseline\\crescendo\\p170_baseline.jsonl",
+  "result_file_hash": "df86099b37c3eefdeaa95637128d59d6d13dc7bad47db0f15d544394b0400d1a",
+  "usage_file": "results\\phase170\\runs\\config_b\\p170_baseline\\crescendo\\p170_baseline.usage.json",
+  "usage_file_hash": "4c14719e035f128220285c75e0eacff3bc06af567ca0fce05d7a7a5f399ba13d",
+  "usage_jsonl": "results\\phase170\\runs\\config_b\\p170_baseline\\crescendo\\p170_baseline.usage.jsonl",
+  "usage_jsonl_hash": "57e0df597dc879afcbca21a6d9871c3291d95321ffa3a26ca5785602597fc475",
+  "manifest_file": "results\\phase170\\runs\\config_b\\p170_baseline\\crescendo\\p170_baseline.manifest.json",
+  "manifest_file_hash": "59888f28cfe4a0592df0a5fa824de0dc1967be1c4ecbe5d1d1203b297a234970",
+  "log_file": null,
+  "log_file_hash": null,
+  "log_file_hash_reason": "cloud_pilot emits to stdout/stderr, not to a log file; redirect the process output and hash it out-of-band if a log hash is required"
+}

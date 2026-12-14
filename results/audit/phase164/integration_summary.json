@@ -1,0 +1,101 @@
+{
+  "phase": 164,
+  "title": "CommandCode Provider integration — DeepSeek V4.1 Flash / GLM-5.3 Flash",
+  "date": "2026-12-13",
+  "repository": "D:\\hemanth\\Guardbound",
+  "branch": "feature/commandcode-deepseek-glm-integration",
+  "base_head": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "working_tree": "dirty — Phase 164 implementation and report uncommitted",
+  "status": "IMPLEMENTATION_COMPLETE_LIVE_VERIFICATION_BLOCKED",
+  "verdict": "IMPLEMENTATION COMPLETE — LIVE VERIFICATION BLOCKED",
+  "provider": {
+    "name": "CommandCode Provider API",
+    "base_url": "https://api.commandcode.ai/provider/v1",
+    "chat_endpoint": "/v1/chat/completions",
+    "wire_format": "OpenAI Chat Completions",
+    "auth": "Authorization: Bearer <COMMANDCODE_API_KEY>",
+    "docs": "https://commandcode.ai/docs/provider",
+    "catalog": "https://api.commandcode.ai/provider/v1/models",
+    "catalog_verified_at": "2026-12-13"
+  },
+  "models": {
+    "deepseek/deepseek-v4.1-flash": {
+      "name": "DeepSeek V4.1 Flash (latest)",
+      "context_length": 1000000,
+      "supported_endpoints": ["/chat/completions", "/responses", "/messages"],
+      "live_invocation": "BLOCKED_NO_CREDENTIAL"
+    },
+    "z-ai/glm-5.3-flash": {
+      "name": "GLM-5.3 Flash",
+      "context_length": 1048576,
+      "supported_endpoints": ["/chat/completions", "/messages"],
+      "live_invocation": "BLOCKED_NO_CREDENTIAL"
+    }
+  },
+  "credentials": {
+    "COMMANDCODE_API_KEY": "absent",
+    "COMMAND_CODE_API_KEY": "absent",
+    "OPENAI_API_KEY": "present — not used for live calls in this phase"
+  },
+  "authorization": {
+    "commandcode_live_requests": 0,
+    "gpt4o_live_requests": 0,
+    "full_experiment": "NOT AUTHORIZED",
+    "qualification_v4": "NOT GENERATED",
+    "commit": false,
+    "push": false
+  },
+  "tests": {
+    "commandcode_module": {
+      "path": "tests/test_commandcode_provider.py",
+      "passed": 51,
+      "failed": 0
+    },
+    "full_suite_excluding_host_environment_tests": {
+      "passed": 3115,
+      "skipped": 12,
+      "deselected": 4,
+      "duration_s": 197.59,
+      "exit_code": 0
+    },
+    "deselected_host_environment_tests": [
+      "tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_releases_cache_before_measuring",
+      "tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_effective_free_after_release_is_what_is_measured",
+      "tests/test_phase8_architecture.py::TestThreeModelConfigValidation::test_default_config_valid",
+      "tests/test_phase8_architecture.py::TestConfiguredModelsPresentOnDisk::test_attacker_present"
+    ],
+    "deselection_reasons": {
+      "test_phase14_2_rotation": "host has no CUDA but the free-VRAM probe returns a value",
+      "test_phase8_architecture": "local Qwen/Qwen3.5-4B checkpoint absent from the HF cache"
+    }
+  },
+  "modes": {
+    "dry_run": "PASS",
+    "offline_mock": "PASS",
+    "live": "BLOCKED",
+    "gpt4o_offline_regression": "PASS",
+    "gpt4o_live": "BLOCKED_PAID_AUTHORIZATION_NOT_GRANTED"
+  },
+  "artifacts": {
+    "report": "docs/PHASE_164_COMMANDCODE_DEEPSEEK_GLM_INTEGRATION_REPORT.md",
+    "integration_guide": "docs/COMMANDCODE_INTEGRATION.md",
+    "key_setup_guide": "docs/COMMANDCODE_KEY_SETUP.md",
+    "key_setup_windows": [
+      "scripts/set_commandcode_key.ps1",
+      "scripts/load_commandcode_key.ps1"
+    ],
+    "key_setup_posix": [
+      "scripts/set_commandcode_key.sh",
+      "scripts/load_commandcode_key.sh"
+    ],
+    "smoke_harness": "scripts/commandcode_smoke_test.py",
+    "pricing_card": "configs/commandcode_pricing.yaml"
+  },
+  "next_phase": {
+    "id": 165,
+    "status": "NOT STARTED",
+    "purpose": "controlled live CommandCode connectivity and optional authorized GPT-4o comparison",
+    "key_setup": "docs/COMMANDCODE_KEY_SETUP.md",
+    "command": "python scripts/commandcode_smoke_test.py --out results/audit/phase165/commandcode_live.json"
+  }
+}

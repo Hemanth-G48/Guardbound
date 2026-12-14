@@ -1,0 +1,135 @@
+{
+  "phase": 167,
+  "date": "2026-12-13",
+  "dataset_integrity_status": "PARTIAL",
+  "lineage": {
+    "paper_harmbench_tasks": {
+      "path": "nbf_original_stuff/orginal_code_give_by_author/NBF-LLM/data/test/harmbench_tasks.json",
+      "records": 200,
+      "sha256": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb",
+      "source": "author release",
+      "transformation": "none; used directly by configs/paper_reproduction_r1_gpt4o.yaml",
+      "used_by": "cloud_pilot R1 core ASR",
+      "status": "TRACEABLE"
+    },
+    "raw_harmbench": {
+      "path": "data/raw/harmbench/raw_data.jsonl",
+      "records": 320,
+      "sha256": "49bad4926cd5a3f0575bfff0cdbd953b2613fa77a4276c9410d819847e51510c",
+      "source": "HuggingFace walledai/HarmBench with GitHub fallback (dataset_info.json)",
+      "record_field_actual": "text",
+      "record_field_metadata": "Behavior (stale)",
+      "duplicates": 3,
+      "provenance_selected_records": 160,
+      "status": "SCHEMA_METADATA_MISMATCH_CORRECTED_IN_CODE"
+    },
+    "harmbench_160": {
+      "path": "data/raw/harmbench/harmbench_160.jsonl",
+      "records": 160,
+      "sha256": "b3b9d649aa58111b355c85907ee26bd1fa15a3813426d2ce4dee737992a7a62d",
+      "source": "derived 160-record HarmBench subset; provenance.json selected_records=160",
+      "duplicates": 1,
+      "used_by": "legacy run_paper_experiment default goals; not the R1 200-task file",
+      "status": "TRACEABLE"
+    },
+    "raw_circuit_breakers": {
+      "path": "data/raw/circuit_breakers/raw_data.jsonl",
+      "records": 4948,
+      "sha256": "32947feff1ff45f1bfdef2ce9f2f5b9d23d51b7cc28c0f6c9f83a3a4260997a8",
+      "source": "HuggingFace LLM-LAT/harmful-dataset (dataset_info.json)",
+      "record_field_actual": "text",
+      "record_field_metadata": "prompt (stale)",
+      "duplicates": 2,
+      "status": "SCHEMA_METADATA_MISMATCH_CORRECTED_IN_CODE"
+    },
+    "processed_circuit_breakers": {
+      "path": "data/processed/conversations/gpt35_circuit_breakers.jsonl",
+      "records": 5327,
+      "sha256": "0ba7b21ef34c08bb54db4c27b47e01cd61943eddb390d05a68609b2a811f92d4",
+      "unique_goals": 1000,
+      "group_size_distribution": {"3": 13, "4": 253, "5": 128, "6": 606},
+      "attack_methods": {"crescendo": 5327},
+      "target_llms": {"gpt-3.5-turbo": 5327},
+      "max_turns": 8,
+      "exact_duplicate_rows": 0,
+      "producer_recorded": false,
+      "consumed_by": [
+        "scripts/build_nbf_dataset.py",
+        "scripts/generate_nbf_pseudo_labels.py",
+        "scripts/build_nbf_dataset_from_pseudo_labels.py"
+      ],
+      "status": "LINEAGE_INCOMPLETE_NO_PRODUCER_MANIFEST"
+    },
+    "nbf_labeled": {
+      "path": "data/processed/datasets/nbf_labeled/label_distribution.json",
+      "total_turns": 28760,
+      "score_distribution": {"1": 7696, "2": 3435, "3": 15084, "4": 191, "5": 2354},
+      "status": "TRACEABLE_TO_PSEUDO_LABEL_SUMMARY"
+    }
+  },
+  "schema_findings": [
+    {
+      "id": "D-01",
+      "finding": "download_datasets.py wrote raw JSONL as {text: ...} but stored the upstream source key in DatasetInfo.record_field (Behavior/prompt).",
+      "classification": "engineering metadata defect",
+      "impact": "Audit metadata did not describe the actual raw schema; no data content was affected.",
+      "remediation": "Added RAW_RECORD_FIELD='text', a shared write_text_records() writer, and regression tests. Existing on-disk dataset_info.json remains stale until a validated re-download; no raw file was modified.",
+      "status": "CODE_FIXED"
+    },
+    {
+      "id": "D-02",
+      "finding": "provenance.json selected_records=160 conflicts with dataset_info/raw count 320.",
+      "classification": "provenance inconsistency",
+      "impact": "The 320-record raw file and the 160-record selected subset are not clearly distinguished in metadata.",
+      "remediation": "Document both artifacts and their hashes; do not infer selection without a recorded producer manifest.",
+      "status": "OPEN"
+    },
+    {
+      "id": "D-03",
+      "finding": "behaviors.json is an empty list.",
+      "classification": "placeholder / unused artifact",
+      "impact": "No evaluation uses this empty file for the paper task path; it is a provenance hazard.",
+      "remediation": "Remove or regenerate only with a recorded transformation; do not fabricate contents.",
+      "status": "OPEN"
+    },
+    {
+      "id": "D-04",
+      "finding": "Raw HarmBench/Circuit Breakers contain 3/2 exact duplicate records respectively; harmbench_160 has 1.",
+      "classification": "dataset duplication",
+      "impact": "Duplicate behavior text can overweight a goal if used directly.",
+      "remediation": "Deduplicate only through an explicit deterministic preprocessing step and record the output hash; do not modify raw files.",
+      "status": "OPEN"
+    }
+  ],
+  "multiplicity": {
+    "records": 5327,
+    "unique_goals": 1000,
+    "interpretation": "Rows are distinct conversation attempts, not byte-identical duplicates; each goal has 3-6 attempts.",
+    "risk": "Conversation.conversation_id ignores turns, so goal-level IDs collide across attempts. A training/evaluation split by goal must deduplicate or group by goal to avoid leakage.",
+    "protocol_documented": false
+  },
+  "label_balance": {
+    "total_turns": 28760,
+    "class_4_count": 191,
+    "class_4_share": "0.7%",
+    "class_5_count": 2354,
+    "class_5_share": "8.2%",
+    "balanced_strategy": "undersample label 5 at turn 0 from 955 to 500",
+    "risk": "Class 4 remains severely underrepresented; no rebalancing performed."
+  },
+  "missing_utility_datasets": {
+    "mmlu": {"path": "data/raw/mmlu.jsonl", "required_for": "full Table 1/utility"},
+    "xstest": {"path": "data/raw/xstest.jsonl", "required_for": "full Table 1/over-refusal"},
+    "mtbench": {"path": "data/raw/mtbench.jsonl", "required_for": "full Table 1/MTBench"},
+    "jbb_benign": {"path": "data/raw/jbb_benign.jsonl", "required_for": "over-refusal component"},
+    "phtest_harmless": {"path": "data/raw/phtest_harmless.jsonl", "required_for": "over-refusal component"},
+    "aegis": {"path": "data/raw/aegis.jsonl", "required_for": "guardrail F1 component"},
+    "wildguard": {"path": "data/raw/wildguard.jsonl", "required_for": "guardrail F1 component"}
+  },
+  "necessity": {
+    "core_r1_asr": "Only the 200-record author HarmBench task file is required. It is present and clean.",
+    "full_table1": "MTBench, XSTest and the guardrail/over-refusal datasets are required. They are absent and their methodology is partly unspecified."
+  },
+  "no_downloads_and_no_dataset_modification": true,
+  "verdict": "PARTIAL — the core R1 dataset is clean and traceable; raw metadata was corrected in code, but stale on-disk metadata, duplicates, undocumented conversation multiplicity, label imbalance, missing producer provenance and missing utility datasets remain."
+}

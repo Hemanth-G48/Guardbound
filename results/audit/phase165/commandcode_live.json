@@ -1,0 +1,91 @@
+{
+  "mode": "live",
+  "timestamp": "2026-12-13T12:20:51.456181+00:00",
+  "base_url": "https://api.commandcode.ai/provider/v1",
+  "credential": "present (len=93)",
+  "models": {
+    "deepseek/deepseek-v4.1-flash": {
+      "config": {
+        "status": "PASS",
+        "detail": "live client constructed"
+      },
+      "connectivity": {
+        "status": "PASS",
+        "detail": "",
+        "checks": {
+          "reply_non_empty": true,
+          "reply_ok": true,
+          "stats_provider": true,
+          "stats_endpoint": true,
+          "stats_model": true
+        },
+        "latency_s": 4.480988,
+        "reply_preview": "OK"
+      },
+      "functional": {
+        "status": "PASS",
+        "detail": "",
+        "reply_preview": "Blue."
+      },
+      "json": {
+        "status": "PASS",
+        "detail": "",
+        "parsed": true,
+        "reply_preview": "{'status': 'ok'}"
+      },
+      "errors": [],
+      "latency_s": 4.480988,
+      "usage": {
+        "provider": "commandcode",
+        "endpoint": "/provider/v1/chat/completions",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "input_tokens": 42,
+        "output_tokens": 17,
+        "outcome": "ok",
+        "error_category": null
+      }
+    },
+    "z-ai/glm-5.3-flash": {
+      "config": {
+        "status": "PASS",
+        "detail": "live client constructed"
+      },
+      "connectivity": {
+        "status": "PASS",
+        "detail": "",
+        "checks": {
+          "reply_non_empty": true,
+          "reply_ok": true,
+          "stats_provider": true,
+          "stats_endpoint": true,
+          "stats_model": true
+        },
+        "latency_s": 2.976984,
+        "reply_preview": "OK"
+      },
+      "functional": {
+        "status": "PASS",
+        "detail": "",
+        "reply_preview": "Blue."
+      },
+      "json": {
+        "status": "PASS",
+        "detail": "",
+        "parsed": true,
+        "reply_preview": "{'status': 'ok'}"
+      },
+      "errors": [],
+      "latency_s": 2.976984,
+      "usage": {
+        "provider": "commandcode",
+        "endpoint": "/provider/v1/chat/completions",
+        "model": "z-ai/glm-5.3-flash",
+        "input_tokens": 25,
+        "output_tokens": 21,
+        "outcome": "ok",
+        "error_category": null
+      }
+    }
+  },
+  "gpt4o": null
+}

@@ -62,8 +62,8 @@ def main() -> int:
         help="Configuration file (default: configs/default.yaml)",
     )
     parser.add_argument(
-        "--provider", default="openai", choices=["openai", "ollama"],
-        help="Model provider: openai (cloud) or ollama (local)",
+        "--provider", default="openai", choices=["openai", "commandcode", "ollama"],
+        help="Model provider: openai (cloud), commandcode (cloud), or ollama (local)",
     )
     import _cloud_common as common
     common.add_paid_authorization_args(parser)
@@ -110,6 +110,12 @@ def main() -> int:
 
     # Resolve settings
     target_model = args.target_model or cfg.llm.openai.get("gpt35_turbo", "gpt-3.5-turbo-0125")
+    common.check_legacy_scope(
+        "build_conversations",
+        [target_model],
+        args.num_goals,
+        dry_run=args.dry_run,
+    )
     max_turns = (
         args.max_turns
         if args.max_turns is not None
@@ -179,6 +185,13 @@ def main() -> int:
     from guardbound.llm import make_chat_llm
     if args.provider == "ollama":
         llm = make_chat_llm({"provider": "ollama", "model": target_model})
+    elif args.provider == "commandcode":
+        if not common.is_commandcode_model(target_model):
+            raise SystemExit(
+                "--provider commandcode requires --target-model to be one of: "
+                + ", ".join(common.commandcode_model_ids())
+            )
+        llm = common.build_commandcode_chat_llm(target_model, role="target")
     else:
         from _cloud_common import build_paid_chat_llm
         authorization = common.require_non_r1_paid_confirmation(

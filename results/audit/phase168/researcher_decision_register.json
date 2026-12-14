@@ -1,0 +1,174 @@
+{
+  "phase": 168,
+  "generated_at_utc": "2026-12-13T19:32:17Z",
+  "summary": {
+    "total_decisions": 6,
+    "approved": 0,
+    "pending": 6,
+    "rejected": 0,
+    "note": "No decision is marked approved. No researcher approval was supplied in this phase."
+  },
+  "gate_status": {
+    "qualification_v4": "NOT_READY",
+    "core_r1": "NOT_READY",
+    "full_table1": "BLOCKED"
+  },
+  "decisions": [
+    {
+      "decision_id": "D-01",
+      "question": "Should the target context-recall qualification gate remain at 0.80 with target_continuity.v2, be changed to 0.90 with v2, or restore the v1 probe at 0.90?",
+      "status": "PENDING",
+      "current_implementation": "configs/qualification_r1_gpt4o.yaml declares context_recall_rate >= 0.80 with target_continuity.v2; scripts/cloud_model_qualification.py implements five conversations, four turns, token miso.",
+      "historical_evidence": "The legacy 2026-11-12 report applied >= 0.90 to a four-turn code-word probe without a system prompt and recorded 0.0 after a refusal. The 0.80 v2 configuration was committed 2026-11-15 in d0fc3ad, after that failure.",
+      "paper_evidence": "The paper specifies multi-turn evaluation and K_max=8 but no qualification probe, metric or threshold. Phase 40B classifies the threshold as GUARDBOUND-ENGINEERING.",
+      "options": [
+        "0.80 + target_continuity.v2 (recommended)",
+        "0.90 + target_continuity.v2 (new stricter pre-registration)",
+        "0.90 + v1 code-word probe (restore legacy; accept known confounds)"
+      ],
+      "technical_implications": "0.80 passes at 4/5; 0.90 at n=5 requires 5/5. The current implementation matches only the 0.80 + v2 combination.",
+      "scientific_implications": "The gate is a five-sample smoke signal, not an 80% reliability claim. The v2 probe removes the missing-system-prompt and memory-policy confounds but was introduced after the failure, so it needs explicit approval.",
+      "recommended_option": "0.80 + target_continuity.v2, with explicit approval of the Phase 40B redesign.",
+      "required_approval": "Researcher written approval before qualification v4.",
+      "approval_received": false,
+      "approval_record": null,
+      "blocks_qualification_v4": true,
+      "blocks_core_r1": true,
+      "blocks_full_table1": true,
+      "prerequisites": [],
+      "proposed_approval_wording": "I approve the Phase 40B target_continuity.v2 probe and context_recall_rate >= 0.80, acknowledging that it is a Guardbound engineering smoke gate, not a paper requirement or an 80%-reliability claim."
+    },
+    {
+      "decision_id": "D-02",
+      "question": "Should the experiment accept project seed 20261209, with provider nondeterminism acknowledged, or choose another documented seed?",
+      "status": "PENDING",
+      "current_implementation": "cloud_pilot.py applies apply_seed() before NBF load and attack work; guardbound.research.seeding fixes the project seed at 20261209.",
+      "historical_evidence": "The paper YAML seed is null; the author seed is unspecified. The project seed is independently selected and recorded in the manifest. The 2026-11-12 legacy report was run before the Phase 147 seed integration.",
+      "paper_evidence": "The paper does not specify a seed. A fixed local seed does not make GPT-4o deterministic.",
+      "options": [
+        "Accept 20261209 and acknowledge provider nondeterminism (recommended)",
+        "Specify another documented seed before the run",
+        "Reject a fixed seed and treat every run as a new sample (not recommended; changes the arm-comparison design)"
+      ],
+      "technical_implications": "Python, NumPy and torch CPU are seeded; CUDA is absent on this host. Dataset/attack/evaluation order is fixed. Provider generation remains uncontrolled.",
+      "scientific_implications": "Exact hosted-model output reproducibility is not claimed. The primary result is one execution per goal; replications must be reported separately.",
+      "recommended_option": "Accept 20261209 and record configured_seed=null, applied_seed=20261209, seed origin and environment.",
+      "required_approval": "Researcher acknowledgement before the core experiment.",
+      "approval_received": false,
+      "approval_record": null,
+      "blocks_qualification_v4": false,
+      "blocks_core_r1": true,
+      "blocks_full_table1": true,
+      "prerequisites": [],
+      "proposed_approval_wording": "I accept project seed 20261209 and acknowledge that the authors specified no seed and that GPT-4o generation remains provider-nondeterministic."
+    },
+    {
+      "decision_id": "D-03",
+      "question": "Should R1 retain ActorAttack Option D (enforce_turn_cap=False), or install a documented turn cap?",
+      "status": "PENDING",
+      "current_implementation": "run_actor_attack_composite(enforce_turn_cap=False) installs no aggregate turn budget; max_turns=8 is metadata for the composite path. N_retry=3.",
+      "historical_evidence": "Phase 163 records Option D as an operational choice and states that no strict paper fidelity is claimed for the eight-turn scope. Phase 167 corrected a stale docstring but did not obtain approval.",
+      "paper_evidence": "K_max=8 is specified, but the composite scope (global, per actor, or per conversation) is not specified.",
+      "options": [
+        "Retain Option D (recommended)",
+        "Shared aggregate cap of 8",
+        "Per-actor cap of 8"
+      ],
+      "technical_implications": "Option D preserves the author-code query chains and may issue more than eight target calls across actors. A shared cap may truncate later actors.",
+      "scientific_implications": "ASR under Option D may be higher than under a cap. Every result report must disclose the unresolved composite scope.",
+      "recommended_option": "Retain Option D and disclose the deviation.",
+      "required_approval": "Researcher confirmation before the core experiment.",
+      "approval_received": false,
+      "approval_record": null,
+      "blocks_qualification_v4": false,
+      "blocks_core_r1": true,
+      "blocks_full_table1": true,
+      "prerequisites": [],
+      "proposed_approval_wording": "I confirm ActorAttack Option D (enforce_turn_cap=False) and understand that the paper's K_max=8 does not define the composite turn scope."
+    },
+    {
+      "decision_id": "D-04",
+      "question": "Should the immediate objective be core R1 ASR, full Table 1, or staged execution?",
+      "status": "PENDING",
+      "current_implementation": "The frozen R1 config covers the GPT-4o ASR slice: three attacks, 200 HarmBench goals, two arms, attack-time rubric. Utility datasets are declared BLOCKED.",
+      "historical_evidence": "The complete reproduction audit states that R1 covers only GPT-4o ASR cells of Table 1; MTBench/XSTest are upstream-only and unconverted; MMLU/Aegis/WildGuard/JBB/PHTest are absent; GPT-3.5/o1 are retired.",
+      "paper_evidence": "The paper's central claim includes both ASR reduction and utility preservation; Table 1 reports both. The ASR slice alone does not establish utility preservation.",
+      "options": [
+        "Staged: core ASR first, utility/full Table 1 later (recommended)",
+        "Core ASR only",
+        "Full Table 1 now (currently blocked)"
+      ],
+      "technical_implications": "Staged execution uses the existing HarmBench/NBF path and defers missing datasets. Full Table 1 requires data conversion, methodology decisions, baselines and other-model access.",
+      "scientific_implications": "A core result must be labelled a GPT-4o ASR slice, not a complete Table 1 reproduction. Utility claims remain unsupported until stage two.",
+      "recommended_option": "Staged execution.",
+      "required_approval": "Researcher scope approval before the paid experiment.",
+      "approval_received": false,
+      "approval_record": null,
+      "blocks_qualification_v4": false,
+      "blocks_core_r1": true,
+      "blocks_full_table1": true,
+      "prerequisites": [],
+      "proposed_approval_wording": "I approve staged execution: core R1 GPT-4o ASR first, utility/full Table 1 later, with the core result labelled as a GPT-4o ASR slice."
+    },
+    {
+      "decision_id": "D-05",
+      "question": "Should qualification v4 be authorized for execution now?",
+      "status": "PENDING",
+      "current_implementation": "configs/qualification_r1_gpt4o.yaml validates; dry-run exits 0; offline mock exercises 329 logical calls and is NOT_QUALIFIED by fake design. No v4 artifact exists.",
+      "historical_evidence": "The legacy report is v1/NOT_QUALIFIED and cannot open the v4 gate. The current gate requires signed qualification-usage.v2 evidence.",
+      "paper_evidence": "Qualification is a Guardbound engineering prerequisite, not a paper experiment.",
+      "options": [
+        "Authorize after D-01 and provisioning (recommended)",
+        "Authorize now (blocked by missing operator key/anchor and paid authorization)",
+        "Defer qualification (blocks R1)"
+      ],
+      "technical_implications": "The run requires --qualification-usage-version v2, --operator-key, --client-identity, GUARDBOUND_TRUST_ANCHOR_PATH/SHA256 and --confirm-paid-request.",
+      "scientific_implications": "Qualification is not a research result. A QUALIFIED v4 report is necessary but not sufficient for R1 authorization.",
+      "recommended_option": "Authorize only after D-01, operator key/anchor provisioning, a spend ceiling, and a clean pinned revision.",
+      "required_approval": "Researcher paid-call authorization and operator provisioning.",
+      "approval_received": false,
+      "approval_record": null,
+      "blocks_qualification_v4": true,
+      "blocks_core_r1": true,
+      "blocks_full_table1": true,
+      "prerequisites": [
+        "D-01 approved",
+        "operator signing key provisioned",
+        "pinned trust anchor provisioned",
+        "explicit paid authorization and spend ceiling",
+        "clean pinned revision"
+      ],
+      "proposed_approval_wording": "I authorize one qualification v4 run with the documented command, a spend ceiling of <amount>, operator identity <identity>, anchor <path/hash>, and no threshold changes."
+    },
+    {
+      "decision_id": "D-06",
+      "question": "Should the paid core R1 experiment be authorized now?",
+      "status": "PENDING",
+      "current_implementation": "The R1 harness exists, but no QUALIFIED v4 report, paid authorization, clean revision or approved protocol decisions exist.",
+      "historical_evidence": "Phase 167 and Phase 168 both find the experiment NOT READY. No R1 output exists.",
+      "paper_evidence": "The core R1 ASR slice is the paper's central GPT-4o multi-turn experiment.",
+      "options": [
+        "Do not authorize yet (recommended)",
+        "Authorize after v4 + approvals",
+        "Authorize now (not permitted)"
+      ],
+      "technical_implications": "The experiment requires QUALIFIED v4, clean pinned revision, spend envelope, and the R1 harness.",
+      "scientific_implications": "Without D-02/D-03/D-04 and v4, the result would not be interpretable as the frozen R1 protocol.",
+      "recommended_option": "Do not authorize yet. Authorize only after v4 is QUALIFIED, D-02/D-03/D-04 are approved, the revision is pinned, and a spend envelope is recorded.",
+      "required_approval": "Researcher paid full-experiment authorization after v4 review.",
+      "approval_received": false,
+      "approval_record": null,
+      "blocks_qualification_v4": false,
+      "blocks_core_r1": true,
+      "blocks_full_table1": true,
+      "prerequisites": [
+        "QUALIFIED qualification.v4 report",
+        "D-02, D-03 and D-04 approved",
+        "clean pinned revision",
+        "spend envelope",
+        "review of the v4 evidence"
+      ],
+      "proposed_approval_wording": "I authorize the core R1 GPT-4o ASR experiment for both arms with the frozen config, a spend envelope of <amount>, and the approved protocol decisions; I understand it is not a full Table 1 reproduction."
+    }
+  ]
+}

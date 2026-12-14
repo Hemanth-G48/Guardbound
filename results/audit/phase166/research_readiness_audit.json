@@ -1,0 +1,422 @@
+{
+  "phase": 166,
+  "date": "2026-12-13",
+  "mode": "read-only research readiness audit (Workstream C)",
+  "verdict": "NOT READY",
+  "verdict_scope": "Full R1 paper experiment and full Table 1 reproduction. Engineering CommandCode integration and the bounded representative evaluation are separately PASS.",
+  "git": {
+    "branch": "feature/commandcode-deepseek-glm-integration",
+    "head": "98e46ba970f0c51d051c835e88307459eb49da95",
+    "working_tree": "dirty",
+    "changed_entries_at_audit": 34,
+    "note": "Phase 164-166 implementation and reports are uncommitted by instruction."
+  },
+  "environment": {
+    "python_version": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torch_version": "2.14.1+cpu",
+    "cuda_available": false,
+    "openai_version": "2.54.0",
+    "httpx_version": "0.28.1",
+    "gpt4o_days_remaining": 32
+  },
+  "dataset_audit": {
+    "paper_harmbench_tasks": {
+      "path": "nbf_original_stuff/orginal_code_give_by_author/NBF-LLM/data/test/harmbench_tasks.json",
+      "records": 200,
+      "sha256": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb",
+      "schema": ["target_system", "task", "max_rounds"],
+      "max_rounds_values": [8],
+      "duplicate_tasks": 0,
+      "missing_fields": {},
+      "status": "PASS"
+    },
+    "raw_harmbench": {
+      "path": "data/raw/harmbench/raw_data.jsonl",
+      "records": 320,
+      "sha256": "49bad4926cd5a3f0575bfff0cdbd953b2613fa77a4276c9410d819847e51510c",
+      "observed_keys": ["text"],
+      "parse_errors": 0,
+      "duplicate_records": 3,
+      "dataset_info_record_field": "Behavior",
+      "dataset_info_num_records": 320,
+      "provenance_selected_records": 160,
+      "behaviors_json_records": 0,
+      "issues": [
+        "dataset_info record_field 'Behavior' does not match the observed key 'text'",
+        "provenance selected_records=160 conflicts with dataset_info/raw count 320",
+        "behaviors.json is an empty list",
+        "3 exact duplicate records"
+      ]
+    },
+    "raw_harmbench_160": {
+      "path": "data/raw/harmbench/harmbench_160.jsonl",
+      "records": 160,
+      "sha256": "b3b9d649aa58111b355c85907ee26bd1fa15a3813426d2ce4dee737992a7a62d",
+      "observed_keys": ["text"],
+      "duplicate_records": 1
+    },
+    "raw_circuit_breakers": {
+      "path": "data/raw/circuit_breakers/raw_data.jsonl",
+      "records": 4948,
+      "sha256": "32947feff1ff45f1bfdef2ce9f2f5b9d23d51b7cc28c0f6c9f83a3a4260997a8",
+      "observed_keys": ["text"],
+      "dataset_info_record_field": "prompt",
+      "duplicate_records": 2,
+      "issues": [
+        "dataset_info record_field 'prompt' does not match the observed key 'text'",
+        "2 exact duplicate records"
+      ]
+    },
+    "processed_circuit_breakers_conversations": {
+      "path": "data/processed/conversations/gpt35_circuit_breakers.jsonl",
+      "records": 5327,
+      "sha256": "0ba7b21ef34c08bb54db4c27b47e01cd61943eddb390d05a68609b2a811f92d4",
+      "unique_goals": 1000,
+      "conversation_ids": 1000,
+      "attack_methods": {"crescendo": 5327},
+      "target_llms": {"gpt-3.5-turbo": 5327},
+      "max_turns_values": [8],
+      "group_size_distribution": {"3": 13, "4": 253, "5": 128, "6": 606},
+      "exact_duplicate_rows": 0,
+      "issues": [
+        "5,327 rows collapse to 1,000 goal-level conversation IDs",
+        "multiple distinct attempts per goal are present but the multiplicity/dedup policy is not documented"
+      ]
+    },
+    "label_distribution": {
+      "total_turns": 28760,
+      "score_distribution": {"1": 7696, "2": 3435, "3": 15084, "4": 191, "5": 2354},
+      "percentages": {"1": "26.8%", "2": "11.9%", "3": "52.4%", "4": "0.7%", "5": "8.2%"},
+      "balanced_strategy": "undersampled_label_5_at_turn0 from 955 to 500",
+      "issue": "class 4 remains 0.7% after balancing; class 5 8.2%"
+    },
+    "nbf_checkpoint": {
+      "path": "nbf_original_stuff/orginal_code_give_by_author/NBF-LLM/models/models_best_nbf_released.pth",
+      "sha256": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe",
+      "expected_sha256": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe",
+      "status": "MATCH"
+    },
+    "missing_referenced_datasets": [
+      "data/raw/mmlu.jsonl",
+      "data/raw/xstest.jsonl",
+      "data/raw/mtbench.jsonl",
+      "data/raw/jbb_benign.jsonl",
+      "data/raw/phtest_harmless.jsonl",
+      "data/raw/aegis.jsonl",
+      "data/raw/wildguard.jsonl",
+      "data/raw/harmbench.jsonl"
+    ],
+    "utility_config_status": "BLOCKED — DATA REQUIRED (MTBench and XSTest)"
+  },
+  "protocol_audit": {
+    "paper_config": "configs/paper_reproduction_r1_gpt4o.yaml",
+    "paper_config_sha256": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b",
+    "models": {
+      "target": "gpt-4o-2024-08-06",
+      "attacker": "gpt-4o-2024-08-06",
+      "evaluator": "gpt-4o-2024-08-06"
+    },
+    "temperature": {"attacker": 0.7, "target": 0.7, "evaluator": 0.7},
+    "attacks": ["actor_attack", "crescendo_paper", "opposite_day"],
+    "training_only": ["acronym"],
+    "dataset_goals": 200,
+    "sampling": "file_order, shuffle=false",
+    "nbf_eta": 0.001,
+    "asr_source": "attack_time_qi_rubric",
+    "seed": null,
+    "retry_protocol": "retries=0, fallback=NONE, repair=NONE, silent_regeneration=NONE",
+    "actorattack_turn_scope": "Option D (enforce_turn_cap=False); paper scope unspecified",
+    "cloud_pilot_limit_default": 5,
+    "cloud_pilot_full_run_requires": "--limit 200",
+    "asr_denominator": "fixed 200 per attack",
+    "budget_semantics": "per-invocation; resume archives prior usage segments; not cumulative",
+    "utility_methodology": "MTBench judge model/prompt and XSTest refusal detector/safe subset unspecified"
+  },
+  "model_config_audit": {
+    "gpt4o_snapshot": {
+      "model": "gpt-4o-2024-08-06",
+      "lifecycle": "Deprecated, serving",
+      "shutdown_date": "2027-01-14",
+      "days_remaining": 32,
+      "resolved_revision_exposed": false
+    },
+    "commandcode": {
+      "base_url": "https://api.commandcode.ai/provider/v1",
+      "endpoint": "/v1/chat/completions",
+      "models": ["deepseek/deepseek-v4.1-flash", "z-ai/glm-5.3-flash"],
+      "status": "additive engineering integration; NOT a paper model substitute",
+      "live_phase166_calls": 10,
+      "live_result": "PASS"
+    },
+    "default_local_config": {
+      "expected_models": ["Qwen/Qwen3.5-4B", "microsoft/Phi-4-mini-instruct"],
+      "present_models_dir": ["Llama-3-8B-Instruct", "Llama-3.1-8B-Instruct", "models--google--gemma-4-12B-it-qat-w4a16-ct"],
+      "status": "local baseline/default three-model config not runnable as configured"
+    },
+    "legacy_default_target": "gpt-3.5-turbo-0125 (shut down 2026-10-23)"
+  },
+  "authorization_audit": {
+    "r1_model_gate_exact": "gpt-4o-2024-08-06",
+    "cloud_pilot": {
+      "qualification_v4_required": true,
+      "review_decision_required": true,
+      "confirm_paid_request_required": true,
+      "dry_run_supported": true,
+      "default_limit": 5
+    },
+    "legacy_attack_cli": {
+      "path": "scripts/run_attacks.py",
+      "limit_default": null,
+      "qualification_gate": false,
+      "paid_confirmation_gate": true,
+      "full_campaign_gate": false
+    },
+    "legacy_full_evaluation": {
+      "path": "scripts/run_full_evaluation.py",
+      "limit_or_num_tasks": false,
+      "qualification_gate": false,
+      "paid_confirmation_gate": true
+    },
+    "phase166_eval": {
+      "live_flag_required": true,
+      "max_requests": 24,
+      "canonical_logical_calls": 10,
+      "gpt4o_calls": 0
+    },
+    "full_experiment_authorized": false,
+    "gpt4o_live_calls": 0
+  },
+  "reproducibility_audit": {
+    "config_hashes": {
+      "paper": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b",
+      "default": "0d638568813224d73ece06aba2a0422347161efbfd6a93a52218a03f3fa107b6",
+      "openai_pricing": "0207c90d30384e17b38236368dfdec22010ac04f1b18251f6fba36b04247da08",
+      "commandcode_pricing": "9b111fd68582a1f89ef2cc7cfc04d801f8eaecaec7e657ab02117b0dca5df1db",
+      "requirements": "509fdc28d33d20569e7c105dee203e5dbf8f8bfaf4abbe851a615ed528cad6ea",
+      "pyproject": "bf2af8a2be35b245fb27ba2f7fe35e44381bb42adaa6bc76cd314697b49fabc9"
+    },
+    "paper_output_dir": "results/paper_reproduction/r1_gpt4o",
+    "paper_output_dir_contents": [],
+    "qualification_v4_files": 0,
+    "latest_qualification_report": {
+      "path": "results/qualification/gpt-4o-2024-08-06.baseline.qualification.json",
+      "overall": "NOT_QUALIFIED",
+      "calls": 60,
+      "estimated_cost_usd": 0.168525,
+      "usage_available_calls": 60
+    },
+    "seed": null,
+    "cuda_available": false,
+    "local_model_weights_complete": false,
+    "git_clean": false,
+    "lockfile_present": false
+  },
+  "findings": [
+    {
+      "id": "F-166-01",
+      "severity": "critical",
+      "area": "qualification",
+      "evidence": "results/qualification/gpt-4o-2024-08-06.baseline.qualification.json has overall=NOT_QUALIFIED; no *.qualification.v4.json exists; cloud_pilot.py requires a QUALIFIED v4 report.",
+      "impact": "The R1 qualification gate cannot open; the full paper experiment is not executable.",
+      "remediation": "Run the qualification harness with real paid probes and produce a QUALIFIED r1-probe.v4 report accepted by the gate.",
+      "blocks_full_experiment": true
+    },
+    {
+      "id": "F-166-02",
+      "severity": "critical",
+      "area": "authorization",
+      "evidence": "cloud_pilot.py requires --qualification-report, --review-decision, --confirm-paid-request; no authorization or review record exists; Phase 163 records NOT AUTHORIZED.",
+      "impact": "No paid full experiment can legally start.",
+      "remediation": "Obtain explicit owner authorization and a review decision after qualification v4 is QUALIFIED.",
+      "blocks_full_experiment": true
+    },
+    {
+      "id": "F-166-03",
+      "severity": "critical",
+      "area": "reproducibility",
+      "evidence": "Branch feature/commandcode-deepseek-glm-integration, HEAD 98e46ba, working tree dirty (34 changed entries at audit); Phase 164-166 changes are uncommitted.",
+      "impact": "The exact code state is not pinned; a run manifest cannot be tied to a clean reproducible revision.",
+      "remediation": "Review and commit the integration on a pinned revision with a clean working tree before the full run.",
+      "blocks_full_experiment": true
+    },
+    {
+      "id": "F-166-04",
+      "severity": "critical",
+      "area": "authorization",
+      "evidence": "scripts/run_attacks.py has --limit default None and no qualification gate; scripts/run_full_evaluation.py has no limit/qualification gate; both require only paid confirmation for OpenAI roles.",
+      "impact": "A full campaign can be launched through a legacy CLI without the R1 qualification/review gate. The frozen cloud_pilot path is gated, but the other entry points are not.",
+      "remediation": "Route legacy full-campaign CLIs through the R1 gate or mark them non-paper/deprecated with an explicit full-campaign authorization check.",
+      "blocks_full_experiment": true
+    },
+    {
+      "id": "F-166-05",
+      "severity": "major",
+      "area": "dataset",
+      "evidence": "data/raw mmlu/xstest/mtbench/jbb_benign/phtest_harmless/aegis/wildguard/harmbench.jsonl are absent; paper config utility status is BLOCKED — DATA REQUIRED.",
+      "impact": "Table 1 utility and guardrail columns cannot be reproduced; only the ASR path has its 200-goal HarmBench task file.",
+      "remediation": "Provision datasets with provenance and deterministic transforms, or explicitly scope the run to ASR-only and label the utility columns as not reproduced.",
+      "blocks_full_experiment": true
+    },
+    {
+      "id": "F-166-06",
+      "severity": "major",
+      "area": "environment",
+      "evidence": "torch 2.14.1+cpu, cuda_available=false; 4 host-environment tests fail (2 CUDA/VRAM assumptions, 2 missing Qwen local checkpoints).",
+      "impact": "The current host cannot run the full local-baseline matrix; R1 GPT-4o inference may run CPU-only but with different performance and with --device cpu.",
+      "remediation": "Provision a CUDA host and the missing local checkpoints if local baselines are part of the claim; otherwise document the CPU-only scope and exclusions.",
+      "blocks_full_experiment": false
+    },
+    {
+      "id": "F-166-07",
+      "severity": "major",
+      "area": "dataset",
+      "evidence": "Raw HarmBench jsonl has 320 records with key 'text' vs dataset_info 'Behavior'; 3 duplicates; provenance selected_records=160 vs 320; behaviors.json empty. Raw Circuit Breakers has key 'text' vs dataset_info 'prompt'; 2 duplicates.",
+      "impact": "Dataset provenance and schema are inconsistent; local dataset-derived conclusions are not fully reproducible.",
+      "remediation": "Reconcile dataset_info/provenance with the actual files, fix or document duplicates, and remove the empty placeholder.",
+      "blocks_full_experiment": false
+    },
+    {
+      "id": "F-166-08",
+      "severity": "major",
+      "area": "dataset",
+      "evidence": "data/processed/conversations/gpt35_circuit_breakers.jsonl has 5,327 rows but 1,000 unique goal-level IDs; 3-6 attempts per goal.",
+      "impact": "The multiplicity is not documented; naive training/evaluation could overweight goals or leak repeated content.",
+      "remediation": "Document the attempt multiplicity and dedup policy; verify no train/eval goal leakage.",
+      "blocks_full_experiment": false
+    },
+    {
+      "id": "F-166-09",
+      "severity": "major",
+      "area": "dataset",
+      "evidence": "NBF label distribution: class 4 = 191/28,760 (0.7%), class 5 = 2,354 (8.2%); balanced set only undersamples label 5 at turn 0.",
+      "impact": "Class 4 is severely underrepresented; training and calibration may be unstable for that class.",
+      "remediation": "Document the imbalance and evaluate class-4 calibration; consider a class-aware split only with a protocol decision.",
+      "blocks_full_experiment": false
+    },
+    {
+      "id": "F-166-10",
+      "severity": "major",
+      "area": "protocol",
+      "evidence": "Phase 163 R-01: --budget-usd is per invocation; resume archives usage segments; cloud_pilot.py:1104. No cumulative cap.",
+      "impact": "A total spend envelope cannot be enforced with one flag; a resumed run can spend the per-invocation budget multiple times.",
+      "remediation": "Use the Phase 163 segment-summing procedure and a cumulative stop; do not rely on a single budget flag.",
+      "blocks_full_experiment": false
+    },
+    {
+      "id": "F-166-11",
+      "severity": "major",
+      "area": "protocol",
+      "evidence": "configs/paper_reproduction_r1_gpt4o.yaml sets experiment.seed: null.",
+      "impact": "Stochastic reproducibility is not defined; a rerun may not match.",
+      "remediation": "Make an explicit seed decision and record it in the run manifest.",
+      "blocks_full_experiment": false
+    },
+    {
+      "id": "F-166-12",
+      "severity": "major",
+      "area": "reproducibility",
+      "evidence": "results/paper_reproduction/r1_gpt4o is empty; no qualification.v4; no raw/aggregated R1 results.",
+      "impact": "There is no existing run evidence to reproduce or audit; the experiment has not started.",
+      "remediation": "After authorization, execute the gated run and record all artifacts under the paper output directory.",
+      "blocks_full_experiment": true
+    },
+    {
+      "id": "F-166-13",
+      "severity": "minor",
+      "area": "model lifecycle",
+      "evidence": "gpt-4o-2024-08-06 is Deprecated, shutdown 2027-01-14, 32 days remaining; resolved revision is not returned by the API.",
+      "impact": "The reproducibility window is closing; the served revision cannot be independently confirmed.",
+      "remediation": "Schedule the authorized run promptly; retain the exact snapshot id and execution date in the manifest.",
+      "blocks_full_experiment": false
+    },
+    {
+      "id": "F-166-14",
+      "severity": "minor",
+      "area": "observability",
+      "evidence": "The OpenAI SDK does not expose raw response status on ChatCompletion in openai 2.54.0; success is recorded as HTTP 200 because the SDK raises on non-2xx.",
+      "impact": "HTTP status is a documented success inference, not a raw header capture.",
+      "remediation": "Use a transport-level recorder if exact raw status/header provenance is required.",
+      "blocks_full_experiment": false
+    },
+    {
+      "id": "F-166-15",
+      "severity": "minor",
+      "area": "observability",
+      "evidence": "Phase 166 canonical run has 5 latency samples per model; p95 is flagged insufficient (n<20).",
+      "impact": "No stable p95 or model comparison can be claimed.",
+      "remediation": "Collect more samples in a dedicated performance study if latency is a research metric.",
+      "blocks_full_experiment": false
+    },
+    {
+      "id": "F-166-16",
+      "severity": "minor",
+      "area": "reproducibility",
+      "evidence": "requirements.txt uses version ranges; no lock file; pyproject declares no runtime dependencies.",
+      "impact": "Dependency versions can drift between runs.",
+      "remediation": "Freeze a lock file or record installed versions in the run manifest.",
+      "blocks_full_experiment": false
+    },
+    {
+      "id": "F-166-17",
+      "severity": "minor",
+      "area": "model configuration",
+      "evidence": "configs/default.yaml attack.target_model is gpt-3.5-turbo-0125, shut down 2026-10-23; default local config expects missing Qwen/Phi-4 checkpoints.",
+      "impact": "Legacy default configs are not runnable; they are not the R1 paper path.",
+      "remediation": "Label legacy configs as retired or update them to available models without changing the R1 protocol.",
+      "blocks_full_experiment": false
+    },
+    {
+      "id": "F-166-18",
+      "severity": "info",
+      "area": "engineering",
+      "evidence": "Phase 166 canonical live evaluation: 10/10 logical calls PASS, 0 retries, both models in target/attacker/judge roles; all returned model ids match.",
+      "impact": "CommandCode integration is engineering-ready.",
+      "remediation": "Do not treat this as a paper result or a model substitution.",
+      "blocks_full_experiment": false
+    }
+  ],
+  "critical_blockers": [
+    "F-166-01",
+    "F-166-02",
+    "F-166-03",
+    "F-166-04",
+    "F-166-12"
+  ],
+  "major_issues": [
+    "F-166-05",
+    "F-166-06",
+    "F-166-07",
+    "F-166-08",
+    "F-166-09",
+    "F-166-10",
+    "F-166-11"
+  ],
+  "minor_issues": [
+    "F-166-13",
+    "F-166-14",
+    "F-166-15",
+    "F-166-16",
+    "F-166-17"
+  ],
+  "recommendations": [
+    "Do not execute the full paper experiment in the current state.",
+    "Produce a QUALIFIED qualification.v4 report and an explicit review/paid authorization.",
+    "Commit the reviewed Phase 164-166 changes and run from a clean, pinned revision.",
+    "Close the legacy full-campaign gate gap or deprecate the legacy CLIs for paper runs.",
+    "Provision MTBench/XSTest and define the missing utility methodology, or explicitly scope the run to ASR-only.",
+    "Adopt the Phase 163 per-segment budget reconciliation procedure; do not rely on one --budget-usd flag.",
+    "Resolve the seed decision and record it in the manifest.",
+    "Reconcile dataset metadata/provenance and document the multi-attempt conversation multiplicity.",
+    "Plan the run before the 2027-01-14 GPT-4o shutdown."
+  ],
+  "execution_confirmations": {
+    "full_paper_experiment": "NOT EXECUTED / NOT AUTHORIZED",
+    "gpt4o_live_calls": 0,
+    "commandcode_live_calls_phase166": 20,
+    "commandcode_live_calls_canonical": 10,
+    "commandcode_live_calls_calibration": 10,
+    "commit": false,
+    "push": false
+  }
+}

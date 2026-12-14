@@ -1,0 +1,31 @@
+{
+  "phase": 167,
+  "date": "2026-12-13",
+  "environment": "Windows / Python 3.13.9 / shared Anaconda installation",
+  "constraints_file": "requirements/constraints-phase167.txt",
+  "lockfile_status": "DIRECT_CONSTRAINTS_ONLY",
+  "full_lock_status": "NOT_GENERATED",
+  "full_lock_reason": "A full transitive lock from this shared Anaconda environment would capture unrelated packages. A clean virtual environment and the project's lock tool are required; no dependency was upgraded or downgraded.",
+  "direct_dependencies": {
+    "pyyaml": "6.0.3",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "matplotlib": "3.10.6",
+    "pytest": "8.4.2",
+    "openai": "2.54.0",
+    "httpx": "0.28.1",
+    "anthropic": "0.125.0",
+    "transformers": "5.16.1",
+    "torch": "2.14.1",
+    "torch_runtime": "2.14.1+cpu",
+    "accelerate": "1.14.0",
+    "sentence-transformers": "6.0.1",
+    "datasets": "5.0.1",
+    "tqdm": "4.67.1"
+  },
+  "platform_notes": [
+    "torch is the CPU wheel on this host; CUDA is unavailable.",
+    "The constraints snapshot does not include transitive dependencies.",
+    "Exact reproduction requires a clean environment and the same Python minor version."
+  ]
+}

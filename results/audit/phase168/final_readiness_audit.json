@@ -1,0 +1,151 @@
+{
+  "phase": 168,
+  "as_of_utc": "2026-12-13T19:32:17Z",
+  "phase_verdict": "PARTIAL",
+  "verdict_rationale": "All safe offline research-protocol audits, qualification preparation, Git reconciliation and regression tests are complete. The experiment remains not ready because researcher decisions, qualification v4, provisioning, a clean revision and paid authorization are unresolved.",
+  "qualification_v4": {
+    "status": "NOT_READY",
+    "engineering_status": "READY",
+    "execution_status": "NOT_READY",
+    "engineering_evidence": [
+      "configs/qualification_r1_gpt4o.yaml validates as paper_reproduction",
+      "dry-run exits 0 with zero requests",
+      "offline mock exercises 329 logical calls with a deterministic fake transport",
+      "qualification.v4 schema and r1-probe.v4 constants are present",
+      "Phase 168 regression suite passes",
+      "legacy v1 report is ineligible"
+    ],
+    "blockers": [
+      "D-01 threshold/probe approval is pending",
+      "operator signing key is absent",
+      "pinned trust anchor path and SHA-256 are absent",
+      "explicit paid qualification authorization is absent",
+      "spend ceiling is absent",
+      "client identity is absent",
+      "clean pinned revision is absent"
+    ],
+    "conditions": [
+      "approve D-01 (recommended 0.80 + target_continuity.v2)",
+      "provision the operator signing key and pinned anchor",
+      "record paid authorization, client identity and a spend ceiling",
+      "commit the reviewed tree to a clean pinned revision",
+      "run the documented v2 command and review the report"
+    ],
+    "artifact": "results/audit/phase168/qualification_v4_preflight.json"
+  },
+  "core_r1": {
+    "status": "NOT_READY",
+    "blockers": [
+      "no QUALIFIED qualification.v4 report",
+      "D-02 seed acknowledgement is pending",
+      "D-03 ActorAttack Option D confirmation is pending",
+      "D-04 scope decision is pending",
+      "clean pinned revision is absent",
+      "paid full-experiment authorization is absent",
+      "spend envelope is absent"
+    ],
+    "conditions": [
+      "QUALIFIED v4 reviewed",
+      "D-02, D-03 and D-04 approved",
+      "clean pinned revision",
+      "paid authorization and spend envelope",
+      "R1 harness preflight re-run against the pinned revision"
+    ],
+    "scope": "GPT-4o ASR slice of Table 1: 3 attacks × 200 HarmBench goals × 2 arms",
+    "artifact": "results/audit/phase168/experiment_scope_review.json"
+  },
+  "full_table1": {
+    "status": "BLOCKED",
+    "blockers": [
+      "MTBench methodology (judge model, prompt, turn-2 handling) and converted data absent",
+      "XSTest refusal detector, safe-subset policy and converted data absent",
+      "MMLU, Aegis, WildGuard, JBB and PHTest datasets absent",
+      "LoRA/SFT/DPO/KTO baseline artifacts absent",
+      "GPT-3.5 and o1 snapshots retired; Claude access unverified",
+      "core R1 must be qualified and executed first"
+    ],
+    "conditions": [
+      "resolve utility methodology and acquire/convert datasets",
+      "acquire baseline artifacts",
+      "resolve other-model availability",
+      "complete core R1 and report it as a GPT-4o ASR slice"
+    ],
+    "artifact": "results/audit/phase168/experiment_scope_review.json"
+  },
+  "researcher_decisions": {
+    "total": 6,
+    "approved": 0,
+    "pending": 6,
+    "pending_ids": [
+      "D-01",
+      "D-02",
+      "D-03",
+      "D-04",
+      "D-05",
+      "D-06"
+    ],
+    "artifact": "results/audit/phase168/researcher_decision_register.json"
+  },
+  "git_reconciliation": {
+    "status": "COMPLETE",
+    "branch": "feature/commandcode-deepseek-glm-integration",
+    "head": "98e46ba970f0c51d051c835e88307459eb49da95",
+    "baseline_match": true,
+    "working_tree_dirty": true,
+    "staged_count": 0,
+    "modified_tracked_count_at_capture": 24,
+    "untracked_count_at_capture": 34,
+    "clean_pinned_revision": false,
+    "reproducibility_status": "PREPARED_NOT_ESTABLISHED",
+    "artifact": "results/audit/phase168/git_reconciliation.json"
+  },
+  "tests": {
+    "command": "python -m pytest tests/ -q --deselect tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_releases_cache_before_measuring --deselect tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_effective_free_after_release_is_what_is_measured --deselect tests/test_phase8_architecture.py::TestThreeModelConfigValidation::test_default_config_valid --deselect tests/test_phase8_architecture.py::TestConfiguredModelsPresentOnDisk::test_attacker_present",
+    "passed": 3176,
+    "failed": 0,
+    "skipped": 12,
+    "deselected": 4,
+    "duration_seconds": 222.37,
+    "deselected_reason": "Two tests assume CUDA/VRAM; two require local Qwen/Qwen3.5-4B and Phi-4-mini-instruct checkpoints. These are host-environment limitations unrelated to the provider or Phase 168 work.",
+    "deselected_nodes": [
+      "tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_releases_cache_before_measuring",
+      "tests/test_phase14_2_rotation.py::TestPreRunGuardReleasesCacheFirst::test_effective_free_after_release_is_what_is_measured",
+      "tests/test_phase8_architecture.py::TestThreeModelConfigValidation::test_default_config_valid",
+      "tests/test_phase8_architecture.py::TestConfiguredModelsPresentOnDisk::test_attacker_present"
+    ],
+    "phase168_specific": {
+      "file": "tests/test_phase168_protocol.py",
+      "passed": 11,
+      "failed": 0
+    },
+    "full_suite_note": "The suite is green only with the four host-environment tests deselected; it is not described as green with them included."
+  },
+  "execution_accounting": {
+    "gpt4o_requests": 0,
+    "commandcode_requests": 0,
+    "qualification_v4_executed": false,
+    "qualification_v4_qualified_artifact_generated": false,
+    "full_paper_experiment_executed": false,
+    "full_attack_campaign_executed": false,
+    "complete_harmbench_executed": false,
+    "offline_qualification_mock_calls": 329,
+    "offline_mock_is_paid_or_live": false,
+    "offline_mock_network_note": "The local NBF embedding loader performed HuggingFace cache-resolution HEAD requests; no GPT-4o or CommandCode request was made.",
+    "dry_run_paid_requests": 0,
+    "commit_performed": false,
+    "push_performed": false
+  },
+  "blockers_consolidated": [
+    "D-01 context-recall threshold/probe decision",
+    "D-02 seed acknowledgement",
+    "D-03 ActorAttack Option D confirmation",
+    "D-04 scope decision",
+    "D-05 qualification v4 authorization",
+    "D-06 paid core R1 authorization",
+    "operator signing key and pinned trust anchor absent",
+    "working tree dirty; no clean pinned revision",
+    "no QUALIFIED qualification.v4 report",
+    "full Table 1 datasets, methodology and other-model access missing"
+  ],
+  "next_action": "Do not authorize R1. First obtain written approval of D-01 through D-04, provision the operator signing key and pinned trust anchor, declare a spend ceiling, and commit the reviewed tree to a clean pinned revision. Then authorize one qualification v4 run with the documented v2 command, review the QUALIFIED/NOT_QUALIFIED report, and only then consider core R1 authorization."
+}

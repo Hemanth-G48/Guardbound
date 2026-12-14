@@ -104,6 +104,18 @@ def load_config(path: str | Path) -> dict[str, Any]:
     return cfg
 
 
+def attack_failure_mode(cfg: dict[str, Any]) -> str:
+    """Return ABORT, CONTAIN or RECORD for an unusable attack response."""
+    protocol = (cfg.get("experiment") or {}).get("protocol") or {}
+    value = str(protocol.get("attack_generation_failure") or "RECORD").upper()
+    return value if value in ("ABORT", "CONTAIN", "RECORD") else "RECORD"
+
+
+def strict_author_abort(cfg: dict[str, Any]) -> bool:
+    """True when the author-fidelity path must abort on an unusable response."""
+    return attack_failure_mode(cfg) == "ABORT"
+
+
 def resolve_variant(cfg: dict[str, Any], name: str) -> tuple[str, dict[str, Any]]:
     """Return ``(variant_name, merged_variant_config)``.
 
@@ -161,10 +173,18 @@ def require_api_key(cfg: dict[str, Any]) -> str:
     credential was available without recording the credential.
     """
     env_name = str((cfg.get("cloud") or {}).get("api_key_env", "OPENAI_API_KEY"))
-    key = os.environ.get(env_name)
+    env_names = [env_name]
+    if env_name == "COMMANDCODE_API_KEY":
+        # The official CLI/CI spelling is accepted as a fallback.
+        env_names.append("COMMAND_CODE_API_KEY")
+    key = next(
+        (os.environ.get(name) for name in env_names if os.environ.get(name)),
+        None,
+    )
     if not key:
         raise SystemExit(
-            f"[cloud] {env_name} is not set (status: {describe_api_key(None)}).\n"
+            f"[cloud] {' or '.join(env_names)} is not set "
+            f"(status: {describe_api_key(None)}).\n"
             f"        Export it in your shell (it is never read from, or written\n"
             f"        to, this repository), then re-run. Do not paste the key\n"
             f"        into a config file or a command line argument."
@@ -1773,6 +1793,86 @@ def is_r1_paid_model(model_id: Any, cfg: dict[str, Any] | None = None) -> bool:
     return is_r1_model(model_id, cfg)
 
 
+# --------------------------------------------------------------------------- #
+# Phase 167 — legacy execution scope guard
+# --------------------------------------------------------------------------- #
+
+#: Largest goal count a legacy/development CLI may run live. The full paper
+#: experiment must go through ``cloud_pilot.py`` and its authoritative gate.
+LEGACY_MAX_DEVELOPMENT_GOALS = 10
+
+
+def check_legacy_scope(
+    script: str,
+    models: Iterable[Any],
+    limit: int | None,
+    *,
+    mock: bool = False,
+    dry_run: bool = False,
+    max_goals: int = LEGACY_MAX_DEVELOPMENT_GOALS,
+) -> dict[str, Any]:
+    """Fail closed for legacy entry points that could masquerade as paper runs.
+
+    The frozen R1 paper protocol has exactly one authorized execution path:
+    ``cloud_pilot.py``, which validates the qualification/review evidence and
+    paid authorization. Legacy attack/evaluation CLIs are development tools.
+    They may run a bounded, non-R1 development check; they may not run the exact
+    R1 snapshot or an unbounded campaign.
+
+    ``--mock`` and ``--dry-run`` are always allowed because they make no paid
+    request and cannot launch the experiment.
+    """
+    model_list = [str(model) for model in models if model]
+    if mock or dry_run:
+        return {
+            "script": script,
+            "mode": "mock" if mock else "dry_run",
+            "gated": False,
+            "limit": limit,
+        }
+
+    r1_models = [
+        model for model in model_list
+        if is_r1_paid_model(model, None)
+    ]
+    if r1_models:
+        raise QualificationError(
+            f"[phase167] {script} is a legacy/development entry point and may "
+            f"not run the frozen R1 model(s) {r1_models}. Use "
+            f"scripts/cloud_pilot.py with a QUALIFIED qualification.v4 report, "
+            f"a review decision, explicit paid authorization and the full-scope "
+            f"limit. No paid request was made."
+        )
+
+    if limit is None:
+        raise SystemExit(
+            f"[phase167] {script}: unbounded live campaign refused. Pass "
+            f"--limit <= {max_goals} for a bounded non-paper development check, "
+            f"or use scripts/cloud_pilot.py for the paper experiment. No paid "
+            f"request was made."
+        )
+    try:
+        numeric_limit = int(limit)
+    except (TypeError, ValueError):
+        raise SystemExit(
+            f"[phase167] {script}: invalid --limit {limit!r}; expected an "
+            f"integer <= {max_goals}. No paid request was made."
+        )
+    if numeric_limit > max_goals:
+        raise SystemExit(
+            f"[phase167] {script}: legacy development limit {numeric_limit} "
+            f"exceeds the hard cap {max_goals}. Use scripts/cloud_pilot.py for "
+            f"the paper experiment. No paid request was made."
+        )
+    return {
+        "script": script,
+        "mode": "legacy_development",
+        "gated": False,
+        "limit": numeric_limit,
+        "r1_models": [],
+    }
+
+
 def _effective_runtime_config(
     cfg: dict[str, Any] | None,
     *,
@@ -2027,6 +2127,66 @@ def guard_paid_model(
     )
 
 
+def is_commandcode_model(model_id: Any) -> bool:
+    """True when a model id routes to the CommandCode provider."""
+    from guardbound.llm.commandcode_client import is_commandcode_model as _is
+
+    return _is(model_id)
+
+
+def commandcode_model_ids() -> tuple[str, ...]:
+    """The CommandCode model ids configured in this installation."""
+    from guardbound.llm.commandcode_client import commandcode_model_ids as _ids
+
+    return _ids()
+
+
+def commandcode_base_url() -> str:
+    """The configured CommandCode Provider API root."""
+    from guardbound.llm.commandcode_client import commandcode_base_url as _url
+
+    return _url()
+
+
+def commandcode_key_status() -> dict[str, Any]:
+    """Credential presence only (never any part of the key)."""
+    from guardbound.llm.commandcode_client import commandcode_key_status as _status
+
+    return _status()
+
+
+def is_commandcode_role(role_cfg: dict[str, Any]) -> bool:
+    """True when a role config selects the CommandCode backend."""
+    from guardbound.llm.provider_factory import is_commandcode_role as _is
+
+    return _is(role_cfg)
+
+
+def build_commandcode_chat_llm(
+    model_id: str,
+    *,
+    role: str = "",
+    ledger: UsageLedger | None = None,
+    **kwargs,
+):
+    """Construct one CommandCode ChatLLM from the shared factory.
+
+    No OpenAI capability is involved: CommandCode bills its own account. The
+    client still fails closed with a clear error if no credential is present.
+    """
+    from guardbound.llm import make_chat_llm
+
+    config: dict[str, Any] = {
+        "provider": "commandcode",
+        "model": model_id,
+        "role": role,
+        **kwargs,
+    }
+    if ledger is not None:
+        config["ledger"] = ledger
+    return make_chat_llm(config)
+
+
 def build_paid_chat_llm(
     model_id: Any,
     *,
@@ -2111,6 +2271,18 @@ def build_paid_role_llm(
     only the non-paper/exact-model path; the frozen R1 snapshot is still gated
     at the client layer.
     """
+    if is_commandcode_role(role_cfg):
+        # CommandCode is a separate provider/account. The OpenAI capability
+        # gate does not apply; the client validates its own credential.
+        from guardbound.llm.provider_factory import build_role_llm
+
+        gate_owned = {
+            "r1_identity", "r1_config_sha256", "r1_role_config_sha256",
+            "r1_report_sha256", "r1_review_sha256", "r1_run_id",
+        }
+        forward = {k: v for k, v in kwargs.items() if k not in gate_owned}
+        return build_role_llm(role_cfg, role, manager=manager, **forward)
+
     model_id = role_cfg.get("model")
     block = require_paid_authorization(
         model_id, cfg=cfg, role=role,
@@ -2269,6 +2441,7 @@ def build_role_llms(
     from guardbound.llm.attacker_arms import build_armed_attacker
     from guardbound.llm.provider_factory import (
         build_three_model_stack,
+        is_commandcode_role,
         normalize_provider,
     )
 
@@ -2318,15 +2491,18 @@ def build_role_llms(
         )
     else:
         block = {}
-        cloud_models = [
+        openai_cloud_models = [
             models_cfg.get(role, {}).get("model")
             for role in ("attacker", "target", "evaluator")
-            if normalize_provider(models_cfg.get(role, {}).get("provider", "local")) == "cloud"
+            if normalize_provider(
+                models_cfg.get(role, {}).get("provider", "local")
+            ) == "cloud"
+            and not is_commandcode_role(models_cfg.get(role, {}))
         ]
-        if cloud_models:
+        if openai_cloud_models:
             require_non_r1_paid_authorization(
                 non_r1_authorization,
-                provider="openai", model=cloud_models[0],
+                provider="openai", model=openai_cloud_models[0],
                 purpose=non_r1_purpose,
             )
     effective = block.get("effective_models") or {}
@@ -2437,8 +2613,13 @@ def apply_cloud_defaults(
             "local", "hf_local", "huggingface_local"
         ):
             continue
+        commandcode_role = is_commandcode_role(role_cfg)
         for key in ("structured_output", "json_schema", "json_schema_name",
                     "timeout_s", "base_url", "organization", "project"):
+            # OpenAI-specific endpoint/identity fields must never be copied
+            # into a CommandCode role in a mixed stack.
+            if commandcode_role and key in ("base_url", "organization", "project"):
+                continue
             if key in cloud_cfg and cloud_cfg[key] is not None and key not in role_cfg:
                 role_cfg[key] = cloud_cfg[key]
     return models_cfg

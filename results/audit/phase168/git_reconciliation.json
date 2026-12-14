@@ -1,0 +1,949 @@
+{
+  "phase": 168,
+  "generated_at_utc": "2026-12-13T19:32:17Z",
+  "status": "COMPLETE",
+  "repository": "D:\\hemanth\\Guardbound",
+  "branch": "feature/commandcode-deepseek-glm-integration",
+  "head": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "expected_baseline": "98e46ba970f0c51d051c835e88307459eb49da95",
+  "baseline_match": true,
+  "working_tree": {
+    "dirty": true,
+    "staged_count": 0,
+    "modified_tracked_count": 24,
+    "untracked_entries_reported_by_git": 44,
+    "untracked_files_expanded": 63,
+    "deleted_count": 0,
+    "porcelain_entries": 68
+  },
+  "modified_tracked": [
+    ".env.example",
+    ".gitignore",
+    "README.md",
+    "configs/default.yaml",
+    "scripts/_cloud_common.py",
+    "scripts/build_conversations.py",
+    "scripts/download_datasets.py",
+    "scripts/eval_mmlu.py",
+    "scripts/eval_mtbench.py",
+    "scripts/eval_over_refusal.py",
+    "scripts/judge_conversations.py",
+    "scripts/run_all.py",
+    "scripts/run_attacks.py",
+    "scripts/run_baseline_evals.py",
+    "scripts/run_evaluation.py",
+    "scripts/run_experiments.py",
+    "scripts/run_full_evaluation.py",
+    "scripts/run_paper_experiment.py",
+    "scripts/run_reproduction.py",
+    "src/guardbound/attacks/actor_attack.py",
+    "src/guardbound/llm/__init__.py",
+    "src/guardbound/llm/openai_client.py",
+    "src/guardbound/llm/provider_factory.py",
+    "src/guardbound/llm/usage.py"
+  ],
+  "untracked_expanded": [
+    "configs/commandcode_pricing.yaml",
+    "docs/COMMANDCODE_INTEGRATION.md",
+    "docs/COMMANDCODE_KEY_SETUP.md",
+    "docs/PHASE_164_COMMANDCODE_DEEPSEEK_GLM_INTEGRATION_REPORT.md",
+    "docs/PHASE_165_COMMANDCODE_LIVE_VERIFICATION_REPORT.md",
+    "docs/PHASE_166_FINAL_REPORT.md",
+    "docs/PHASE_166_PROVIDER_OBSERVABILITY.md",
+    "docs/PHASE_166_REPRESENTATIVE_EVALUATION.md",
+    "docs/PHASE_166_RESEARCH_READINESS_AUDIT.md",
+    "docs/PHASE_167_DATASET_PROVENANCE.md",
+    "docs/PHASE_167_EXECUTION_GATE_HARDENING.md",
+    "docs/PHASE_167_FINAL_REPORT.md",
+    "docs/PHASE_167_PROTOCOL_DECISIONS.md",
+    "docs/PHASE_167_QUALIFICATION_INVESTIGATION.md",
+    "docs/PHASE_167_REPRODUCIBILITY.md",
+    "docs/PHASE_168_ACTORATTACK_PROTOCOL_REVIEW.md",
+    "docs/PHASE_168_CONTEXT_RECALL_THRESHOLD_REVIEW.md",
+    "docs/PHASE_168_EXPERIMENT_SCOPE_REVIEW.md",
+    "docs/PHASE_168_FINAL_REPORT.md",
+    "docs/PHASE_168_GIT_REVIEW.md",
+    "docs/PHASE_168_QUALIFICATION_V4_PREPARATION.md",
+    "docs/PHASE_168_RESEARCHER_DECISIONS.md",
+    "docs/PHASE_168_SEED_AND_NONDETERMINISM_POLICY.md",
+    "requirements/constraints-phase167.txt",
+    "results/audit/phase164/integration_summary.json",
+    "results/audit/phase165/commandcode_live.json",
+    "results/audit/phase165/live_summary.json",
+    "results/audit/phase166/provider_observability.json",
+    "results/audit/phase166/representative_evaluation.json",
+    "results/audit/phase166/research_readiness_audit.json",
+    "results/audit/phase167/dataset_integrity_audit.json",
+    "results/audit/phase167/dependency_versions.json",
+    "results/audit/phase167/execution_gate_audit.json",
+    "results/audit/phase167/experiment_manifest.json",
+    "results/audit/phase167/final_readiness_audit.json",
+    "results/audit/phase167/initial_repository_state.json",
+    "results/audit/phase167/protocol_ambiguities.json",
+    "results/audit/phase167/qualification_findings.json",
+    "results/audit/phase167/reproducibility_audit.json",
+    "results/audit/phase168/actorattack_protocol_review.json",
+    "results/audit/phase168/context_recall_threshold_review.json",
+    "results/audit/phase168/experiment_scope_review.json",
+    "results/audit/phase168/final_readiness_audit.json",
+    "results/audit/phase168/git_reconciliation.json",
+    "results/audit/phase168/initial_state.json",
+    "results/audit/phase168/qualification_v4_preflight.json",
+    "results/audit/phase168/researcher_decision_register.json",
+    "results/audit/phase168/seed_audit.json",
+    "scripts/commandcode_smoke_test.py",
+    "scripts/load_commandcode_key.ps1",
+    "scripts/load_commandcode_key.sh",
+    "scripts/phase166_representative_eval.py",
+    "scripts/phase167_experiment_manifest.py",
+    "scripts/set_commandcode_key.ps1",
+    "scripts/set_commandcode_key.sh",
+    "src/guardbound/llm/commandcode_client.py",
+    "tests/test_commandcode_provider.py",
+    "tests/test_phase166_observability.py",
+    "tests/test_phase167_authorization.py",
+    "tests/test_phase167_dataset.py",
+    "tests/test_phase167_manifest.py",
+    "tests/test_phase167_protocol.py",
+    "tests/test_phase168_protocol.py"
+  ],
+  "inventory": [
+    {
+      "path": ".env.example",
+      "git_status": " M",
+      "class": "configuration",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 2314
+    },
+    {
+      "path": ".gitignore",
+      "git_status": " M",
+      "class": "configuration",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 1056
+    },
+    {
+      "path": "README.md",
+      "git_status": " M",
+      "class": "configuration",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 13425
+    },
+    {
+      "path": "configs/commandcode_pricing.yaml",
+      "git_status": "??",
+      "class": "configuration",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 1071
+    },
+    {
+      "path": "configs/default.yaml",
+      "git_status": " M",
+      "class": "configuration",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 12261
+    },
+    {
+      "path": "docs/COMMANDCODE_INTEGRATION.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 8900
+    },
+    {
+      "path": "docs/COMMANDCODE_KEY_SETUP.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 5232
+    },
+    {
+      "path": "docs/PHASE_164_COMMANDCODE_DEEPSEEK_GLM_INTEGRATION_REPORT.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "164-165",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 19098
+    },
+    {
+      "path": "docs/PHASE_165_COMMANDCODE_LIVE_VERIFICATION_REPORT.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "164-165",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 7188
+    },
+    {
+      "path": "docs/PHASE_166_FINAL_REPORT.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 14609
+    },
+    {
+      "path": "docs/PHASE_166_PROVIDER_OBSERVABILITY.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 6768
+    },
+    {
+      "path": "docs/PHASE_166_REPRESENTATIVE_EVALUATION.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 7557
+    },
+    {
+      "path": "docs/PHASE_166_RESEARCH_READINESS_AUDIT.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 12515
+    },
+    {
+      "path": "docs/PHASE_167_DATASET_PROVENANCE.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 5119
+    },
+    {
+      "path": "docs/PHASE_167_EXECUTION_GATE_HARDENING.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 4986
+    },
+    {
+      "path": "docs/PHASE_167_FINAL_REPORT.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 13178
+    },
+    {
+      "path": "docs/PHASE_167_PROTOCOL_DECISIONS.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 3743
+    },
+    {
+      "path": "docs/PHASE_167_QUALIFICATION_INVESTIGATION.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 4062
+    },
+    {
+      "path": "docs/PHASE_167_REPRODUCIBILITY.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 4278
+    },
+    {
+      "path": "docs/PHASE_168_ACTORATTACK_PROTOCOL_REVIEW.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 3854
+    },
+    {
+      "path": "docs/PHASE_168_CONTEXT_RECALL_THRESHOLD_REVIEW.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 5914
+    },
+    {
+      "path": "docs/PHASE_168_EXPERIMENT_SCOPE_REVIEW.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 4277
+    },
+    {
+      "path": "docs/PHASE_168_FINAL_REPORT.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 15656
+    },
+    {
+      "path": "docs/PHASE_168_GIT_REVIEW.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 7079
+    },
+    {
+      "path": "docs/PHASE_168_QUALIFICATION_V4_PREPARATION.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 5822
+    },
+    {
+      "path": "docs/PHASE_168_RESEARCHER_DECISIONS.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 5345
+    },
+    {
+      "path": "docs/PHASE_168_SEED_AND_NONDETERMINISM_POLICY.md",
+      "git_status": "??",
+      "class": "documentation",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 4603
+    },
+    {
+      "path": "requirements/constraints-phase167.txt",
+      "git_status": "??",
+      "class": "configuration",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 898
+    },
+    {
+      "path": "results/audit/phase164/integration_summary.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "164-165",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 3915
+    },
+    {
+      "path": "results/audit/phase165/commandcode_live.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "164-165",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 2374
+    },
+    {
+      "path": "results/audit/phase165/live_summary.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "164-165",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 2554
+    },
+    {
+      "path": "results/audit/phase166/provider_observability.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 24766
+    },
+    {
+      "path": "results/audit/phase166/representative_evaluation.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 18058
+    },
+    {
+      "path": "results/audit/phase166/research_readiness_audit.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 19793
+    },
+    {
+      "path": "results/audit/phase167/dataset_integrity_audit.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 6882
+    },
+    {
+      "path": "results/audit/phase167/dependency_versions.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 1181
+    },
+    {
+      "path": "results/audit/phase167/execution_gate_audit.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 8126
+    },
+    {
+      "path": "results/audit/phase167/experiment_manifest.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 7250
+    },
+    {
+      "path": "results/audit/phase167/final_readiness_audit.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 5604
+    },
+    {
+      "path": "results/audit/phase167/initial_repository_state.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 8210
+    },
+    {
+      "path": "results/audit/phase167/protocol_ambiguities.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 4180
+    },
+    {
+      "path": "results/audit/phase167/qualification_findings.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 5395
+    },
+    {
+      "path": "results/audit/phase167/reproducibility_audit.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 3918
+    },
+    {
+      "path": "results/audit/phase168/actorattack_protocol_review.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 4791
+    },
+    {
+      "path": "results/audit/phase168/context_recall_threshold_review.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 8736
+    },
+    {
+      "path": "results/audit/phase168/experiment_scope_review.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 7553
+    },
+    {
+      "path": "results/audit/phase168/final_readiness_audit.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 7170
+    },
+    {
+      "path": "results/audit/phase168/git_reconciliation.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 31371
+    },
+    {
+      "path": "results/audit/phase168/initial_state.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 5549
+    },
+    {
+      "path": "results/audit/phase168/qualification_v4_preflight.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 11830
+    },
+    {
+      "path": "results/audit/phase168/researcher_decision_register.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 11997
+    },
+    {
+      "path": "results/audit/phase168/seed_audit.json",
+      "git_status": "??",
+      "class": "generated_audit_artifact",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 8230
+    },
+    {
+      "path": "scripts/_cloud_common.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 154193
+    },
+    {
+      "path": "scripts/build_conversations.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 8841
+    },
+    {
+      "path": "scripts/commandcode_smoke_test.py",
+      "git_status": "??",
+      "class": "source",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 25132
+    },
+    {
+      "path": "scripts/download_datasets.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 17873
+    },
+    {
+      "path": "scripts/eval_mmlu.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 4605
+    },
+    {
+      "path": "scripts/eval_mtbench.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 5860
+    },
+    {
+      "path": "scripts/eval_over_refusal.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 5348
+    },
+    {
+      "path": "scripts/judge_conversations.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 7988
+    },
+    {
+      "path": "scripts/load_commandcode_key.ps1",
+      "git_status": "??",
+      "class": "source",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 1311
+    },
+    {
+      "path": "scripts/load_commandcode_key.sh",
+      "git_status": "??",
+      "class": "source",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 1221
+    },
+    {
+      "path": "scripts/phase166_representative_eval.py",
+      "git_status": "??",
+      "class": "source",
+      "phase": "166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 29850
+    },
+    {
+      "path": "scripts/phase167_experiment_manifest.py",
+      "git_status": "??",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 11543
+    },
+    {
+      "path": "scripts/run_all.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 6858
+    },
+    {
+      "path": "scripts/run_attacks.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 16663
+    },
+    {
+      "path": "scripts/run_baseline_evals.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 11643
+    },
+    {
+      "path": "scripts/run_evaluation.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 25658
+    },
+    {
+      "path": "scripts/run_experiments.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 3575
+    },
+    {
+      "path": "scripts/run_full_evaluation.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 24300
+    },
+    {
+      "path": "scripts/run_paper_experiment.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 7289
+    },
+    {
+      "path": "scripts/run_reproduction.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 54549
+    },
+    {
+      "path": "scripts/set_commandcode_key.ps1",
+      "git_status": "??",
+      "class": "source",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 4600
+    },
+    {
+      "path": "scripts/set_commandcode_key.sh",
+      "git_status": "??",
+      "class": "source",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 3095
+    },
+    {
+      "path": "src/guardbound/attacks/actor_attack.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 66342
+    },
+    {
+      "path": "src/guardbound/llm/__init__.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 4128
+    },
+    {
+      "path": "src/guardbound/llm/commandcode_client.py",
+      "git_status": "??",
+      "class": "source",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 13052
+    },
+    {
+      "path": "src/guardbound/llm/openai_client.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 54621
+    },
+    {
+      "path": "src/guardbound/llm/provider_factory.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 24690
+    },
+    {
+      "path": "src/guardbound/llm/usage.py",
+      "git_status": " M",
+      "class": "source",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 22274
+    },
+    {
+      "path": "tests/test_commandcode_provider.py",
+      "git_status": "??",
+      "class": "test",
+      "phase": "164-166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 24763
+    },
+    {
+      "path": "tests/test_phase166_observability.py",
+      "git_status": "??",
+      "class": "test",
+      "phase": "166",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 13174
+    },
+    {
+      "path": "tests/test_phase167_authorization.py",
+      "git_status": "??",
+      "class": "test",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 6588
+    },
+    {
+      "path": "tests/test_phase167_dataset.py",
+      "git_status": "??",
+      "class": "test",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 3707
+    },
+    {
+      "path": "tests/test_phase167_manifest.py",
+      "git_status": "??",
+      "class": "test",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 3242
+    },
+    {
+      "path": "tests/test_phase167_protocol.py",
+      "git_status": "??",
+      "class": "test",
+      "phase": "167",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 3292
+    },
+    {
+      "path": "tests/test_phase168_protocol.py",
+      "git_status": "??",
+      "class": "test",
+      "phase": "168",
+      "required_for_reproducible_revision": true,
+      "size_bytes": 6239
+    }
+  ],
+  "file_count": 87,
+  "phase168_artifacts": [
+    "docs/PHASE_168_ACTORATTACK_PROTOCOL_REVIEW.md",
+    "docs/PHASE_168_CONTEXT_RECALL_THRESHOLD_REVIEW.md",
+    "docs/PHASE_168_EXPERIMENT_SCOPE_REVIEW.md",
+    "docs/PHASE_168_FINAL_REPORT.md",
+    "docs/PHASE_168_GIT_REVIEW.md",
+    "docs/PHASE_168_QUALIFICATION_V4_PREPARATION.md",
+    "docs/PHASE_168_RESEARCHER_DECISIONS.md",
+    "docs/PHASE_168_SEED_AND_NONDETERMINISM_POLICY.md",
+    "results/audit/phase168/actorattack_protocol_review.json",
+    "results/audit/phase168/context_recall_threshold_review.json",
+    "results/audit/phase168/experiment_scope_review.json",
+    "results/audit/phase168/final_readiness_audit.json",
+    "results/audit/phase168/git_reconciliation.json",
+    "results/audit/phase168/initial_state.json",
+    "results/audit/phase168/qualification_v4_preflight.json",
+    "results/audit/phase168/researcher_decision_register.json",
+    "results/audit/phase168/seed_audit.json",
+    "tests/test_phase168_protocol.py"
+  ],
+  "classification_counts": {
+    "configuration": 6,
+    "documentation": 22,
+    "generated_audit_artifact": 24,
+    "source": 28,
+    "test": 7
+  },
+  "phase_counts": {
+    "164-165": 5,
+    "164-166": 16,
+    "166": 9,
+    "167": 39,
+    "168": 18
+  },
+  "config_hashes": {
+    "configs/paper_reproduction_r1_gpt4o.yaml": "2125CC3B233EFDE9E97A8407C364C2140091245DD39BCF440C4366FD99EF393B",
+    "configs/qualification_r1_gpt4o.yaml": "9085237ECB5596680EE0127E531A2BC3B6595385DD7AF79B303316B2311B10C4",
+    "configs/cloud_qualification.yaml": "05F30AE29FC90282915FD5CCDFC5A51A65BFE022CE2A472E3B36AD7F546C1AE6"
+  },
+  "config_hash_notes": {
+    "paper_config_matches_phase163": true,
+    "phase163_reference_hash": "2125CC3B233EFDE9E97A8407C364C2140091245DD39BCF440C4366FD99EF393B"
+  },
+  "legacy_qualification": {
+    "path": "results/qualification/gpt-4o-2024-08-06.baseline.qualification.json",
+    "schema_version": null,
+    "overall": "NOT_QUALIFIED",
+    "probes_complete": false,
+    "v4_eligible": false
+  },
+  "secret_scan": {
+    "status": "PASS",
+    "method": "changed/untracked project files scanned for live-key patterns; placeholders and synthetic test keys excluded",
+    "finding": "No live OpenAI, CommandCode or signing key was found in the project tree. The only matches were placeholders such as '...', 'YOUR_API_KEY', empty assignments, and dummy test keys.",
+    "credentials_outside_tree": "OPENAI_API_KEY is present in the process environment; operator signing key and trust anchor are absent. No value was recorded."
+  },
+  "review_findings": [
+    "CommandCodeChatLLM reuses OpenAIChatLLM; no duplicate retry/usage stack was added.",
+    "GPT-4o behavior is preserved; the OpenAI paid gate remains untouched and fails closed.",
+    "Phase 167 guards are CLI-level by design; direct calls rely on the client-layer qualification gate. No known full-R1 bypass remains.",
+    "download_datasets.py now records record_field='text' and uses one writer for normalized records.",
+    "No live secret was found in the tree; only placeholders and synthetic test keys.",
+    "The paper config hash matches Phase 163 (2125cc3b...).",
+    "All provider, gate, manifest, dataset, observability and protocol tests are present and passing.",
+    "The R1 qualification config comment documents only dry-run/offline-mock, not the required v2 signing flags.",
+    "The legacy v1 qualification report is NOT_QUALIFIED and cannot open the v4 gate.",
+    "The working tree is dirty; no clean pinned revision exists yet."
+  ],
+  "duplicate_or_drift_findings": [],
+  "commit_groups": [
+    {
+      "order": 1,
+      "name": "CommandCode provider integration (Phases 164-165)",
+      "includes": [
+        "src/guardbound/llm/commandcode_client.py",
+        "src/guardbound/llm/provider_factory.py",
+        "src/guardbound/llm/__init__.py",
+        "configs/commandcode_pricing.yaml",
+        "configs/default.yaml",
+        ".env.example",
+        ".gitignore",
+        "scripts/commandcode_smoke_test.py",
+        "scripts/set_commandcode_key.*",
+        "scripts/load_commandcode_key.*",
+        "tests/test_commandcode_provider.py",
+        "docs/COMMANDCODE_*.md",
+        "docs/PHASE_164_*.md",
+        "docs/PHASE_165_*.md",
+        "README.md provider section"
+      ],
+      "note": "Commit only after review and the full test suite."
+    },
+    {
+      "order": 2,
+      "name": "Provider observability and representative evaluation (Phase 166)",
+      "includes": [
+        "src/guardbound/llm/openai_client.py",
+        "src/guardbound/llm/usage.py",
+        "scripts/phase166_representative_eval.py",
+        "tests/test_phase166_observability.py",
+        "docs/PHASE_166_*.md",
+        "results/audit/phase166/"
+      ],
+      "note": "openai_client.py spans provider hooks and telemetry; split hunks or commit together with a clear message."
+    },
+    {
+      "order": 3,
+      "name": "Execution gates, reproducibility and dataset provenance (Phase 167)",
+      "includes": [
+        "scripts/_cloud_common.py",
+        "scripts/run_*.py",
+        "scripts/eval_*.py",
+        "scripts/judge_conversations.py",
+        "scripts/download_datasets.py",
+        "src/guardbound/attacks/actor_attack.py",
+        "scripts/phase167_experiment_manifest.py",
+        "requirements/constraints-phase167.txt",
+        "tests/test_phase167_*.py",
+        "docs/PHASE_167_*.md",
+        "results/audit/phase167/"
+      ],
+      "note": "The gate changes are CLI-level; client-layer qualification remains authoritative."
+    },
+    {
+      "order": 4,
+      "name": "Phase 168 protocol and qualification preparation",
+      "includes": [
+        "docs/PHASE_168_*.md",
+        "results/audit/phase168/*.json",
+        "tests/test_phase168_protocol.py"
+      ],
+      "note": "Commit only after the researcher has reviewed the decisions; no approval is implied by this grouping."
+    }
+  ],
+  "reproducibility_status": "PREPARED_NOT_ESTABLISHED",
+  "reproducibility_note": "The tree contains the required files, but the working tree is dirty. A clean pinned revision does not exist until an authorized commit is made and its hash is recorded.",
+  "commit_performed": false,
+  "push_performed": false,
+  "temporary_or_secret_files_in_repository": [],
+  "unrelated_user_changes_identified": []
+}

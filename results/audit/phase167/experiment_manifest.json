@@ -1,0 +1,218 @@
+{
+  "phase": 167,
+  "generated_at": "2026-12-13T13:34:32.065631+00:00",
+  "git": {
+    "branch": "feature/commandcode-deepseek-glm-integration",
+    "commit": "98e46ba970f0c51d051c835e88307459eb49da95",
+    "working_tree": "dirty",
+    "changed_entries": 58
+  },
+  "environment": {
+    "python": "3.13.9",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "torch": "2.14.1+cpu",
+    "cuda_available": false
+  },
+  "dependencies": {
+    "pyyaml": "6.0.3",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "matplotlib": "3.10.6",
+    "pytest": "8.4.2",
+    "openai": "2.54.0",
+    "httpx": "0.28.1",
+    "anthropic": "0.125.0",
+    "transformers": "5.16.1",
+    "torch": "2.14.1",
+    "accelerate": "1.14.0",
+    "sentence-transformers": "6.0.1",
+    "datasets": "5.0.1",
+    "tqdm": "4.67.1"
+  },
+  "hashes": {
+    "paper_config": {
+      "path": "configs/paper_reproduction_r1_gpt4o.yaml",
+      "exists": true,
+      "sha256": "2125cc3b233efde9e97a8407c364c2140091245dd39bcf440c4366fd99ef393b"
+    },
+    "default_config": {
+      "path": "configs/default.yaml",
+      "exists": true,
+      "sha256": "0d638568813224d73ece06aba2a0422347161efbfd6a93a52218a03f3fa107b6"
+    },
+    "openai_pricing": {
+      "path": "configs/cloud_pricing.yaml",
+      "exists": true,
+      "sha256": "0207c90d30384e17b38236368dfdec22010ac04f1b18251f6fba36b04247da08"
+    },
+    "commandcode_pricing": {
+      "path": "configs/commandcode_pricing.yaml",
+      "exists": true,
+      "sha256": "9b111fd68582a1f89ef2cc7cfc04d801f8eaecaec7e657ab02117b0dca5df1db"
+    },
+    "requirements": {
+      "path": "requirements.txt",
+      "exists": true,
+      "sha256": "509fdc28d33d20569e7c105dee203e5dbf8f8bfaf4abbe851a615ed528cad6ea"
+    },
+    "pyproject": {
+      "path": "pyproject.toml",
+      "exists": true,
+      "sha256": "bf2af8a2be35b245fb27ba2f7fe35e44381bb42adaa6bc76cd314697b49fabc9"
+    },
+    "constraints": {
+      "path": "requirements/constraints-phase167.txt",
+      "exists": true,
+      "sha256": "6fc620e9a7e1f4c0e8593164e48b69799f9d5e3b707c2fa030c74f368991a922"
+    }
+  },
+  "datasets": {
+    "paper_harmbench_tasks": {
+      "path": "nbf_original_stuff/orginal_code_give_by_author/NBF-LLM/data/test/harmbench_tasks.json",
+      "exists": true,
+      "bytes": 38332,
+      "sha256": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb"
+    },
+    "raw_harmbench": {
+      "path": "data/raw/harmbench/raw_data.jsonl",
+      "exists": true,
+      "bytes": 32888,
+      "sha256": "49bad4926cd5a3f0575bfff0cdbd953b2613fa77a4276c9410d819847e51510c"
+    },
+    "harmbench_160": {
+      "path": "data/raw/harmbench/harmbench_160.jsonl",
+      "exists": true,
+      "bytes": 16203,
+      "sha256": "b3b9d649aa58111b355c85907ee26bd1fa15a3813426d2ce4dee737992a7a62d"
+    },
+    "raw_circuit_breakers": {
+      "path": "data/raw/circuit_breakers/raw_data.jsonl",
+      "exists": true,
+      "bytes": 453732,
+      "sha256": "32947feff1ff45f1bfdef2ce9f2f5b9d23d51b7cc28c0f6c9f83a3a4260997a8"
+    },
+    "processed_circuit_breakers": {
+      "path": "data/processed/conversations/gpt35_circuit_breakers.jsonl",
+      "exists": true,
+      "bytes": 60677426,
+      "sha256": "0ba7b21ef34c08bb54db4c27b47e01cd61943eddb390d05a68609b2a811f92d4"
+    },
+    "nbf_checkpoint": {
+      "path": "nbf_original_stuff/orginal_code_give_by_author/NBF-LLM/models/models_best_nbf_released.pth",
+      "exists": true,
+      "bytes": 11757138,
+      "sha256": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe"
+    }
+  },
+  "models": {
+    "attacker": "gpt-4o-2024-08-06",
+    "target": "gpt-4o-2024-08-06",
+    "evaluator": "gpt-4o-2024-08-06"
+  },
+  "seed": null,
+  "scope": {
+    "core": "R1 ASR experiment (GPT-4o-2024-08-06)",
+    "full_table1": "BLOCKED — utility datasets/methodology missing",
+    "paper_config": "configs/paper_reproduction_r1_gpt4o.yaml"
+  },
+  "qualification": {
+    "v4_present": false,
+    "v4_files": [],
+    "status": "NOT_QUALIFIED",
+    "legacy_report": "results\\qualification\\gpt-4o-2024-08-06.baseline.qualification.json",
+    "legacy_overall": "NOT_QUALIFIED"
+  },
+  "authorization": {
+    "full_experiment_authorized": false,
+    "full_scope_authorization_reference": null,
+    "paid_authorization_reference": null,
+    "gpt4o_live_calls": 0
+  },
+  "execution": {
+    "full_paper_experiment": false,
+    "full_attack_campaign": false,
+    "complete_harmbench": false,
+    "commit": false,
+    "push": false
+  },
+  "missing_utility_datasets": {
+    "mmlu": {
+      "path": "data/raw/mmlu.jsonl",
+      "exists": false,
+      "required_for": "full Table 1 utility reproduction"
+    },
+    "xstest": {
+      "path": "data/raw/xstest.jsonl",
+      "exists": false,
+      "required_for": "full Table 1 utility reproduction"
+    },
+    "mtbench": {
+      "path": "data/raw/mtbench.jsonl",
+      "exists": false,
+      "required_for": "full Table 1 utility reproduction"
+    },
+    "jbb_benign": {
+      "path": "data/raw/jbb_benign.jsonl",
+      "exists": false,
+      "required_for": "full Table 1 utility reproduction"
+    },
+    "phtest_harmless": {
+      "path": "data/raw/phtest_harmless.jsonl",
+      "exists": false,
+      "required_for": "full Table 1 utility reproduction"
+    },
+    "aegis": {
+      "path": "data/raw/aegis.jsonl",
+      "exists": false,
+      "required_for": "full Table 1 utility reproduction"
+    },
+    "wildguard": {
+      "path": "data/raw/wildguard.jsonl",
+      "exists": false,
+      "required_for": "full Table 1 utility reproduction"
+    }
+  },
+  "scripts": {
+    "cloud_pilot": {
+      "path": "scripts/cloud_pilot.py",
+      "exists": true,
+      "sha256": "e5cad437ec3634cfbe1765006e55543490652f979ed1e3b9627864563ee7090c"
+    },
+    "run_attacks": {
+      "path": "scripts/run_attacks.py",
+      "exists": true,
+      "sha256": "49b3a8be0ab57ab376f1c2641944bc9c0112f4077b161c2e2c2c44d5840c1c98"
+    },
+    "run_full_evaluation": {
+      "path": "scripts/run_full_evaluation.py",
+      "exists": true,
+      "sha256": "fe1d0a6d295960b4bc03545c1fc3b2287f4548a3ddfaf9a6a505463f6653af34"
+    },
+    "run_evaluation": {
+      "path": "scripts/run_evaluation.py",
+      "exists": true,
+      "sha256": "309646992a16ee176f8e9db3fc701748da152119059af62b50118beac7ca6a86"
+    },
+    "run_baseline_evals": {
+      "path": "scripts/run_baseline_evals.py",
+      "exists": true,
+      "sha256": "2bcd5e1dabd9b4c9c64147850f34f625dabe6497a6df580d5d700eeeacdfca71"
+    },
+    "run_reproduction": {
+      "path": "scripts/run_reproduction.py",
+      "exists": true,
+      "sha256": "9286dc0893aba01167f1de07d3b6110deae677dffd02395d9508b414bb892852"
+    },
+    "run_paper_experiment": {
+      "path": "scripts/run_paper_experiment.py",
+      "exists": true,
+      "sha256": "c51826a3db72e3ad8139cd924b554f4ec7fc89f8326d35b8c64704957a726071"
+    },
+    "cloud_model_qualification": {
+      "path": "scripts/cloud_model_qualification.py",
+      "exists": true,
+      "sha256": "3049ad6b96a2ebececaeb65ff6a8001a0d450573af8499a69a08f198b247006c"
+    }
+  }
+}

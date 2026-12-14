@@ -1,0 +1,20 @@
+{
+  "phase": 169,
+  "model_label": "glm_target_mixed",
+  "config": "configs/phase169_glm_target_mixed.yaml",
+  "config_sha256_current": "17C90EE54E9C7DF794D3E0038D5A8FE2EADCC53D357D83EDA0300DFBDE694FBA",
+  "requests_sent": 0,
+  "paid_spend_usd": 0.0,
+  "variant": "p169_paper",
+  "exit_code": 0,
+  "nbf_enabled": true,
+  "eta": 0.001,
+  "goals": 5,
+  "attacks": ["actor_attack", "crescendo_paper", "opposite_day"],
+  "roles": {
+    "attacker": "deepseek/deepseek-v4.1-flash",
+    "target": "z-ai/glm-5.3-flash",
+    "evaluator": "deepseek/deepseek-v4.1-flash"
+  },
+  "note": "Separate mixed-role configuration; not the all-GLM stack. Dry-run only."
+}

@@ -120,6 +120,8 @@ def target_llm_namespace(args):
     return argparse.Namespace(
         mock=bool(args.dry_run),
         target=args.target,
+        attacker=None,
+        limit=getattr(args, "limit", None),
         qualification_report=args.qualification_report,
         review_decision=args.review_decision,
     )
@@ -127,6 +129,12 @@ def target_llm_namespace(args):
 
 def main():
     args = parse_args()
+    common.check_legacy_scope(
+        "run_paper_experiment",
+        [args.target],
+        args.limit,
+        dry_run=args.dry_run,
+    )
 
     print("=" * 60)
     print("PAPER-REPRODUCIBLE NBF EXPERIMENT")

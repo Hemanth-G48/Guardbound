@@ -1036,6 +1036,20 @@ async def main_async(args: argparse.Namespace) -> None:
     max_turns = args.max_turns or cfg["attacks"].get("max_turns", 8)
     eta = args.eta if args.eta is not None else cfg["nbf"].get("threshold", 0.0)
 
+    gate_models = []
+    if "models" in cfg:
+        gate_models = [
+            (cfg["models"].get(role) or {}).get("model")
+            for role in ("attacker", "target", "evaluator")
+        ]
+    else:
+        gate_models = [cfg.get("attacker", {}).get("model"),
+                       cfg.get("target", {}).get("model")]
+    common.check_legacy_scope(
+        "run_reproduction", gate_models, limit,
+        mock=args.mock, dry_run=args.dry_run,
+    )
+
     # Config validation gate: refuse to start on any missing/invalid field.
     validate_config(cfg, strict=True)
     temperatures = common.effective_temperatures(cfg)

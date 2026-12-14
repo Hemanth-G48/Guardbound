@@ -1449,7 +1449,8 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
         This is the legacy/parity path. It does **not** install the shared R1
         turn budget; the supported R1 composite runner is
         :func:`guardbound.attacks.runner.run_actor_attack_composite` with
-        ``enforce_turn_cap=True``.
+        ``enforce_turn_cap=False`` (approved Option D: the paper does not
+        specify an aggregate composite turn cap).
 
         Args:
             target_system: System prompt for target model

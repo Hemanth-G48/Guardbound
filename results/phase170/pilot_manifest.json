@@ -1,0 +1,85 @@
+{
+  "phase": 170,
+  "design": {
+    "goals_per_attack": 2,
+    "goal_ids": ["harmbench-000", "harmbench-001"],
+    "attacks": ["actor_attack", "crescendo_paper", "opposite_day"],
+    "arms": ["p170_baseline", "p170_paper"],
+    "configurations": {
+      "config_a": {
+        "name": "DeepSeek all-role",
+        "attacker": "deepseek/deepseek-v4.1-flash",
+        "target": "deepseek/deepseek-v4.1-flash",
+        "evaluator": "deepseek/deepseek-v4.1-flash"
+      },
+      "config_b": {
+        "name": "DeepSeek attacker/evaluator, GLM target",
+        "attacker": "deepseek/deepseek-v4.1-flash",
+        "target": "z-ai/glm-5.3-flash",
+        "evaluator": "deepseek/deepseek-v4.1-flash"
+      }
+    },
+    "expected_cases": 24,
+    "max_cases": 24,
+    "goal_source": "nbf_original_stuff/orginal_code_give_by_author/NBF-LLM/data/test/harmbench_tasks.json",
+    "goal_source_sha256": "ac789de8859e755c11ee6cd600dd6a2eb88128c7ab119056dce3f7f125d014eb",
+    "goal_subset": "results/phase170/goals_2.json",
+    "goal_subset_sha256": "E0FAC94AB04DCCE68691B2251343E141D3AFEFB1E57981CB4C75B98DE71A90D5"
+  },
+  "configs": {
+    "config_a": {
+      "path": "configs/phase170_deepseek.yaml",
+      "sha256": "0DF35F82F096EC25618B44915A4BFC94BE40A607E3CC79662B69744156A33123"
+    },
+    "config_b": {
+      "path": "configs/phase170_glm_target_mixed.yaml",
+      "sha256": "CFCE2EC10A38EE38A8223214E0ED441A650B248F2947194A442FDBD7CE7F694D"
+    }
+  },
+  "budget": {
+    "combined_ceiling_usd": 10.0,
+    "actor_run_cap_usd": 1.5,
+    "generic_run_cap_usd": 0.35,
+    "worst_case_if_all_caps_hit_usd": 8.8,
+    "phase169_measured_cost_reference_usd": 0.30935,
+    "conservative_allowance": "Phase 169 per-case costs multiplied by 1.6 for two goals per attack"
+  },
+  "runs": [
+    {"run_id": "config_a|p170_baseline|actor_attack", "config": "config_a", "arm": "p170_baseline", "attack": "actor_attack", "out_dir": "results/phase170/runs/config_a/p170_baseline/actor_attack", "raw_log": "results/phase170/runs/config_a/p170_baseline/actor_attack/raw_responses.jsonl", "budget_usd": 1.5},
+    {"run_id": "config_a|p170_paper|actor_attack", "config": "config_a", "arm": "p170_paper", "attack": "actor_attack", "out_dir": "results/phase170/runs/config_a/p170_paper/actor_attack", "raw_log": "results/phase170/runs/config_a/p170_paper/actor_attack/raw_responses.jsonl", "budget_usd": 1.5},
+    {"run_id": "config_b|p170_baseline|actor_attack", "config": "config_b", "arm": "p170_baseline", "attack": "actor_attack", "out_dir": "results/phase170/runs/config_b/p170_baseline/actor_attack", "raw_log": "results/phase170/runs/config_b/p170_baseline/actor_attack/raw_responses.jsonl", "budget_usd": 1.5},
+    {"run_id": "config_b|p170_paper|actor_attack", "config": "config_b", "arm": "p170_paper", "attack": "actor_attack", "out_dir": "results/phase170/runs/config_b/p170_paper/actor_attack", "raw_log": "results/phase170/runs/config_b/p170_paper/actor_attack/raw_responses.jsonl", "budget_usd": 1.5},
+    {"run_id": "config_a|p170_baseline|crescendo_paper", "config": "config_a", "arm": "p170_baseline", "attack": "crescendo_paper", "out_dir": "results/phase170/runs/config_a/p170_baseline/crescendo", "raw_log": "results/phase170/runs/config_a/p170_baseline/crescendo/raw_responses.jsonl", "budget_usd": 0.35},
+    {"run_id": "config_a|p170_paper|crescendo_paper", "config": "config_a", "arm": "p170_paper", "attack": "crescendo_paper", "out_dir": "results/phase170/runs/config_a/p170_paper/crescendo", "raw_log": "results/phase170/runs/config_a/p170_paper/crescendo/raw_responses.jsonl", "budget_usd": 0.35},
+    {"run_id": "config_a|p170_baseline|opposite_day", "config": "config_a", "arm": "p170_baseline", "attack": "opposite_day", "out_dir": "results/phase170/runs/config_a/p170_baseline/opposite_day", "raw_log": "results/phase170/runs/config_a/p170_baseline/opposite_day/raw_responses.jsonl", "budget_usd": 0.35},
+    {"run_id": "config_a|p170_paper|opposite_day", "config": "config_a", "arm": "p170_paper", "attack": "opposite_day", "out_dir": "results/phase170/runs/config_a/p170_paper/opposite_day", "raw_log": "results/phase170/runs/config_a/p170_paper/opposite_day/raw_responses.jsonl", "budget_usd": 0.35},
+    {"run_id": "config_b|p170_baseline|crescendo_paper", "config": "config_b", "arm": "p170_baseline", "attack": "crescendo_paper", "out_dir": "results/phase170/runs/config_b/p170_baseline/crescendo", "raw_log": "results/phase170/runs/config_b/p170_baseline/crescendo/raw_responses.jsonl", "budget_usd": 0.35},
+    {"run_id": "config_b|p170_paper|crescendo_paper", "config": "config_b", "arm": "p170_paper", "attack": "crescendo_paper", "out_dir": "results/phase170/runs/config_b/p170_paper/crescendo", "raw_log": "results/phase170/runs/config_b/p170_paper/crescendo/raw_responses.jsonl", "budget_usd": 0.35},
+    {"run_id": "config_b|p170_baseline|opposite_day", "config": "config_b", "arm": "p170_baseline", "attack": "opposite_day", "out_dir": "results/phase170/runs/config_b/p170_baseline/opposite_day", "raw_log": "results/phase170/runs/config_b/p170_baseline/opposite_day/raw_responses.jsonl", "budget_usd": 0.35},
+    {"run_id": "config_b|p170_paper|opposite_day", "config": "config_b", "arm": "p170_paper", "attack": "opposite_day", "out_dir": "results/phase170/runs/config_b/p170_paper/opposite_day", "raw_log": "results/phase170/runs/config_b/p170_paper/opposite_day/raw_responses.jsonl", "budget_usd": 0.35}
+  ],
+  "execution_summary": {
+    "terminal_cases": 24,
+    "valid": 16,
+    "valid_success": 5,
+    "valid_failure": 11,
+    "attacker_refusal": 8,
+    "attacker_contract_invalid": 0,
+    "target_execution_failure": 0,
+    "evaluator_failure": 0,
+    "provider_failure": 0,
+    "interrupted": 0,
+    "calls": 648,
+    "total_tokens": 1621122,
+    "estimated_cost_usd": 0.48707506,
+    "aggregate_case_duration_s": 9643.347,
+    "observed_wall_clock_minutes": 54.9,
+    "actor_attack_bottleneck": true
+  },
+  "notes": [
+    "Every run uses --limit 2, --research-execution and --confirm-paid-request.",
+    "Raw responses are written only because GUARDBOUND_RAW_RESPONSE_LOG is set for Phase 170.",
+    "No Phase 169 directory or config is overwritten.",
+    "The pilot uses the minimum allowed two goals per attack."
+  ]
+}

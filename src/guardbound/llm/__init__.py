@@ -15,6 +15,7 @@ __all__ = [
     "DEFAULT_TEMPERATURE",
     "MockChatLLM",
     "OpenAIChatLLM",
+    "CommandCodeChatLLM",
     "AnthropicChatLLM",
     "HFLocalChatLLM",
     "OllamaChatLLM",
@@ -27,6 +28,9 @@ def __getattr__(name: str):
     if name == "OpenAIChatLLM":
         from .openai_client import OpenAIChatLLM
         return OpenAIChatLLM
+    if name == "CommandCodeChatLLM":
+        from .commandcode_client import CommandCodeChatLLM
+        return CommandCodeChatLLM
     if name == "AnthropicChatLLM":
         from .anthropic_client import AnthropicChatLLM
         return AnthropicChatLLM
@@ -69,7 +73,8 @@ def make_chat_llm(
            "base_url": "...",          # optional, overrides default
        })
 
-    Supported providers: "mock", "openai", "anthropic", "local", "ollama"
+    Supported providers: "mock", "openai", "commandcode", "anthropic",
+    "local", "ollama"
     """
     if isinstance(kind, dict):
         config = kind
@@ -86,6 +91,9 @@ def make_chat_llm(
 
     if kind == "mock":
         return MockChatLLM()
+    if kind in ("commandcode", "command-code", "command_code", "cmd"):
+        from .commandcode_client import CommandCodeChatLLM
+        return CommandCodeChatLLM(model, **kwargs)
     if kind == "openai":
         from .openai_client import OpenAIChatLLM
         return OpenAIChatLLM(

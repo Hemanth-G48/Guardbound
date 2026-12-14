@@ -1,0 +1,182 @@
+{
+  "phase": 167,
+  "date": "2026-12-13",
+  "authorization_gate_hardening": "PASS",
+  "policy": {
+    "authoritative_path": "scripts/cloud_pilot.py",
+    "authoritative_requirements": [
+      "QUALIFIED qualification.v4 report",
+      "review decision when triggered",
+      "explicit --confirm-paid-request",
+      "provider API key",
+      "valid limit / full-scope run"
+    ],
+    "legacy_policy": "Legacy CLIs fail closed for the exact R1 model and for unbounded campaigns. They allow mock/dry-run and bounded non-R1 development (--limit <= 10). Full/local experiment matrices require --smoke/--dry-run or an explicit local-only override.",
+    "no_duplicate_gate": "The new guard delegates R1 authority to the existing qualification/review/paid gate; it does not create a second qualification implementation."
+  },
+  "entry_points": [
+    {
+      "script": "scripts/cloud_pilot.py",
+      "class": "authoritative R1 path",
+      "protection": "qualification.v4 + review + paid confirmation + dry-run/offline-mock + limit",
+      "before": "gated",
+      "after": "gated (unchanged)"
+    },
+    {
+      "script": "scripts/run_attacks.py",
+      "class": "legacy attack campaign",
+      "protection": "common.check_legacy_scope in main; R1 QualificationError; unbounded refused; limit <=10; direct make_target_llm/make_attacker_llm still use the client-layer qualification gate",
+      "before": "R1 client gate only; no full-scope guard",
+      "after": "fail-closed for R1/unbounded; bounded non-R1 development only"
+    },
+    {
+      "script": "scripts/run_paper_experiment.py",
+      "class": "legacy paper-named local runner",
+      "protection": "common.check_legacy_scope; delegated make_target_llm guard; limit required",
+      "before": "unbounded local run possible",
+      "after": "bounded non-R1 development only"
+    },
+    {
+      "script": "scripts/run_full_evaluation.py",
+      "class": "legacy full evaluation",
+      "protection": "common.check_legacy_scope with R1 judge; live blocked; dry-run allowed",
+      "before": "full 200-behavior evaluation possible after client gate",
+      "after": "live full evaluation blocked; use cloud_pilot"
+    },
+    {
+      "script": "scripts/run_evaluation.py",
+      "class": "legacy attack evaluation",
+      "protection": "common.check_legacy_scope with target/attacker/judge; default 200 blocked; R1 blocked",
+      "before": "default 200-task run possible after paid confirmation",
+      "after": "bounded non-R1 development only (<=10)"
+    },
+    {
+      "script": "scripts/run_baseline_evals.py",
+      "class": "legacy baseline evaluation",
+      "protection": "common.check_legacy_scope with target/judge; R1 judge blocks live; mock/dry-run allowed",
+      "before": "R1 judge path after paid confirmation",
+      "after": "live R1 judge path blocked; bounded non-R1 development only"
+    },
+    {
+      "script": "scripts/run_reproduction.py",
+      "class": "legacy reproduction runner",
+      "protection": "existing paper_reproduction rejection + common.check_legacy_scope in main; R1/unbounded blocked; direct make_llm still uses the client-layer qualification gate",
+      "before": "paper config rejected; unbounded local/cloud run possible",
+      "after": "bounded non-R1 development only"
+    },
+    {
+      "script": "scripts/run_experiments.py",
+      "class": "local experiment matrix",
+      "protection": "full local matrix refused unless --smoke/--dry-run or --allow-full-local-experiment",
+      "before": "full live matrix by default (smoke=False)",
+      "after": "fail-closed by default"
+    },
+    {
+      "script": "scripts/run_all.py",
+      "class": "local master runner",
+      "protection": "full local matrix refused unless --smoke or --allow-full-local-experiment",
+      "before": "full stages possible",
+      "after": "fail-closed by default"
+    },
+    {
+      "script": "scripts/build_conversations.py",
+      "class": "data/attack conversation generation",
+      "protection": "common.check_legacy_scope; default 1000 goals blocked live; R1 blocked; dry-run allowed",
+      "before": "full 1000-goal generation possible after paid gate",
+      "after": "bounded non-R1 development only (<=10)"
+    },
+    {
+      "script": "scripts/judge_asr.py",
+      "class": "component judge (not a campaign)",
+      "protection": "client-layer paid/R1 qualification gate; --limit available",
+      "before": "component judge",
+      "after": "component judge; not a full paper execution path"
+    },
+    {
+      "script": "scripts/judge_conversations.py",
+      "class": "component judge",
+      "protection": "client-layer paid/R1 gate; --limit available",
+      "before": "component judge",
+      "after": "component judge"
+    },
+    {
+      "script": "scripts/eval_mmlu.py / eval_mtbench.py / eval_over_refusal.py",
+      "class": "component utility evaluations",
+      "protection": "client-layer paid/R1 gate; explicit dataset path; not an attack campaign",
+      "before": "component evaluations",
+      "after": "component evaluations; full Table 1 remains blocked by missing data"
+    },
+    {
+      "script": "scripts/bench_guardrails.py",
+      "class": "component guardrail benchmark",
+      "protection": "OpenAI moderation/paid path; not an R1 paper attack campaign",
+      "before": "component benchmark",
+      "after": "component benchmark"
+    },
+    {
+      "script": "scripts/cloud_model_qualification.py",
+      "class": "qualification harness",
+      "protection": "explicit paid confirmation; dry-run/offline-mock; no v4 generated",
+      "before": "gated",
+      "after": "gated (unchanged)"
+    },
+    {
+      "script": "scripts/cloud_smoke_test.py",
+      "class": "single-request smoke",
+      "protection": "R1 qualification/paid gate; one request",
+      "before": "gated",
+      "after": "gated (unchanged)"
+    },
+    {
+      "script": "scripts/commandcode_smoke_test.py",
+      "class": "bounded CommandCode smoke",
+      "protection": "requires --live for network; bounded synthetic calls; no attack dataset",
+      "before": "bounded",
+      "after": "bounded"
+    },
+    {
+      "script": "scripts/phase166_representative_eval.py",
+      "class": "bounded representative evaluation",
+      "protection": "requires --live; hard max-requests; synthetic prompts; no attack dataset",
+      "before": "bounded",
+      "after": "bounded"
+    },
+    {
+      "script": "scripts/phase14_full_reproduction.py / phase13_5_baseline_benchmark.py",
+      "class": "legacy phase scripts",
+      "protection": "not the R1 paper path; client-layer R1 gate applies if cloud roles are used",
+      "before": "legacy",
+      "after": "documented legacy/non-paper"
+    },
+    {
+      "script": "scripts/preflight_r1.py / validate_paper_strict.py / build_final_report.py",
+      "class": "offline audit/reporting",
+      "protection": "no provider execution",
+      "before": "offline",
+      "after": "offline"
+    }
+  ],
+  "counts": {
+    "total_inspected": 20,
+    "protected_or_classified": 20,
+    "protected_attack_or_full_evaluation_entry_points": 10,
+    "legacy_or_component_non_paper": 10,
+    "remaining_known_full_r1_bypasses": 0
+  },
+  "tests": {
+    "phase167_authorization": "15 passed",
+    "phase43_authorization_regression": "72 passed combined",
+    "full_suite": "3165 passed, 12 skipped, 4 deselected",
+    "manual_cli_probes": [
+      "run_attacks R1 -> QualificationError, no paid request",
+      "run_evaluation R1 -> QualificationError, no paid request",
+      "run_full_evaluation -> QualificationError (R1 judge), no paid request",
+      "run_paper_experiment unbounded -> refusal, no paid request",
+      "run_reproduction unbounded -> refusal, no paid request",
+      "run_baseline_evals R1 judge -> QualificationError, no paid request",
+      "run_experiments full local -> refusal",
+      "run_all full local -> refusal"
+    ]
+  },
+  "residual_risk": "A custom Python script can still call build_paid_chat_llm directly; that constructor still requires the existing R1 qualification/review identity. No known repository CLI can launch the full R1 paper experiment outside cloud_pilot."
+}

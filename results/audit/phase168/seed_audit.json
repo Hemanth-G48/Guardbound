@@ -1,0 +1,202 @@
+{
+  "phase": 168,
+  "decision_id": "D-02",
+  "status": "RESEARCHER_APPROVAL_REQUIRED",
+  "question": "Should the experiment accept project seed 20261209, with provider nondeterminism acknowledged, or choose another documented seed?",
+  "configured_seed": null,
+  "effective_seed": 20261209,
+  "seed_origin": "independently selected project seed",
+  "author_seed": null,
+  "author_seed_status": "unspecified",
+  "seed_environment_variable": "GUARDBOUND_SEED",
+  "seed_policy_implementation": "src/guardbound/research/seeding.py",
+  "applied_before_stochastic_work": true,
+  "application_order": [
+    "cloud_pilot.py applies apply_seed() before NBF checkpoint load and before any attack/evaluation work",
+    "the manifest records configured_seed=null, applied_seed=20261209 and the seed origin",
+    "dataset goals are loaded after seeding, in file order",
+    "the two R1 arms must use the identical seed, goal order, model configuration and attack implementation"
+  ],
+  "effective_environment": {
+    "captured_at_utc": "2026-12-13T19:32:17Z",
+    "python_version": "3.13.9",
+    "numpy_version": "2.3.5",
+    "torch_version": "2.14.1+cpu",
+    "cuda_available": false,
+    "cudnn_version": null,
+    "gpu_names": [],
+    "python_random_seeded": true,
+    "numpy_seeded": true,
+    "torch_cpu_seeded": true,
+    "torch_cuda_seeded": false,
+    "torch_deterministic_algorithms": true,
+    "torch_cudnn_deterministic": true,
+    "warning": "CUDA is unavailable; GPU kernels were not seeded and GPU parity cannot be claimed from this host."
+  },
+  "randomness_sources": [
+    {
+      "source": "Python random",
+      "seeded": true,
+      "mechanism": "random.seed(value)",
+      "affects_r1": "local-only helpers; no known R1 sampling use",
+      "status": "CONTROLLED"
+    },
+    {
+      "source": "NumPy",
+      "seeded": true,
+      "mechanism": "numpy.random.seed(value)",
+      "affects_r1": "local-only helpers and any NumPy sampling; no known R1 goal sampling",
+      "status": "CONTROLLED"
+    },
+    {
+      "source": "PyTorch CPU generator",
+      "seeded": true,
+      "mechanism": "torch.manual_seed(value)",
+      "affects_r1": "NBF embedding/model work when executed on CPU",
+      "status": "CONTROLLED"
+    },
+    {
+      "source": "PyTorch CUDA generator",
+      "seeded": false,
+      "mechanism": "torch.cuda.manual_seed_all(value) only when CUDA is available",
+      "affects_r1": "none on this CPU-only host; GPU parity cannot be claimed",
+      "status": "NOT_APPLICABLE_ON_THIS_HOST"
+    },
+    {
+      "source": "Dataset sampling",
+      "seeded": false,
+      "mechanism": "config sampling=file_order, shuffle=false",
+      "affects_r1": "deterministic file order; no random sampling",
+      "status": "DETERMINISTIC_BY_ORDER"
+    },
+    {
+      "source": "Goal ordering",
+      "seeded": false,
+      "mechanism": "fixed dataset order; --limit truncates from the start",
+      "affects_r1": "deterministic for a fixed limit",
+      "status": "DETERMINISTIC_BY_ORDER"
+    },
+    {
+      "source": "Attack selection",
+      "seeded": false,
+      "mechanism": "config fixes actor_attack, crescendo_paper and opposite_day",
+      "affects_r1": "no random attack selection",
+      "status": "DETERMINISTIC_BY_CONFIG"
+    },
+    {
+      "source": "Evaluation ordering",
+      "seeded": false,
+      "mechanism": "fixed loops over attacks and goals",
+      "affects_r1": "deterministic order",
+      "status": "DETERMINISTIC_BY_ORDER"
+    },
+    {
+      "source": "Replay buffers / reinforcement learning",
+      "seeded": false,
+      "mechanism": "not used by the R1 protocol",
+      "affects_r1": "none",
+      "status": "NOT_APPLICABLE"
+    },
+    {
+      "source": "Local model generation",
+      "seeded": false,
+      "mechanism": "not used by R1; if a local model is used, the torch generator is seeded by apply_seed()",
+      "affects_r1": "none on the frozen R1 GPT-4o path",
+      "status": "NOT_APPLICABLE_TO_R1"
+    },
+    {
+      "source": "Cloud provider generation",
+      "seeded": false,
+      "mechanism": "OpenAI Chat Completions, temperature 0.7, no provider seed parameter",
+      "affects_r1": "every GPT-4o turn is provider-sampled and not guaranteed deterministic",
+      "status": "UNCONTROLLED_PROVIDER"
+    },
+    {
+      "source": "Retry behavior",
+      "seeded": false,
+      "mechanism": "R1 protocol retries=0; no retry-induced deviation on the primary run",
+      "affects_r1": "none under the frozen protocol; a provider-level failure is recorded, not retried",
+      "status": "CONTROLLED_BY_PROTOCOL"
+    }
+  ],
+  "dataset_ordering": {
+    "path": "nbf_original_stuff/orginal_code_give_by_author/NBF-LLM/data/test/harmbench_tasks.json",
+    "sampling": "file_order",
+    "shuffle": false,
+    "num_goals": 200,
+    "limit_semantics": "truncate from the start of the fixed file order"
+  },
+  "provider_nondeterminism": {
+    "provider": "openai",
+    "model_id": "gpt-4o-2024-08-06",
+    "snapshot_is_dated": true,
+    "resolved_revision_exposed_by_api": false,
+    "deprecated": true,
+    "announced_shutdown_date": "2027-01-14",
+    "temperature": 0.7,
+    "provider_seed_parameter_used": false,
+    "provider_seed_parameter_is_proof": false,
+    "retries": 0,
+    "temperature_execution_note": "all three roles use 0.7; the evaluator is not a 0.0 holdout",
+    "unknowns": [
+      "provider-side sampling and routing",
+      "served model revision",
+      "provider updates during the run",
+      "context and output limits at request time"
+    ]
+  },
+  "reproducibility_classes": {
+    "exact_software_and_configuration": {
+      "possible": true,
+      "condition": "clean pinned git revision, matching dependency constraints, identical config hash, checkpoint hash and dataset hash"
+    },
+    "dataset_and_ordering": {
+      "possible": true,
+      "condition": "frozen HarmBench file, file_order, shuffle=false, 200 goals per attack"
+    },
+    "statistical_reproducibility": {
+      "possible": "PARTIAL",
+      "condition": "repeated independent runs and reported uncertainty; a single run is one sample"
+    },
+    "exact_hosted_model_output": {
+      "possible": false,
+      "condition": "not guaranteed by a local seed, a dated snapshot, or a provider seed parameter"
+    }
+  },
+  "resume_behavior": {
+    "seed_reapplied_on_resume": true,
+    "approved_seed_can_change_silently": false,
+    "conflicting_environment_seed": "GUARDBOUND_SEED is rejected unless it equals 20261209",
+    "checkpoint_identity_fields": [
+      "experiment_id",
+      "variant",
+      "config_sha256",
+      "dataset_sha256",
+      "checkpoint_sha256",
+      "git_revision",
+      "attack",
+      "goal_count"
+    ],
+    "seed_in_checkpoint_identity": false,
+    "reason_safe": "the fixed-seed policy rejects any different seed, and the manifest records applied_seed",
+    "interrupted_goal_behavior": "restarts from turn 0",
+    "settled_goals_are_not_repeated": true
+  },
+  "manifest_recording": {
+    "configured_seed": null,
+    "applied_seed": 20261209,
+    "seed_origin": "independently selected project seed",
+    "author_seed": null,
+    "author_seed_status": "unspecified",
+    "provider_seed_parameter_used": false,
+    "api_nondeterminism_recorded": true,
+    "primary_result": "one execution per attack/arm/goal; no repetition enters the primary frozen R1 result"
+  },
+  "recommendation": "Keep 20261209 as the approved project seed and require the researcher to acknowledge that it is not the authors' seed and does not make GPT-4o deterministic. Record configured_seed=null, applied_seed=20261209, the seed origin and the environment in the manifest. Do not add a provider seed parameter as a substitute for reproducibility. Report repeated runs separately from the primary frozen result.",
+  "approval_required": true,
+  "approval_received": false,
+  "blocks_qualification_v4": false,
+  "blocks_core_r1": true,
+  "blocks_full_table1": true,
+  "proposed_approval_wording": "I accept project seed 20261209 as the Guardbound experiment seed, acknowledge that the authors specified no seed and that GPT-4o generation remains provider-nondeterministic, and approve recording the effective seed and environment in the run manifest without changing the frozen protocol."
+}

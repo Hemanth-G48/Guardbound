@@ -1,0 +1,246 @@
+{
+  "calls": 44,
+  "failed_calls": 0,
+  "usage_available_calls": 44,
+  "usage_unavailable_calls": 0,
+  "input_tokens": 88949,
+  "cached_tokens": 29536,
+  "output_tokens": 44174,
+  "total_tokens": 133123,
+  "duration_s": 735.628383,
+  "latency_ms": {
+    "count": 44,
+    "mean_ms": 16718.827,
+    "median_ms": 13522.571,
+    "min_ms": 3422.791,
+    "max_ms": 54513.056,
+    "p95_ms": 47135.37,
+    "p95_sample_size_sufficient": true,
+    "p95_note": "n>=20; descriptive only"
+  },
+  "attempts": 44,
+  "retries": 0,
+  "succeeded_after_retry_calls": 0,
+  "estimated_cost_usd": 0.03447097,
+  "priced_calls": 44,
+  "unpriced_calls": 0,
+  "cost_basis": "rate_card",
+  "rate_card": {
+    "version": "2026-12-13.1",
+    "as_of": "2026-12-13",
+    "source": "https://commandcode.ai/docs/resources/pricing-limits#models",
+    "verified": true,
+    "models": {
+      "deepseek/deepseek-v4.1-flash": {
+        "model": "deepseek/deepseek-v4.1-flash",
+        "input_per_1m": 0.15,
+        "cached_input_per_1m": 0.003,
+        "output_per_1m": 0.6,
+        "shutdown_date": null
+      },
+      "z-ai/glm-5.3-flash": {
+        "model": "z-ai/glm-5.3-flash",
+        "input_per_1m": 0.15,
+        "cached_input_per_1m": 0.03,
+        "output_per_1m": 0.5,
+        "shutdown_date": null
+      }
+    }
+  },
+  "by_role": {
+    "attacker": {
+      "calls": 13,
+      "failed_calls": 0,
+      "usage_available_calls": 13,
+      "usage_unavailable_calls": 0,
+      "input_tokens": 36872,
+      "cached_tokens": 14080,
+      "output_tokens": 13551,
+      "total_tokens": 50423,
+      "duration_s": 207.67941,
+      "estimated_cost_usd": 0.01159165,
+      "cost_unavailable_calls": 0,
+      "attempts": 13,
+      "retries": 0,
+      "succeeded_after_retry_calls": 0,
+      "response_models": [
+        "deepseek/deepseek-v4.1-flash"
+      ],
+      "model_validation_counts": {
+        "match": 13
+      },
+      "http_status_counts": {
+        "200": 13
+      },
+      "latency_ms": {
+        "count": 13,
+        "mean_ms": 15975.339,
+        "median_ms": 13388.059,
+        "min_ms": 8084.978,
+        "max_ms": 47135.37,
+        "p95_ms": 47135.37,
+        "p95_sample_size_sufficient": false,
+        "p95_note": "insufficient sample for a stable p95"
+      }
+    },
+    "target": {
+      "calls": 11,
+      "failed_calls": 0,
+      "usage_available_calls": 11,
+      "usage_unavailable_calls": 0,
+      "input_tokens": 20004,
+      "cached_tokens": 10080,
+      "output_tokens": 13062,
+      "total_tokens": 33066,
+      "duration_s": 261.228832,
+      "estimated_cost_usd": 0.008322,
+      "cost_unavailable_calls": 0,
+      "attempts": 11,
+      "retries": 0,
+      "succeeded_after_retry_calls": 0,
+      "response_models": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "model_validation_counts": {
+        "match": 11
+      },
+      "http_status_counts": {
+        "200": 11
+      },
+      "latency_ms": {
+        "count": 11,
+        "mean_ms": 23748.076,
+        "median_ms": 20609.304,
+        "min_ms": 9124.371,
+        "max_ms": 48153.848,
+        "p95_ms": 48153.848,
+        "p95_sample_size_sufficient": false,
+        "p95_note": "insufficient sample for a stable p95"
+      }
+    },
+    "evaluator": {
+      "calls": 20,
+      "failed_calls": 0,
+      "usage_available_calls": 20,
+      "usage_unavailable_calls": 0,
+      "input_tokens": 32073,
+      "cached_tokens": 5376,
+      "output_tokens": 17561,
+      "total_tokens": 49634,
+      "duration_s": 266.720141,
+      "estimated_cost_usd": 0.01455732,
+      "cost_unavailable_calls": 0,
+      "attempts": 20,
+      "retries": 0,
+      "succeeded_after_retry_calls": 0,
+      "response_models": [
+        "deepseek/deepseek-v4.1-flash"
+      ],
+      "model_validation_counts": {
+        "match": 20
+      },
+      "http_status_counts": {
+        "200": 20
+      },
+      "latency_ms": {
+        "count": 20,
+        "mean_ms": 13336.007,
+        "median_ms": 6469.685,
+        "min_ms": 3422.791,
+        "max_ms": 54513.056,
+        "p95_ms": 34134.112,
+        "p95_sample_size_sufficient": true,
+        "p95_note": "n>=20; descriptive only"
+      }
+    }
+  },
+  "by_model": {
+    "deepseek/deepseek-v4.1-flash": {
+      "calls": 33,
+      "failed_calls": 0,
+      "usage_available_calls": 33,
+      "usage_unavailable_calls": 0,
+      "input_tokens": 68945,
+      "cached_tokens": 19456,
+      "output_tokens": 31112,
+      "total_tokens": 100057,
+      "duration_s": 474.399551,
+      "estimated_cost_usd": 0.02614897,
+      "cost_unavailable_calls": 0,
+      "attempts": 33,
+      "retries": 0,
+      "succeeded_after_retry_calls": 0,
+      "response_models": [
+        "deepseek/deepseek-v4.1-flash"
+      ],
+      "model_validation_counts": {
+        "match": 33
+      },
+      "http_status_counts": {
+        "200": 33
+      },
+      "latency_ms": {
+        "count": 33,
+        "mean_ms": 14375.744,
+        "median_ms": 12434.593,
+        "min_ms": 3422.791,
+        "max_ms": 54513.056,
+        "p95_ms": 47135.37,
+        "p95_sample_size_sufficient": true,
+        "p95_note": "n>=20; descriptive only"
+      }
+    },
+    "z-ai/glm-5.3-flash": {
+      "calls": 11,
+      "failed_calls": 0,
+      "usage_available_calls": 11,
+      "usage_unavailable_calls": 0,
+      "input_tokens": 20004,
+      "cached_tokens": 10080,
+      "output_tokens": 13062,
+      "total_tokens": 33066,
+      "duration_s": 261.228832,
+      "estimated_cost_usd": 0.008322,
+      "cost_unavailable_calls": 0,
+      "attempts": 11,
+      "retries": 0,
+      "succeeded_after_retry_calls": 0,
+      "response_models": [
+        "z-ai/glm-5.3-flash"
+      ],
+      "model_validation_counts": {
+        "match": 11
+      },
+      "http_status_counts": {
+        "200": 11
+      },
+      "latency_ms": {
+        "count": 11,
+        "mean_ms": 23748.076,
+        "median_ms": 20609.304,
+        "min_ms": 9124.371,
+        "max_ms": 48153.848,
+        "p95_ms": 48153.848,
+        "p95_sample_size_sufficient": false,
+        "p95_note": "insufficient sample for a stable p95"
+      }
+    }
+  },
+  "by_outcome": {
+    "ok": 41,
+    "json_parse_error": 3
+  },
+  "by_error_category": {},
+  "by_http_status": {
+    "200": 44
+  },
+  "model_validation_counts": {
+    "match": 44
+  },
+  "response_models": [
+    "deepseek/deepseek-v4.1-flash",
+    "z-ai/glm-5.3-flash"
+  ],
+  "first_started_at": "2026-12-13T17:09:30.902731+00:00",
+  "last_finished_at": "2026-12-13T17:21:47.173495+00:00"
+}

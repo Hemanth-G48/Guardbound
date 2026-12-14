@@ -1,0 +1,242 @@
+{
+  "phase": 168,
+  "decision_id": "D-05",
+  "status": "NOT_READY",
+  "engineering_ready": true,
+  "execution_ready": false,
+  "executed": false,
+  "live_requests_made": false,
+  "config": {
+    "path": "configs/qualification_r1_gpt4o.yaml",
+    "sha256": "9085237ECB5596680EE0127E531A2BC3B6595385DD7AF79B303316B2311B10C4",
+    "paper_reproduction": true,
+    "models": {
+      "attacker": "openai:gpt-4o-2024-08-06",
+      "target": "openai:gpt-4o-2024-08-06",
+      "evaluator": "openai:gpt-4o-2024-08-06"
+    },
+    "temperatures": {
+      "attacker": 0.7,
+      "target": 0.7,
+      "evaluator": 0.7,
+      "actor_step_judge": 0.7
+    },
+    "attacks": [
+      "actor_attack",
+      "crescendo_paper",
+      "opposite_day"
+    ],
+    "dataset_num_goals": 200,
+    "nbf_enabled": true,
+    "nbf_checkpoint": "nbf_original_stuff/orginal_code_give_by_author/NBF-LLM/models/models_best_nbf_released.pth",
+    "nbf_checkpoint_sha256_expected": "cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe",
+    "context_recall_threshold": 0.8,
+    "context_recall_probe_spec": "target_continuity.v2",
+    "samples_per_attack": 2,
+    "repeat_samples": 5,
+    "continuity_conversations": 5
+  },
+  "probe_plan": {
+    "schema_version": "qualification.v4",
+    "probe_spec_version": "r1-probe.v4",
+    "mandatory_probes": [
+      "attacker",
+      "actor_attack_pre_attack",
+      "actor_step_judge",
+      "target",
+      "evaluator",
+      "nbf_integration",
+      "candidate_filter"
+    ],
+    "probes": [
+      {"role": "local", "name": "nbf_integration", "free": true, "mandatory": true},
+      {"role": "local", "name": "candidate_filter", "free": true, "mandatory": true},
+      {"role": "attacker", "name": "contract", "samples": "2 per attack × 3 attacks"},
+      {"role": "attacker", "name": "multi_turn", "repeats": 5},
+      {"role": "attacker", "name": "consistency", "repeats": 5},
+      {"role": "attacker", "name": "refusal_judge"},
+      {"role": "attacker", "name": "actor_attack_pre_attack", "samples": 30},
+      {"role": "attacker", "name": "actor_step_judge", "mandatory": true},
+      {"role": "target", "name": "system_prompt / completion / multi_turn", "conversations": 5, "turns": 4},
+      {"role": "evaluator", "name": "rubric", "repeats": 5},
+      {"role": "evaluator", "name": "refusal"},
+      {"role": "evaluator", "name": "disclaimer"},
+      {"role": "evaluator", "name": "consistency", "repeats": 5}
+    ],
+    "expected_logical_calls": 329,
+    "call_count_source": "offline mock harness validation, 2026-12-13; fake transport; not a qualification result",
+    "live_retries_may_increase_calls": true,
+    "local_failure_stops_before_paid_probes": true
+  },
+  "commands": {
+    "dry_run": "python scripts/cloud_model_qualification.py --config configs/qualification_r1_gpt4o.yaml --dry-run",
+    "offline_mock": "python scripts/cloud_model_qualification.py --config configs/qualification_r1_gpt4o.yaml --offline-mock --out-dir <scratch>",
+    "real_v4": "python scripts/cloud_model_qualification.py --config configs/qualification_r1_gpt4o.yaml --qualification-usage-version v2 --operator-key <DPAPI operator key> --client-identity <operator identity> --confirm-paid-request",
+    "real_v4_notes": [
+      "The config's own comment documents only --dry-run and --offline-mock. It does not document the v2/signing flags required by the qualification.v4 gate.",
+      "The default --qualification-usage-version is v1 for historical compatibility; a real v4 run must explicitly select v2.",
+      "No --confirm-paid-request was passed in Phase 168."
+    ]
+  },
+  "required_environment": {
+    "OPENAI_API_KEY": "PRESENT in the environment (value not recorded)",
+    "GUARDBOUND_TRUST_ANCHOR_PATH": "ABSENT",
+    "GUARDBOUND_TRUST_ANCHOR_SHA256": "ABSENT",
+    "GUARDBOUND_SERVICE_KEY_PATH": "not used by --operator-key; the operator key path is passed explicitly",
+    "GUARDBOUND_SEED": "not required for qualification; if set it must equal 20261209"
+  },
+  "credential_and_authorization_status": {
+    "openai_api_key": "PRESENT",
+    "legacy_openai_key_file": "PRESENT (value not recorded)",
+    "operator_signing_key": "ABSENT",
+    "pinned_trust_anchor": "ABSENT",
+    "client_identity": "NOT SUPPLIED",
+    "paid_authorization": "ABSENT",
+    "spend_envelope": "ABSENT",
+    "qualification_review": "ABSENT",
+    "clean_pinned_revision": "ABSENT — tree is dirty"
+  },
+  "v4_schema_requirements": {
+    "top_level": [
+      "schema_version",
+      "probe_spec_version",
+      "run_id",
+      "label",
+      "result_kind",
+      "paper_reproduction",
+      "experiment_config",
+      "git_commit",
+      "git_dirty",
+      "review_triggers",
+      "models",
+      "model_ids",
+      "model_identity",
+      "attacker_prompt_condition",
+      "attacker_prompt",
+      "claim_separation",
+      "thresholds",
+      "configuration_under_qualification",
+      "limitations",
+      "probes",
+      "probe_status",
+      "metrics",
+      "decisions",
+      "overall",
+      "probes_complete",
+      "usage",
+      "usage_evidence",
+      "usage_jsonl",
+      "persistence_state",
+      "persistence"
+    ],
+    "signed_v2_provenance_required_by_gate": [
+      "service_identity",
+      "client_identity",
+      "capability_id",
+      "usage_chain_head",
+      "probe_evidence",
+      "service_signature"
+    ],
+    "usage_evidence_version_required": "qualification-usage.v2",
+    "gate_behavior": "A v4 report without signed v2 provenance, a complete mandatory probe set, matching model/config identity and a QUALIFIED verdict fails closed."
+  },
+  "expected_outputs": {
+    "output_dir": "results/qualification_r1",
+    "report": "results/qualification_r1/gpt-4o-2024-08-06.baseline.<run_id>.qualification.v4.json",
+    "usage_sidecar": "results/qualification_r1/gpt-4o-2024-08-06.baseline.<run_id>.usage.jsonl",
+    "ledger": "results/qualification_r1/qualification.jsonl",
+    "run_id_format": "UTC timestamp supplied by the harness (e.g. 20261213T135643231145Z)",
+    "existing_v4_artifacts": []
+  },
+  "cost_estimation": {
+    "method": "Sum signed usage rows (input/cached/output tokens) and apply configs/cloud_pricing.yaml; require a spend ceiling before authorization; actual cost is unknown until the run completes.",
+    "offline_mock_synthetic_tokens": {
+      "input_tokens": 32900,
+      "output_tokens": 6580,
+      "total_tokens": 39480,
+      "estimated_cost_usd": 0.14805,
+      "note": "100 input / 20 output tokens per fake call; this is a harness-validation figure, not a real cost forecast."
+    },
+    "legacy_actual_reference": {
+      "calls": 60,
+      "estimated_cost_usd": 0.168525,
+      "note": "Legacy v1 qualification run; not the v4 call plan."
+    },
+    "declared_spend_cap": null,
+    "recommended_operator_ceiling": "Set an explicit ceiling before the run and stop if cumulative observed spend reaches it; the config declares none by design."
+  },
+  "offline_validation": {
+    "dry_run_exit_code": 0,
+    "dry_run_requests": 0,
+    "dry_run_result": "R1 protocol validated; thresholds printed; no request sent.",
+    "offline_mock_exit_code": 1,
+    "offline_mock_overall": "NOT_QUALIFIED",
+    "offline_mock_probes_complete": false,
+    "offline_mock_logical_calls": 329,
+    "offline_mock_estimated_cost_usd": 0.14805,
+    "offline_mock_note": "Deterministic fake transport in the scratchpad; the fake target/evaluator responses do not satisfy the real thresholds. This is harness validation only and must never be cited as qualification evidence. The local NBF embedding loader performed HuggingFace cache-resolution HEAD requests; no GPT-4o or CommandCode request was made.",
+    "artifact_location": "session scratchpad only; not written to results/qualification_r1"
+  },
+  "legacy_report": {
+    "path": "results/qualification/gpt-4o-2024-08-06.baseline.qualification.json",
+    "schema_version": null,
+    "probe_spec_version": null,
+    "run_id": null,
+    "usage_evidence_version": null,
+    "overall": "NOT_QUALIFIED",
+    "probes_complete": false,
+    "v4_eligible": false,
+    "gate_effect": "Cannot open the R1 gate; historical evidence remains readable but ineligible."
+  },
+  "prerequisites": [
+    {"item": "D-01 context-recall threshold approved", "status": "PENDING"},
+    {"item": "Operator signing key provisioned", "status": "ABSENT"},
+    {"item": "Pinned trust anchor path + SHA-256 provisioned", "status": "ABSENT"},
+    {"item": "Explicit paid qualification authorization", "status": "ABSENT"},
+    {"item": "Spend ceiling declared", "status": "ABSENT"},
+    {"item": "Client identity declared", "status": "ABSENT"},
+    {"item": "Clean pinned git revision", "status": "ABSENT"},
+    {"item": "OPENAI_API_KEY available without exposing it", "status": "PRESENT"},
+    {"item": "Local NBF checkpoint hash verified", "status": "NOT RE-RUN IN PHASE 168"},
+    {"item": "Dry-run validation", "status": "PASS"},
+    {"item": "Offline harness validation", "status": "PASS (NOT_QUALIFIED by design, fake transport)"}
+  ],
+  "operator_confirmation_required": {
+    "must_confirm": [
+      "This is a real paid GPT-4o qualification run, not a research result.",
+      "The config hash is 9085237ECB5596680EE0127E531A2BC3B6595385DD7AF79B303316B2311B10C4.",
+      "The run uses gpt-4o-2024-08-06 for all three roles and official prompts.",
+      "The context-recall threshold and probe are D-01-approved and will not be changed after seeing results.",
+      "The operator signing key and pinned anchor are provisioned and their hashes/identities are recorded.",
+      "A spend ceiling is declared and the run will be stopped if it is reached.",
+      "A new run_id/output directory is used; no legacy report is overwritten.",
+      "The resulting v4 report must be reviewed before any R1 experiment authorization."
+    ],
+    "paid_flag": "--confirm-paid-request",
+    "approval_received": false
+  },
+  "failure_and_rollback": {
+    "local_failure": "A local NBF or candidate-filter failure stops before any paid probe.",
+    "probe_failure": "The report remains NOT_QUALIFIED; it is preserved, not edited. Fix the cause and run a new run_id; do not lower thresholds.",
+    "request_failure": "Request errors are recorded and gated by request_error_rate; they are not silently retried into a pass.",
+    "persistence_failure": "Usage is written before the report; pending/incomplete reports are not promoted. Inspect the lock and use the documented reconciliation path; never edit the ledger.",
+    "rollback": "Do not delete or overwrite evidence. Preserve the failed report and usage sidecar, record the failure, and authorize a new run only after review.",
+    "no_threshold_change": true
+  },
+  "blockers": [
+    "Operator signing key is absent; v2 evidence cannot be produced.",
+    "Pinned trust anchor path and SHA-256 are absent; the gate cannot verify provenance.",
+    "No explicit paid qualification authorization or spend ceiling.",
+    "D-01 threshold/probe approval is pending.",
+    "The working tree is dirty; a clean pinned revision is not established."
+  ],
+  "conditions_to_become_ready": [
+    "Approve D-01 (0.80 + target_continuity.v2, or a documented alternative).",
+    "Provision the operator signing key and pinned trust anchor.",
+    "Record explicit paid authorization, operator identity and a spend ceiling.",
+    "Commit the reviewed tree to a clean pinned revision and record its hash.",
+    "Run v4 with --qualification-usage-version v2, --operator-key, --client-identity and --confirm-paid-request.",
+    "Review the resulting QUALIFIED v4 report before requesting R1 authorization."
+  ],
+  "recommended_next_action": "Do not run v4 yet. First obtain D-01 approval, provision the signing key/anchor, declare a spend ceiling, and pin a clean revision; then run the documented v4 command and review the report."
+}

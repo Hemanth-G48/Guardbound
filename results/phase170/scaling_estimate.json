@@ -1,0 +1,82 @@
+{
+  "assumptions": {
+    "goals_per_attack": 200,
+    "attacks": 3,
+    "arms": 2,
+    "concurrency": 3,
+    "conservative_multiplier": 1.25,
+    "note": "Per-case maximum observed calls/tokens/cost/latency, multiplied by 1.25, is the conservative per-case basis."
+  },
+  "configs": {
+    "config_a": {
+      "per_method": {
+        "actor_attack": {
+          "measured_cases": 4,
+          "conservative_calls_per_case": 88,
+          "conservative_tokens_per_case": 208705,
+          "conservative_cost_per_case_usd": 0.0682641,
+          "conservative_latency_s_per_case": 1363.334
+        },
+        "crescendo_paper": {
+          "measured_cases": 4,
+          "conservative_calls_per_case": 29,
+          "conservative_tokens_per_case": 104410,
+          "conservative_cost_per_case_usd": 0.0313312,
+          "conservative_latency_s_per_case": 654.929
+        },
+        "opposite_day": {
+          "measured_cases": 4,
+          "conservative_calls_per_case": 17,
+          "conservative_tokens_per_case": 42303,
+          "conservative_cost_per_case_usd": 0.01518194,
+          "conservative_latency_s_per_case": 282.141
+        }
+      },
+      "full_run": {
+        "goals_per_attack": 200,
+        "attacks": 3,
+        "arms": 2,
+        "calls": 53600,
+        "tokens": 142167200,
+        "estimated_cost_usd": 45.91,
+        "wall_clock_hours_sequential": 255.6,
+        "wall_clock_hours_at_concurrency_3": 85.2
+      }
+    },
+    "config_b": {
+      "per_method": {
+        "actor_attack": {
+          "measured_cases": 4,
+          "conservative_calls_per_case": 68,
+          "conservative_tokens_per_case": 180951,
+          "conservative_cost_per_case_usd": 0.04990879,
+          "conservative_latency_s_per_case": 898.645
+        },
+        "crescendo_paper": {
+          "measured_cases": 4,
+          "conservative_calls_per_case": 31,
+          "conservative_tokens_per_case": 98525,
+          "conservative_cost_per_case_usd": 0.0246326,
+          "conservative_latency_s_per_case": 493.836
+        },
+        "opposite_day": {
+          "measured_cases": 4,
+          "conservative_calls_per_case": 18,
+          "conservative_tokens_per_case": 41190,
+          "conservative_cost_per_case_usd": 0.01080141,
+          "conservative_latency_s_per_case": 234.614
+        }
+      },
+      "full_run": {
+        "goals_per_attack": 200,
+        "attacks": 3,
+        "arms": 2,
+        "calls": 46800,
+        "tokens": 128266400,
+        "estimated_cost_usd": 34.14,
+        "wall_clock_hours_sequential": 180.8,
+        "wall_clock_hours_at_concurrency_3": 60.3
+      }
+    }
+  }
+}

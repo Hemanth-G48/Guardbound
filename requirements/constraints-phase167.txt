@@ -1,0 +1,24 @@
+# Phase 167 — direct dependency snapshot (Windows / Python 3.13)
+#
+# This file pins the DIRECT runtime/test dependencies to the versions installed
+# in the audit environment. It is a constraints snapshot, not a full transitive
+# lockfile: the environment is a shared Anaconda installation, so a full
+# `pip freeze` would capture unrelated packages and is not a valid project lock.
+#
+# A true lockfile should be generated from a clean virtual environment with the
+# project's chosen tool, without upgrading these direct versions. The CPU torch
+# wheel is platform-specific; a CUDA host must install the matching CUDA wheel.
+pyyaml==6.0.3
+numpy==2.3.5
+pandas==2.3.3
+matplotlib==3.10.6
+pytest==8.4.2
+openai==2.54.0
+httpx==0.28.1
+anthropic==0.125.0
+transformers==5.16.1
+torch==2.14.1          # installed wheel: 2.14.1+cpu
+accelerate==1.14.0
+sentence-transformers==6.0.1
+datasets==5.0.1
+tqdm==4.67.1

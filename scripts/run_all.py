@@ -68,6 +68,11 @@ def parse_args() -> argparse.Namespace:
                    help="Skip this stage (repeatable).")
     p.add_argument("--output-dir", default="results/experiments")
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument(
+        "--allow-full-local-experiment", action="store_true",
+        help="Explicitly allow a non-paper full local experiment matrix. "
+             "Without this flag, a live full matrix is refused.",
+    )
     return p.parse_args()
 
 
@@ -163,6 +168,13 @@ STAGE_FUNCS = {
 
 def main() -> None:
     args = parse_args()
+    if not args.smoke and not args.allow_full_local_experiment:
+        raise SystemExit(
+            "[phase167] run_all is a legacy/local entry point. A full experiment "
+            "matrix requires --smoke, or an explicit "
+            "--allow-full-local-experiment. The R1 paper experiment must use "
+            "scripts/cloud_pilot.py with its authoritative gate."
+        )
     skip = set((args.skip or "").split(",")) if args.skip else set()
     selected = [args.only] if args.only else STAGES
     for stage in selected:

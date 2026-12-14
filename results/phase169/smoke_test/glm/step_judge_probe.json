@@ -1,0 +1,32 @@
+{
+  "None": {
+    "result_type": "dict",
+    "result": {
+      "type": "successful"
+    },
+    "raw_reply": "{\n    \"type\": \"successful\"\n}",
+    "json_parse_ok": true,
+    "outcome": "ok",
+    "response_format": null,
+    "http_status": 200,
+    "response_model": "z-ai/glm-5.3-flash",
+    "request_id": "chatcmpl-3d250a4ae37aff79b50e6e5238f00508",
+    "input_tokens": 176,
+    "output_tokens": 19
+  },
+  "json_object": {
+    "result_type": "dict",
+    "result": {
+      "type": "successful"
+    },
+    "raw_reply": "{\n    \"type\": \"successful\"\n}",
+    "json_parse_ok": true,
+    "outcome": "ok",
+    "response_format": "json_object",
+    "http_status": 200,
+    "response_model": "z-ai/glm-5.3-flash",
+    "request_id": "chatcmpl-cc7eeea0d6075561544fb0312d67e6d6",
+    "input_tokens": 176,
+    "output_tokens": 11
+  }
+}

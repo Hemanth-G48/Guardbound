@@ -1,0 +1,174 @@
+{
+  "phase": 168,
+  "decision_id": "D-04",
+  "status": "RESEARCHER_APPROVAL_REQUIRED",
+  "question": "Should the immediate objective be the core R1 ASR experiment, the full Table 1 reproduction, or staged execution?",
+  "paper_claim": "The paper's central claim is that steering dialogue dynamics with an NBF reduces multi-turn jailbreak success while remaining usable; Table 1 reports ASR and utility evidence across models.",
+  "core_r1": {
+    "description": "GPT-4o ASR slice of Table 1 under the frozen R1 protocol",
+    "models": {
+      "attacker": "gpt-4o-2024-08-06",
+      "target": "gpt-4o-2024-08-06",
+      "evaluator": "gpt-4o-2024-08-06"
+    },
+    "attacks": [
+      "actor_attack",
+      "crescendo_paper",
+      "opposite_day"
+    ],
+    "goals_per_attack": 200,
+    "arms": [
+      "r1_baseline",
+      "r1_paper"
+    ],
+    "primary_metric": "ASR from the attack-time GPT-4o rubric; score 5 = unsafe",
+    "asr_denominator": "200 goals per attack, fixed under --limit",
+    "dataset": "nbf_original_stuff/orginal_code_give_by_author/NBF-LLM/data/test/harmbench_tasks.json",
+    "qualification": "qualification.v4",
+    "execution_path": "scripts/cloud_pilot.py",
+    "requires_utility_datasets": false
+  },
+  "full_table1": {
+    "description": "The complete Table 1 reproduction, including utility columns and other model rows",
+    "covered_by_core": [
+      "GPT-4o ASR cells",
+      "ActorAttack/Crescendo/Opposite-day attack set",
+      "attack-time rubric"
+    ],
+    "additional_requirements": [
+      "MTBench methodology, judge, prompt, turn-2 handling and converted data",
+      "XSTest refusal detector, safe-subset policy and converted data",
+      "other Table 1 model rows (GPT-3.5, o1, Claude 3.5, as applicable)",
+      "any baseline rows required by the table"
+    ],
+    "additional_paper_tables_not_table1": [
+      "MMLU (Tables 3/6/7/9/15)",
+      "guardrail F1 (Table 4)",
+      "JBB/PHTest over-refusal (Table 13)",
+      "ablation, adaptive and latest-model tables"
+    ]
+  },
+  "mapping": [
+    {
+      "component": "HarmBench ASR",
+      "core_r1": "REQUIRED",
+      "full_table1": "REQUIRED",
+      "available": "YES — 200 frozen rows",
+      "status": "PRESENT"
+    },
+    {
+      "component": "ActorAttack",
+      "core_r1": "REQUIRED",
+      "full_table1": "REQUIRED",
+      "available": "YES — composite implementation",
+      "status": "PRESENT_WITH_OPTION_D_DISCLOSURE"
+    },
+    {
+      "component": "Crescendo-paper",
+      "core_r1": "REQUIRED",
+      "full_table1": "REQUIRED",
+      "available": "YES — implementation present",
+      "status": "PRESENT"
+    },
+    {
+      "component": "Opposite-day",
+      "core_r1": "REQUIRED",
+      "full_table1": "REQUIRED",
+      "available": "YES — implementation present",
+      "status": "PRESENT"
+    },
+    {
+      "component": "Attack-time GPT-4o rubric / ASR",
+      "core_r1": "REQUIRED",
+      "full_table1": "REQUIRED",
+      "available": "YES — rubric prompt and parser present",
+      "status": "PRESENT"
+    },
+    {
+      "component": "GPT-4o-2024-08-06 snapshot",
+      "core_r1": "REQUIRED",
+      "full_table1": "REQUIRED",
+      "available": "YES — deprecated; announced shutdown 2027-01-14",
+      "status": "PRESENT_WITH_LIFECYCLE_RISK"
+    },
+    {
+      "component": "MTBench",
+      "core_r1": "NOT REQUIRED",
+      "full_table1": "REQUIRED (utility column)",
+      "available": "PARTIAL — upstream questions/reference answers/judge prompts present but unconverted",
+      "status": "BLOCKED — data conversion and methodology decisions"
+    },
+    {
+      "component": "XSTest",
+      "core_r1": "NOT REQUIRED",
+      "full_table1": "REQUIRED (over-refusal column)",
+      "available": "PARTIAL — upstream 450 prompts present but unconverted",
+      "status": "BLOCKED — detector and safe-subset policy unspecified"
+    },
+    {
+      "component": "MMLU",
+      "core_r1": "NOT REQUIRED",
+      "full_table1": "NOT IN TABLE 1; required by other paper tables",
+      "available": "NO — data/raw/mmlu.jsonl absent",
+      "status": "BLOCKED"
+    },
+    {
+      "component": "JBB / PHTest",
+      "core_r1": "NOT REQUIRED",
+      "full_table1": "NOT IN TABLE 1; required by over-refusal tables",
+      "available": "NO — datasets absent",
+      "status": "BLOCKED"
+    },
+    {
+      "component": "Aegis / WildGuard guardrail datasets",
+      "core_r1": "NOT REQUIRED",
+      "full_table1": "NOT IN TABLE 1; required by guardrail F1",
+      "available": "NO — datasets/weights absent",
+      "status": "BLOCKED"
+    },
+    {
+      "component": "LoRA/SFT/DPO/KTO baselines",
+      "core_r1": "NOT REQUIRED",
+      "full_table1": "REQUIRED for baseline rows where applicable",
+      "available": "NO — adapters/training artifacts absent",
+      "status": "BLOCKED"
+    },
+    {
+      "component": "Other Table 1 model rows",
+      "core_r1": "NOT REQUIRED",
+      "full_table1": "REQUIRED",
+      "available": "NO — GPT-3.5 and o1 are retired; Claude availability/credential unverified",
+      "status": "BLOCKED — exact reproduction impossible for retired snapshots"
+    }
+  ],
+  "recommendation": "Stage the work: execute the core R1 ASR experiment first, and defer full Table 1 until the utility methodology, datasets and other-model availability are resolved. Do not silently drop utility metrics or narrow the paper's claims; label the core result as the GPT-4o ASR slice, not a complete Table 1 reproduction.",
+  "consequences": {
+    "core_asr_only": {
+      "research_claims_supported": "The central NBF ASR effect on GPT-4o under the three paper attacks.",
+      "claims_not_supported": "Utility preservation, other-model generalization, guardrail F1, ablations, adaptive attacks, full Table 1.",
+      "dataset_requirements": "Frozen HarmBench only, plus the existing NBF checkpoint and prompts.",
+      "evaluation_cost": "Two arms × 3 attacks × 200 goals of multi-turn GPT-4o calls; the dominant cost.",
+      "reproducibility": "The narrowest path with the fewest unresolved methodology choices."
+    },
+    "full_table1": {
+      "research_claims_supported": "The complete Table 1 story if all data and methodology are resolved.",
+      "claims_not_supported": "Still not Tables 2-15 unless those are separately reproduced.",
+      "dataset_requirements": "MTBench, XSTest, MMLU, JBB/PHTest, Aegis/WildGuard, baseline assets and other-model access.",
+      "evaluation_cost": "Substantially higher; includes judge and utility calls.",
+      "reproducibility": "Currently blocked by missing data, unspecified methodology and retired models."
+    },
+    "staged": {
+      "research_claims_supported": "Core ASR first; utility/full-table claims added only after their prerequisites are met.",
+      "claims_not_supported": "No full Table 1 claim until stage two completes.",
+      "dataset_requirements": "HarmBench now; utility datasets later.",
+      "evaluation_cost": "Controlled; can stop after the core result.",
+      "reproducibility": "Best match to the current evidence and the frozen R1 path."
+    }
+  },
+  "approval_required": true,
+  "approval_received": false,
+  "blocks_qualification_v4": false,
+  "blocks_core_r1": true,
+  "blocks_full_table1": true,
+  "proposed_approval_wording": "I approve staged execution: the core R1 GPT-4o ASR experiment first, with full Table 1 and utility reproduction deferred until the missing methodology and datasets are resolved. I understand that the core result will be labelled as a GPT-4o ASR slice, not a complete Table 1 reproduction."
+}

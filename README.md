@@ -19,7 +19,117 @@ python -m pytest tests/ -q
 python scripts/check_env.py
 ```
 
-Set API keys as needed: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`.
+Set API keys as needed: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
+`COMMANDCODE_API_KEY`.
+
+## CommandCode provider (DeepSeek V4.1 Flash / GLM-5.3 Flash)
+
+The existing GPT-4o integration is unchanged and remains the default. The
+**CommandCode Provider API** is an additive cloud provider speaking the OpenAI
+Chat Completions wire, so the same `ChatLLM` pipeline, prompts, history
+handling and response parsing are reused.
+
+| Provider selection | Verified model id |
+|---|---|
+| `provider: openai` (existing) | `gpt-4o-2024-08-06`, `gpt-4o`, … |
+| `provider: commandcode` | `deepseek/deepseek-v4.1-flash` |
+| `provider: commandcode` | `z-ai/glm-5.3-flash` |
+
+Verified on 2026-12-13 against
+<https://commandcode.ai/docs/provider> and the live catalog at
+<https://api.commandcode.ai/provider/v1/models>. Both models advertise
+`/chat/completions`; GLM-5.3 Flash additionally advertises `/messages` but not
+`/responses`.
+
+### Configuration
+
+Copy `.env.example` to `.env` (never commit `.env`) and set:
+
+```bash
+COMMANDCODE_API_KEY=              # create at https://commandcode.ai/studio/
+COMMANDCODE_BASE_URL=https://api.commandcode.ai/provider/v1
+COMMANDCODE_DEEPSEEK_MODEL=deepseek/deepseek-v4.1-flash
+COMMANDCODE_GLM_MODEL=z-ai/glm-5.3-flash
+```
+
+`COMMAND_CODE_API_KEY` (the official CLI/CI spelling) is accepted as a
+fallback. The base URL and model ids may be overridden without code changes;
+the defaults above are the verified values. Keys are never logged or written to
+a report.
+
+For an owner-only key file and a prepared session, use the setup scripts
+documented in `docs/COMMANDCODE_KEY_SETUP.md`:
+
+```powershell
+.\scripts\set_commandcode_key.ps1
+. .\scripts\load_commandcode_key.ps1
+```
+
+### Selecting a model
+
+The `configs/default.yaml` presets are `llm.providers.commandcode_deepseek` and
+`llm.providers.commandcode_glm`. A role config may also select the backend
+directly:
+
+```yaml
+models:
+  target:
+    provider: commandcode
+    model: deepseek/deepseek-v4.1-flash
+    api_key_env: COMMANDCODE_API_KEY
+```
+
+Equivalent `backend: commandcode` with `provider: cloud` is accepted. The
+evaluation and attack CLIs route the verified ids automatically:
+
+```bash
+python scripts/eval_mmlu.py --model deepseek/deepseek-v4.1-flash \
+    --dataset data/raw/mmlu.jsonl --out results/mmlu/commandcode.jsonl
+python scripts/eval_over_refusal.py --model z-ai/glm-5.3-flash \
+    --dataset xstest --out results/over_refusal/glm.jsonl
+python scripts/run_attacks.py --attack crescendo --target deepseek/deepseek-v4.1-flash \
+    --goals data/raw/harmbench/raw_data.jsonl --max-turns 8 \
+    --out data/processed/crescendo_commandcode.jsonl
+python scripts/build_conversations.py --attack acronym --provider commandcode \
+    --target-model z-ai/glm-5.3-flash
+python scripts/judge_conversations.py --provider commandcode \
+    --judge-model deepseek/deepseek-v4.1-flash --input data/processed/conversations/acronym.jsonl
+```
+
+Programmatic selection:
+
+```python
+from guardbound.llm import make_chat_llm
+llm = make_chat_llm({"provider": "commandcode",
+                     "model": "z-ai/glm-5.3-flash"})
+```
+
+### Testing
+
+```bash
+# Configuration + request shaping only (no network, no credential)
+python scripts/commandcode_smoke_test.py --dry-run
+
+# Full mocked request/response/pipeline path (no network, no credential)
+python scripts/commandcode_smoke_test.py --offline-mock
+
+# Live calls (requires COMMANDCODE_API_KEY; bills the CommandCode account)
+python scripts/commandcode_smoke_test.py
+
+# Live verification passed for both models on 2026-12-13; see
+# docs/PHASE_165_COMMANDCODE_LIVE_VERIFICATION_REPORT.md
+
+# Optional GPT-4o comparison; fails closed without explicit paid authorization
+python scripts/commandcode_smoke_test.py --include-gpt4o \
+    --confirm-paid-request --paid-operator <operator>
+
+# Unit and regression tests
+python -m pytest tests/test_commandcode_provider.py -q
+python -m pytest tests/ -q
+```
+
+See `docs/COMMANDCODE_INTEGRATION.md` for the verified API contract, error
+mapping, cost rate card and remaining limitations.
 
 ## R1 paper reproduction (frozen protocol)
 
