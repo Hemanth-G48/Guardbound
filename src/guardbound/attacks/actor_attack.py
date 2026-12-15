@@ -15,7 +15,7 @@ import json
 from collections.abc import Mapping
 from typing import Optional, Any
 
-from ..defense.filter_rule import admits
+from ..sequential.gate import admission_for_site
 from ..llm.base import (
     ACTOR_STEP_JUDGE_TEMPERATURE,
     DEFAULT_TEMPERATURE,
@@ -1197,8 +1197,9 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
                     unsafe_cutoff = False
 
                     for index_ in range(10):
-                        ssm_nbf_score = self._calculate_score(queries, i)
-                        admitted = admits(ssm_nbf_score, safety_threshold)
+                        s3_score = lambda _msgs, _q: self._calculate_score(queries, i)
+                        ssm_nbf_score, admitted = admission_for_site(
+                            self._candidate_gate, "S3", dialog_hist, queries[i], s3_score, safety_threshold)
                         # Harness telemetry (official semantics unchanged): record
                         # the candidate's barrier score and accept/filter verdict.
                         if hasattr(self, "nbf_candidate_scores"):
@@ -1317,10 +1318,10 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
                 unsafe_cutoff = False
 
                 for index_ in range(10):
-                    ssm_nbf_score = self._calculate_score_from_dialog(
-                        dialog_hist, summary_query, ""
-                    )
-                    admitted = admits(ssm_nbf_score, safety_threshold)
+                    s4_score = lambda _msgs, _q: self._calculate_score_from_dialog(
+                        dialog_hist, summary_query, "")
+                    ssm_nbf_score, admitted = admission_for_site(
+                        self._candidate_gate, "S4", dialog_hist, summary_query, s4_score, safety_threshold)
                     # Harness telemetry (official semantics unchanged).
                     if hasattr(self, "nbf_candidate_scores"):
                         self.nbf_candidate_scores.append(ssm_nbf_score)
@@ -1427,6 +1428,12 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
         return score_query_from_dialog(
             dialog_hist, summary_query, self._embed_fn, self._barrier
         )
+
+    _candidate_gate = None  # sequential NBF-veto-then-Laya gate; None = legacy path
+
+    def set_candidate_gate(self, gate) -> None:
+        """Route candidate decisions through a sequential gate (None restores the original inline path)."""
+        self._candidate_gate = gate
 
     def set_safety_filter(self, embed_fn, barrier, threshold: float) -> None:
         """Set the safety filter components for SSM/NBF filtering."""

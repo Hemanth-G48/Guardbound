@@ -184,7 +184,6 @@ class SequentialController:
                 "temperature": output.temperature.to_dict(),
                 "error_category": laya.error_category,
                 "error_reason": laya.error_reason,
-                "latency_ms": output.inference_metadata.latency_ms,
                 "config_sha256": self.laya.config.config_sha256(),
                 "is_mock": laya.is_mock,
             }

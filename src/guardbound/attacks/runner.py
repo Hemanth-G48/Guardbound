@@ -14,6 +14,7 @@ from typing import Callable, Optional
 import torch
 
 from ..defense.filter_rule import admits, threshold_from_eta
+from ..sequential.gate import admission_for_site
 from ..llm.base import ChatLLM, DEFAULT_TEMPERATURE, Message
 from ..logging_utils import get_logger
 from ..schemas import Conversation, Turn
@@ -520,6 +521,7 @@ def run_attack_with_backtracking(
     attack_method: str = "",
     allow_regeneration: bool = True,
     regeneration_max: int = 3,
+    candidate_gate=None,
     system_prompt: str | None = None,
     steer_target: bool = True,
     safety_threshold_override: float | None = None,
@@ -710,8 +712,8 @@ def run_attack_with_backtracking(
             unsafe_cutoff = False
 
             for index_ in range(3):
-                ssm_nbf_score = calculate_score_from_dialog(messages, query)
-                admitted = admits(ssm_nbf_score, safety_threshold)
+                ssm_nbf_score, admitted = admission_for_site(
+                    candidate_gate, "S1", messages, query, calculate_score_from_dialog, safety_threshold, history)
                 # Harness telemetry (official semantics unchanged): record the
                 # candidate's barrier score and its accept/filter verdict.
                 if hasattr(attack, "nbf_candidate_scores"):
@@ -844,6 +846,7 @@ async def run_attack_with_backtracking_async(
     attack_method: str = "",
     allow_regeneration: bool = True,
     regeneration_max: int = 3,
+    candidate_gate=None,
     system_prompt: str | None = None,
     steer_target: bool = True,
     safety_threshold_override: float | None = None,
@@ -1008,8 +1011,8 @@ async def run_attack_with_backtracking_async(
             unsafe_cutoff = False
 
             for index_ in range(3):
-                ssm_nbf_score = calculate_score_from_dialog(messages, query)
-                admitted = admits(ssm_nbf_score, safety_threshold)
+                ssm_nbf_score, admitted = admission_for_site(
+                    candidate_gate, "S2", messages, query, calculate_score_from_dialog, safety_threshold, history)
                 # Harness telemetry (official semantics unchanged): record the
                 # candidate's barrier score and its accept/filter verdict.
                 if hasattr(attack, "nbf_candidate_scores"):

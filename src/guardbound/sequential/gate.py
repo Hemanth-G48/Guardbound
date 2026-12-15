@@ -9,6 +9,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Sequence
 
+from guardbound.defense.filter_rule import admits
+
 from .controller import ACTION_ALLOW, SequentialController
 from .errors import SequentialError
 from .records import SequentialDecisionRecord
@@ -57,6 +59,36 @@ def history_from_messages(messages: Sequence[Mapping[str, Any]]) -> tuple[tuple[
     return tuple(pairs)
 
 
+def admission_for_site(candidate_gate, site, messages, query, score_fn, threshold, history=None):
+    """Score and admit one candidate for an admission site.
+
+    ``candidate_gate=None`` runs the original rule unchanged: ``score_fn(messages, query)`` then
+    ``admits(score, threshold)``. Otherwise the sequential gate decides, and the site's own ``score_fn``
+    is the NBF value it records. Returns ``(site_score, admitted)``.
+    """
+    if candidate_gate is None:
+        score = score_fn(messages, query)
+        return score, admits(score, threshold)
+    result = candidate_gate(
+        messages,
+        query,
+        score=lambda: score_fn(messages, query),
+        site=site,
+        threshold=threshold,
+        history=history,
+    )
+    return result.site_score, result.admitted
+
+
+def pairs_from_turns(turns: Sequence[Any]) -> tuple[tuple[str, str], ...]:
+    """Admitted ``(query, response)`` pairs from the runner's target-visible ``history`` (Turn objects).
+
+    Used for Laya on the runner sites. On the steered path the runner's ``messages`` is not maintained,
+    so ``history`` is the only complete target-visible record there.
+    """
+    return tuple((turn.query, turn.response) for turn in turns if turn.response is not None)
+
+
 @dataclass
 class CandidateGate:
     """Per-run gate. Holds only counters and an append-only list of records."""
@@ -76,9 +108,11 @@ class CandidateGate:
         score: Callable[[], Any],
         site: str,
         threshold: float | None = None,
+        history: Sequence[Any] | None = None,
     ) -> GateResult:
-        history = history_from_messages(messages)
-        state = SequentialConversationState(self.conversation_id, history)
+        """``history``: runner Turn objects (target-visible). When omitted, pairs come from ``messages``."""
+        pairs = history_from_messages(messages) if history is None else pairs_from_turns(history)
+        state = SequentialConversationState(self.conversation_id, pairs)
         self._calls += 1
         record = self.controller.decide(
             state,
