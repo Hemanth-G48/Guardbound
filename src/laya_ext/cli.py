@@ -13,7 +13,6 @@ import importlib.util
 import json
 import os
 import platform as platform_module
-import resource
 import sys
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -32,6 +31,7 @@ from .errors import ConfigurationError, InputValidationError, LayaError, OutputV
 from .evaluation import build_run_manifest, read_git_state
 from .inputs import ConversationInput, load_conversation_input
 from .output import OutputParser
+from .rss import own_peak_rss_mib
 from .serializer import SerializedState, TranscriptSerializer
 from .threshold import ThresholdPolicy
 from .tokenization import DeterministicTokenCounter
@@ -471,7 +471,7 @@ def cmd_diagnostics(args: argparse.Namespace) -> int:
             available[name] = importlib.util.find_spec(name) is not None
         except (ImportError, ValueError):
             available[name] = False
-    rss_mib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+    rss_mib = own_peak_rss_mib()
     payload = {
         "ok": True,
         "command": "diagnostics",
