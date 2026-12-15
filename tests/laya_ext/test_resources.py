@@ -11,13 +11,14 @@ from .support import REPO_ROOT
 
 def test_mock_mode_never_touches_checkpoint_paths_or_gpu_and_uses_little_memory():
     script = r"""
-import dataclasses, json, resource, sys
+import dataclasses, json, sys
 from laya_ext import (
     ConversationContext,
     MockLayaBackend,
     StandaloneLayaController,
     load_config,
 )
+from laya_ext.cli import peak_rss_mib
 from laya_ext.config import validate_config
 
 cfg = load_config("configs/ext/laya_standalone_mock.yaml")
@@ -52,7 +53,6 @@ if torch_loaded:
         cuda_initialized = bool(torch.cuda.is_initialized())
     except Exception:
         cuda_initialized = False
-peak_rss_mib = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
 print(json.dumps({
     "status": decision.status,
     "action": decision.action,
@@ -61,7 +61,7 @@ print(json.dumps({
     "heavy": heavy,
     "cuda_initialized": cuda_initialized,
     "real_model_loaded": backend.real_model_loaded,
-    "peak_rss_mib": peak_rss_mib,
+    "peak_rss_mib": peak_rss_mib(),
     "serialized_state_present": decision.execution_metadata["serialized_state"] is not None,
 }))
 """

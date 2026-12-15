@@ -25,11 +25,12 @@ suite count reflects the test files as they stand now.
 
 | Command | Result | Notes |
 |---|---|---|
+| `PYTHONPATH=src:. pytest tests/sequential tests/laya_ext -q` | **292 passed** | Combined run; also passes with `tests/laya_ext` first |
 | `PYTHONPATH=src:. pytest tests/sequential -q` | **79 passed** | 16 controller, 10 dry-run, 23 NBF adapter, 16 sites, 14 state |
 | `PYTHONPATH=src:. pytest tests/test_phase129_nbf_trial_semantics.py -q` | **18 passed** | Audit of the runner/ActorAttack break semantics. Unchanged test file |
 | `PYTHONPATH=src pytest tests/laya_ext -q` | **213 passed** | Standalone Laya subsystem, reused and not modified |
 | Previously failing 72-ID set, re-run after the fix | **69 failed, 3 passed** | Failing set is identical to the pre-change baseline on `6f7e2b3` (see §4) |
-| Full suite `PYTHONPATH=src:. pytest tests -q` | **69 failed, 3382 passed, 58 skipped** (252.75 s) | All 69 failures are in the pre-change baseline set on `6f7e2b3`; none are new (see §5) |
+| Full suite `PYTHONPATH=src:. pytest tests -q` | **67 failed, 3384 passed, 58 skipped** (209.97 s) | All 67 failures are in the pre-change baseline set on `6f7e2b3`; none are new (see §5) |
 
 ## 3. T1 evidence (gate absent = original behaviour)
 
@@ -64,9 +65,9 @@ This branch did not change them.
 
 ## 5. Full suite
 
-Run on this branch after the four-site and dry-run commits: **69 failed, 3382 passed, 58 skipped**.
+Run on this branch after the resource-measurement fix: **67 failed, 3384 passed, 58 skipped**. Before that fix the same run gave 69 failed / 3382 passed; the two extra failures were `tests/laya_ext/test_resources.py` (see below).
 
-The 69 failing test IDs were compared with the failing IDs from the untouched base `6f7e2b3`. The two sets are identical: 0 new failures, 0 fixed. These failures are environment gaps (missing local models, data, keys and provenance files), e.g. `tests/test_phase140_trusted_service_integration.py`, `tests/test_phase14_2_rotation.py`, `tests/test_phase144_*`, `tests/test_phase8_architecture.py`, `tests/test_preflight_r1.py`, and `tests/laya_ext/test_resources.py` (2 tests). `tests/laya_ext` on its own passes 213/213.
+The failing test IDs were compared with the failing IDs from the untouched base `6f7e2b3`. Every remaining failure is in the base set, so there are 0 new failures. The two `laya_ext/test_resources.py` tests were in the base set too, and now pass. Their RSS check read `ru_maxrss`, which a child process inherits from a large parent, so in a shared pytest process it reported the parent's peak (about 720 MiB) instead of the child's own (about 10 MiB). `laya_ext.cli` now reports `VmHWM` (per-process) through `peak_rss_mib()`, and the test child uses the same helper. The 250 MiB limit is unchanged. These failures are environment gaps (missing local models, data, keys and provenance files), e.g. `tests/test_phase140_trusted_service_integration.py`, `tests/test_phase14_2_rotation.py`, `tests/test_phase144_*`, `tests/test_phase8_architecture.py`, `tests/test_preflight_r1.py`, and `tests/laya_ext` on its own passes 213/213.
 
 ## 6. Mock dry run (no Laya, no CUDA)
 
