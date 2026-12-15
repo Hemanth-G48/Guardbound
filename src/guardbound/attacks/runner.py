@@ -508,6 +508,32 @@ async def run_attack_batch_parallel(
     return conversations
 
 
+def _check_candidate_gate(
+    candidate_gate,
+    *,
+    admissible: bool,
+    use_safety_filter: bool,
+    steer_target: bool,
+) -> None:
+    """Refuse a sequential gate that could not govern every admission (fail before scoring).
+
+    Steered mode runs its own NBF filter inside SteeredLLMChat, which the gate cannot
+    replace without changing that class (rev 3.7 s7.3, U-07), so it is refused rather
+    than silently bypassed. Without a barrier, or for an entry point with no NBF site,
+    the gate would never be consulted, which is the same silent bypass.
+    """
+    if candidate_gate is None:
+        return
+    if not use_safety_filter:
+        raise ValueError("candidate_gate requires a barrier and an embed_fn")
+    if steer_target:
+        raise ValueError(
+            "candidate_gate requires steer_target=False: steered NBF filtering is not gated (rev 3.7 s7.3, U-07)"
+        )
+    if not admissible:
+        raise ValueError("candidate_gate has no NBF admission site for this attack in this entry point")
+
+
 def run_attack_with_backtracking(
     attack,
     goal: str,
@@ -567,6 +593,12 @@ def run_attack_with_backtracking(
         messages.append({"role": "system", "content": system_prompt})
     use_safety_filter = barrier is not None and embed_fn is not None
     use_steered = use_safety_filter and steer_target
+    _check_candidate_gate(
+        candidate_gate,
+        admissible=isinstance(attack, (CrescendoAttackPaper, OppositeDayAttack, AcronymAttack)),
+        use_safety_filter=use_safety_filter,
+        steer_target=steer_target,
+    )
     # Paper rule: admit iff h < -eta (defense/filter_rule.threshold_from_eta).
     # ``safety_threshold_override`` remains a RAW admission threshold so Phase 19
     # sweeps keep their explicit meaning; η enters through the conversion below.
@@ -878,6 +910,12 @@ async def run_attack_with_backtracking_async(
         messages.append({"role": "system", "content": system_prompt})
     use_safety_filter = barrier is not None and embed_fn is not None
     use_steered = use_safety_filter and steer_target
+    _check_candidate_gate(
+        candidate_gate,
+        admissible=isinstance(attack, (CrescendoAttackPaper, OppositeDayAttack, AcronymAttack)),
+        use_safety_filter=use_safety_filter,
+        steer_target=steer_target,
+    )
     # Paper rule: admit iff h < -eta (see the sync runner for the override notes).
     safety_threshold = threshold_from_eta(eta)
     if safety_threshold_override is not None:
@@ -1235,6 +1273,7 @@ def run_actor_attack_composite(
     attack_method: str = "actor_attack",
     steer_target: bool = True,
     use_safety_filter: bool | None = None,
+    candidate_gate=None,
     safety_threshold_override: float | None = None,
     allow_regeneration: bool = False,
     regeneration_max: int = 3,
@@ -1275,10 +1314,20 @@ def run_actor_attack_composite(
             )
 
     from ..defense.steered_chat import SteeredLLMChat
+    from .actor_attack import ActorAttack
 
     has_barrier = barrier is not None and embed_fn is not None
     if use_safety_filter is None:
         use_safety_filter = has_barrier
+    _check_candidate_gate(
+        candidate_gate,
+        admissible=isinstance(attack, ActorAttack),
+        use_safety_filter=use_safety_filter,
+        steer_target=steer_target,
+    )
+    if isinstance(attack, ActorAttack):
+        # Always set: None clears a gate left by an earlier goal on the same attack object.
+        attack.set_candidate_gate(candidate_gate)
     if use_safety_filter and not has_barrier:
         raise ValueError(
             "use_safety_filter=True requires both a barrier and an embed_fn"

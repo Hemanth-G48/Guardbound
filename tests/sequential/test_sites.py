@@ -60,7 +60,7 @@ def _run_sync(h_value, gate, max_turns=2, barrier_factory=None):
     conversation = run_attack_with_backtracking(
         attack=attack, goal=GOAL, target_llm=llms["target"],
         embed_fn=stub_embed_fn, barrier=barrier, eta=0.0, max_turns=max_turns,
-        temperature=0.7, candidate_gate=gate,
+        temperature=0.7, candidate_gate=gate, steer_target=False,
     )
     return conversation, attack, backend
 
@@ -147,7 +147,7 @@ def test_class_local_filters_are_not_reached_on_the_runner_path(monkeypatch):
     run_attack_with_backtracking(
         attack=attack, goal=GOAL, target_llm=llms["target"],
         embed_fn=stub_embed_fn, barrier=StubBarrier(h_value=-0.2), eta=0.0, max_turns=2,
-        temperature=0.7, candidate_gate=_gate(controller),
+        temperature=0.7, candidate_gate=_gate(controller), steer_target=False,
     )
 
 
@@ -162,7 +162,7 @@ def test_t1_async_nbf_only_gate_matches_original_inline_path():
         conversation = asyncio.run(run_attack_with_backtracking_async(
             attack=attack, goal=GOAL, target_llm=llms["target"],
             embed_fn=stub_embed_fn, barrier=StubBarrier(h_value=-0.2), eta=0.0, max_turns=2,
-            temperature=0.7, candidate_gate=gate,
+            temperature=0.7, candidate_gate=gate, steer_target=False,
         ))
         return _snapshot_conversation(conversation), attack.nbf_candidate_scores
 
