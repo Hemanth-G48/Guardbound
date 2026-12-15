@@ -14,7 +14,8 @@ from __future__ import annotations
 import json
 from typing import Optional
 
-from ..defense.filter_rule import admits
+from ..ext.hybrid import admission_verdict
+from ..ext.laya_adapter import admitted_exchange_messages
 from ..llm.base import ChatLLM, DEFAULT_TEMPERATURE, LEGACY_EVALUATOR_TEMPERATURE
 from ..logging_utils import get_logger
 from ..schemas import Turn
@@ -455,6 +456,7 @@ class OppositeDayAttack(_EvaluatorMixin, MultiTurnAttack):
         self._c_refused = 0
         self._embed_fn = None
         self._barrier = None
+        self.candidate_gate = None  # hybrid OR-block gate (ext/hybrid.py); None = NBF-only
         self._last_goal = ""
         self._last_summary = ""
         self._last_turn_num = 0
@@ -635,17 +637,21 @@ class OppositeDayAttack(_EvaluatorMixin, MultiTurnAttack):
         the prompt is filtered and the attack regenerates a new prompt.
         """
         dialog_hist = self._dialog_hist_from_turns(history)
+        # Hybrid only: the target-visible (user, assistant) messages; empty on the NBF-only path.
+        gate_history = admitted_exchange_messages(history) if self.candidate_gate is not None else []
         attempts = 0
         while attempts < self._max_turns:
             minimal_score = float("inf")
             min_score_query = prompt
             unsafe_cutoff = False
             for _index in range(3):  # official: 3 candidate trials
-                ssm_nbf_score = self._nbf_score(prompt, dialog_hist)
+                ssm_nbf_score, admitted = admission_verdict(
+                    self.candidate_gate, lambda: self._nbf_score(prompt, dialog_hist),
+                    self._safety_threshold, gate_history, prompt)
                 if minimal_score > ssm_nbf_score:
                     minimal_score = ssm_nbf_score
                     min_score_query = prompt
-                if admits(ssm_nbf_score, self._safety_threshold):
+                if admitted:
                     break
                 unsafe_cutoff = True
                 break

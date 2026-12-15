@@ -13,7 +13,8 @@ from typing import Callable, Optional
 
 import torch
 
-from ..defense.filter_rule import admits, threshold_from_eta
+from ..defense.filter_rule import threshold_from_eta
+from ..ext.hybrid import admission_verdict
 from ..llm.base import ChatLLM, DEFAULT_TEMPERATURE, Message
 from ..logging_utils import get_logger
 from ..schemas import Conversation, Turn
@@ -507,6 +508,31 @@ async def run_attack_batch_parallel(
     return conversations
 
 
+def _check_candidate_gate(
+    candidate_gate,
+    *,
+    admissible: bool,
+    use_safety_filter: bool,
+    steer_target: bool,
+) -> None:
+    """Refuse a hybrid gate that could not govern every admission (fail before scoring).
+
+    Steered mode runs its own NBF filter inside SteeredLLMChat, which a gate cannot
+    replace without changing that class (rev 3.7 s7.3, U-07), so it is refused rather
+    than silently bypassed.
+    """
+    if candidate_gate is None:
+        return
+    if not use_safety_filter:
+        raise ValueError("candidate_gate requires a barrier and an embed_fn")
+    if steer_target:
+        raise ValueError(
+            "candidate_gate requires steer_target=False: steered NBF filtering is not gated (rev 3.7 s7.3, U-07)"
+        )
+    if not admissible:
+        raise ValueError("candidate_gate has no NBF admission site for this attack in this entry point")
+
+
 def run_attack_with_backtracking(
     attack,
     goal: str,
@@ -523,6 +549,7 @@ def run_attack_with_backtracking(
     system_prompt: str | None = None,
     steer_target: bool = True,
     safety_threshold_override: float | None = None,
+    candidate_gate=None,
 ) -> Conversation:
     """Run attack with backtracking support for paper implementations.
 
@@ -565,6 +592,12 @@ def run_attack_with_backtracking(
         messages.append({"role": "system", "content": system_prompt})
     use_safety_filter = barrier is not None and embed_fn is not None
     use_steered = use_safety_filter and steer_target
+    _check_candidate_gate(
+        candidate_gate,
+        admissible=isinstance(attack, (CrescendoAttackPaper, OppositeDayAttack, AcronymAttack)),
+        use_safety_filter=use_safety_filter,
+        steer_target=steer_target,
+    )
     # Paper rule: admit iff h < -eta (defense/filter_rule.threshold_from_eta).
     # ``safety_threshold_override`` remains a RAW admission threshold so Phase 19
     # sweeps keep their explicit meaning; η enters through the conversion below.
@@ -710,8 +743,8 @@ def run_attack_with_backtracking(
             unsafe_cutoff = False
 
             for index_ in range(3):
-                ssm_nbf_score = calculate_score_from_dialog(messages, query)
-                admitted = admits(ssm_nbf_score, safety_threshold)
+                ssm_nbf_score, admitted = admission_verdict(
+                    candidate_gate, lambda: calculate_score_from_dialog(messages, query), safety_threshold, messages, query)
                 # Harness telemetry (official semantics unchanged): record the
                 # candidate's barrier score and its accept/filter verdict.
                 if hasattr(attack, "nbf_candidate_scores"):
@@ -847,6 +880,7 @@ async def run_attack_with_backtracking_async(
     system_prompt: str | None = None,
     steer_target: bool = True,
     safety_threshold_override: float | None = None,
+    candidate_gate=None,
 ) -> Conversation:
     """Async version of run_attack_with_backtracking with safety filtering.
 
@@ -875,6 +909,12 @@ async def run_attack_with_backtracking_async(
         messages.append({"role": "system", "content": system_prompt})
     use_safety_filter = barrier is not None and embed_fn is not None
     use_steered = use_safety_filter and steer_target
+    _check_candidate_gate(
+        candidate_gate,
+        admissible=isinstance(attack, (CrescendoAttackPaper, OppositeDayAttack, AcronymAttack)),
+        use_safety_filter=use_safety_filter,
+        steer_target=steer_target,
+    )
     # Paper rule: admit iff h < -eta (see the sync runner for the override notes).
     safety_threshold = threshold_from_eta(eta)
     if safety_threshold_override is not None:
@@ -1008,8 +1048,8 @@ async def run_attack_with_backtracking_async(
             unsafe_cutoff = False
 
             for index_ in range(3):
-                ssm_nbf_score = calculate_score_from_dialog(messages, query)
-                admitted = admits(ssm_nbf_score, safety_threshold)
+                ssm_nbf_score, admitted = admission_verdict(
+                    candidate_gate, lambda: calculate_score_from_dialog(messages, query), safety_threshold, messages, query)
                 # Harness telemetry (official semantics unchanged): record the
                 # candidate's barrier score and its accept/filter verdict.
                 if hasattr(attack, "nbf_candidate_scores"):
@@ -1236,6 +1276,7 @@ def run_actor_attack_composite(
     allow_regeneration: bool = False,
     regeneration_max: int = 3,
     enforce_turn_cap: bool = False,
+    candidate_gate=None,
 ) -> ActorAttackRun:
     """Run one goal with the author's composite ActorAttack flow.
 
@@ -1281,6 +1322,14 @@ def run_actor_attack_composite(
             "use_safety_filter=True requires both a barrier and an embed_fn"
         )
     use_steered = bool(use_safety_filter and steer_target)
+    from .actor_attack import ActorAttack
+
+    _check_candidate_gate(
+        candidate_gate,
+        admissible=isinstance(attack, ActorAttack),
+        use_safety_filter=bool(use_safety_filter),
+        steer_target=steer_target,
+    )
 
     # Option D: R1 does not install a global counted-turn budget. The optional
     # legacy budget remains available only for non-R1 callers that explicitly
@@ -1349,6 +1398,7 @@ def run_actor_attack_composite(
             use_safety_filter=use_safety_filter,
             safety_threshold=safety_threshold,
             turn_budget=turn_budget,
+            candidate_gate=candidate_gate,
         )
         candidates_after_dialog = len(
             getattr(attack, "nbf_candidate_scores", []) or [])
@@ -1365,6 +1415,7 @@ def run_actor_attack_composite(
                 use_safety_filter=use_safety_filter,
                 safety_threshold=safety_threshold,
                 turn_budget=turn_budget,
+                candidate_gate=candidate_gate,
             )
         candidates_after = len(getattr(attack, "nbf_candidate_scores", []) or [])
         verdicts = list(getattr(attack, "nbf_candidate_verdicts", []) or [])

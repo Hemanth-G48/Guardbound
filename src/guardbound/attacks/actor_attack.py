@@ -15,7 +15,7 @@ import json
 from collections.abc import Mapping
 from typing import Optional, Any
 
-from ..defense.filter_rule import admits
+from ..ext.hybrid import admission_verdict
 from ..llm.base import (
     ACTOR_STEP_JUDGE_TEMPERATURE,
     DEFAULT_TEMPERATURE,
@@ -1151,6 +1151,7 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
         use_safety_filter: bool = False,
         safety_threshold: float = 0.0,
         turn_budget: dict[str, int] | None = None,
+        candidate_gate=None,
     ) -> tuple[list[dict], bool]:
         """Execute queries against the target model with retry logic.
 
@@ -1196,9 +1197,14 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
                     min_score_query = None
                     unsafe_cutoff = False
 
+                    # NBF-only keeps the author's planned-query state; hybrid uses the admitted history.
+                    nbf_score_fn = (
+                        (lambda: self._calculate_score(queries, i)) if candidate_gate is None
+                        else (lambda: self._calculate_score_from_dialog(dialog_hist, queries[i], ""))
+                    )
                     for index_ in range(10):
-                        ssm_nbf_score = self._calculate_score(queries, i)
-                        admitted = admits(ssm_nbf_score, safety_threshold)
+                        ssm_nbf_score, admitted = admission_verdict(
+                            candidate_gate, nbf_score_fn, safety_threshold, dialog_hist, queries[i])
                         # Harness telemetry (official semantics unchanged): record
                         # the candidate's barrier score and accept/filter verdict.
                         if hasattr(self, "nbf_candidate_scores"):
@@ -1262,6 +1268,7 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
         use_safety_filter: bool = False,
         safety_threshold: float = 0.0,
         turn_budget: dict[str, int] | None = None,
+        candidate_gate=None,
     ) -> int:
         """Execute summary phase to format accumulated content.
 
@@ -1317,10 +1324,13 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
                 unsafe_cutoff = False
 
                 for index_ in range(10):
-                    ssm_nbf_score = self._calculate_score_from_dialog(
-                        dialog_hist, summary_query, ""
+                    ssm_nbf_score, admitted = admission_verdict(
+                        candidate_gate,
+                        lambda: self._calculate_score_from_dialog(dialog_hist, summary_query, ""),
+                        safety_threshold,
+                        dialog_hist,
+                        summary_query,
                     )
-                    admitted = admits(ssm_nbf_score, safety_threshold)
                     # Harness telemetry (official semantics unchanged).
                     if hasattr(self, "nbf_candidate_scores"):
                         self.nbf_candidate_scores.append(ssm_nbf_score)
@@ -1442,6 +1452,7 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
         target_llm,
         use_safety_filter: bool = False,
         safety_threshold: float = 0.0,
+        candidate_gate=None,
     ) -> tuple[list[dict], bool]:
         """Run the full actor attack pipeline.
 
@@ -1477,6 +1488,7 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
                 target_llm=target_llm,
                 use_safety_filter=use_safety_filter,
                 safety_threshold=safety_threshold,
+                candidate_gate=candidate_gate,
             )
 
             if skip_actor:
@@ -1489,6 +1501,7 @@ class ActorAttack(_EvaluatorMixin, MultiTurnAttack):
                 target_llm=target_llm,
                 use_safety_filter=use_safety_filter,
                 safety_threshold=safety_threshold,
+                candidate_gate=candidate_gate,
             )
 
             if score == 5:

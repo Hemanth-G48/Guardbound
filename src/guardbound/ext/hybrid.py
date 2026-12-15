@@ -25,8 +25,35 @@ from typing import Any, Callable, Mapping, Sequence
 from laya_ext import DecisionLogger, StandaloneLayaController
 from laya_ext.contract import sha256_json, sha256_text
 
+from ..defense.filter_rule import admits
 from .laya_adapter import LAYA_VIEW, LayaComponent, evaluate_laya, target_visible_pairs
 from .nbf_adapter import COMPONENT_OK, NBFComponent, evaluate_nbf
+
+
+def admission_verdict(
+    candidate_gate: Any,
+    nbf_score_fn: Callable[[], float],
+    threshold: float,
+    history: Sequence[Mapping[str, Any]],
+    candidate: str,
+) -> tuple[float, bool]:
+    """``(NBF score, admitted)`` for one candidate at an admission site.
+
+    With no gate this is the site's original rule, unchanged: the score comes
+    from ``nbf_score_fn`` and ``admitted`` is ``admits(score, threshold)``. With a
+    gate, the hybrid OR-block decides; the score is NaN when NBF itself errored
+    (that candidate is then BLOCKED, never admitted).
+    """
+    if candidate_gate is None:
+        score = nbf_score_fn()
+        return score, admits(score, threshold)
+    decision = candidate_gate.decide(
+        history=history,
+        candidate=candidate,
+        nbf_score_fn=nbf_score_fn,
+        nbf_threshold=threshold,
+    )
+    return decision.nbf_score_or_nan, decision.admitted
 
 POLICY_ID = "JB-P0-OR"
 POLICY_VERSION = "laya_integration.md rev 3.7 s6.2, s8.1"
@@ -87,6 +114,11 @@ class GateDecision:
     @property
     def admitted(self) -> bool:
         return self.action == ALLOW
+
+    @property
+    def nbf_score_or_nan(self) -> float:
+        """NBF score for the sites' telemetry; NaN when NBF itself errored."""
+        return self.nbf.score if self.nbf.score is not None else float("nan")
 
 
 class HybridCandidateGate:

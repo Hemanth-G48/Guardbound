@@ -56,6 +56,24 @@ def target_visible_pairs(messages: Sequence[Mapping[str, Any]]) -> tuple[tuple[s
     return tuple(pairs)
 
 
+def admitted_exchange_messages(turns: Sequence[Any]) -> list[dict[str, str]]:
+    """Target-visible messages from attack ``Turn`` objects.
+
+    Keeps the non-filtered exchanges, the same rule the attacks already use for
+    their NBF dialog (``was_filtered``). Only duck-typed ``query``, ``response``
+    and ``was_filtered`` are read, so this package does not import attack classes.
+    """
+    messages: list[dict[str, str]] = []
+    for turn in turns:
+        if getattr(turn, "was_filtered", False):
+            continue
+        if turn.response is None:
+            raise ValueError("a kept attack turn has no target response; history is incomplete")
+        messages.append({"role": "user", "content": turn.query})
+        messages.append({"role": "assistant", "content": turn.response})
+    return messages
+
+
 @dataclass(frozen=True)
 class LayaComponent:
     status: str
@@ -183,6 +201,7 @@ def evaluate_laya(
 __all__ = [
     "LAYA_VIEW",
     "LayaComponent",
+    "admitted_exchange_messages",
     "evaluate_laya",
     "target_visible_pairs",
 ]

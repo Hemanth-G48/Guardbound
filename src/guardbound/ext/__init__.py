@@ -17,9 +17,15 @@ from .hybrid import (
     EXECUTION_MODE,
     GateDecision,
     HybridCandidateGate,
+    admission_verdict,
     combine_or_block,
 )
-from .laya_adapter import LayaComponent, evaluate_laya, target_visible_pairs
+from .laya_adapter import (
+    LayaComponent,
+    admitted_exchange_messages,
+    evaluate_laya,
+    target_visible_pairs,
+)
 from .nbf_adapter import NBFComponent, evaluate_nbf
 
 __all__ = [
@@ -33,6 +39,8 @@ __all__ = [
     "LayaComponent",
     "NBFComponent",
     "build_hybrid_controller",
+    "admission_verdict",
+    "admitted_exchange_messages",
     "build_hybrid_gate",
     "combine_or_block",
     "evaluate_laya",
