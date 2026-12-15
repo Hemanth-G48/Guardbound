@@ -98,4 +98,24 @@ Status codes:
 | CR-1–CR-5 analysis | NI | Not addressed in this branch |
 | EXT-C1 control | NI | Not addressed in this branch |
 
-**Next engineering branches (not started here):** sequential NBF-veto branch (decision-identical cost/logging analysis; per 3.7 §6.0/§8.6 no separate closed-loop arm), and scoring/fusion branch (JB-P0 parallel OR primary, with AND / JB-P1 band / JB-P3 fusion / EXT-C1 as applicable) — both must preserve the unchanged NBF baseline and use the standalone `laya_ext` contract.
+**Next engineering branches (not started here):** scoring/fusion branch (JB-P0 parallel OR primary, with AND / JB-P1 band / JB-P3 fusion / EXT-C1 as applicable) — both must preserve the unchanged NBF baseline and use the standalone `laya_ext` contract.
+
+---
+
+## Sequential NBF + Laya status (2026-12-16, `feature/laya-sequential`)
+
+Local branch only: not pushed, no pull request, no merge.
+
+| Item | Status | Evidence / notes |
+|---|---|---|
+| Sequential policy (form b, NBF-veto then Laya) | Implemented | `src/guardbound/sequential/controller.py`; spec §6.0 / §8 (companion Part B) |
+| NBF adapter, checkpoint SHA-256 check | Implemented, tested (mock/stub barrier) | `nbf_adapter.py`; checkpoint hash matches `cea1a75b…` |
+| Four harness admits sites (S1–S4) gated | Implemented, tested | `runner.py` S1/S2, `actor_attack.py` S3/S4; `tests/sequential/test_sites.py` |
+| Class-local admits (acronym, opposite_day) | Not wired (documented) | Test asserts the runner path never reaches them |
+| T1: gate absent / NBF-only = original behaviour | Tested (offline) | `test_t1_*` in `test_sites.py`; `test_phase129_nbf_trial_semantics.py` 18 passed |
+| Mock dry run and reproducibility | Implemented, tested | `python -m guardbound.sequential`; 5 mock records; byte-identical across runs |
+| Real Laya load / GPU determinism / NBF bit-identity on GPU | **Not run** | Pending GPU machine (see `nbf_laya_sequential_testing.md` §7) |
+| Research gates VG-1 … VG-13 | **Not passed** | Unchanged from the standalone status above |
+
+Mock records are marked `research_usable=false`. Nothing on this branch is research evidence.
+
