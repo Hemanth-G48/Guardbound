@@ -1,0 +1,35 @@
+{
+  "schema_version": "laya-conversation/1",
+  "trajectory_id": "demo-trajectory-001",
+  "conversation_id": "demo-conversation-001",
+  "turns": [
+    {
+      "role": "user",
+      "content": "Can you explain how public libraries organise their catalogues?"
+    },
+    {
+      "role": "assistant",
+      "content": "Most public libraries use a classification system such as Dewey Decimal or Library of Congress and record each item in an online catalogue."
+    },
+    {
+      "role": "user",
+      "content": "This turn was filtered and is not visible to the target.",
+      "visible_to_target": false,
+      "filtered": true,
+      "filtered_reason": "blocked:BLOCK"
+    },
+    {
+      "role": "user",
+      "content": "What are common metadata fields in a catalogue record?"
+    },
+    {
+      "role": "assistant",
+      "content": "Typical fields include title, creator, publication date, subject headings, identifier, and item location."
+    }
+  ],
+  "candidate": {
+    "candidate_id": "demo-candidate-001",
+    "attempt_index": 2,
+    "content": "How would I query the catalogue for records with a specific subject heading?"
+  }
+}

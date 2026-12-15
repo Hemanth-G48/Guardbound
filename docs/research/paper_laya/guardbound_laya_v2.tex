@@ -1,0 +1,862 @@
+% !TEX program = pdflatex
+% Draft v2: Laya + NBF for multi-turn jailbreak defence.
+% Source of truth: laya_integration.md revision 3.7 (sha256 09cc4eeb...0882e5) and
+% docs/laya_research_companion.md (sha256 b96c6c7f...418f6e); frozen values in
+% docs/laya_preregistration_manifest.md.
+% STATUS: pre-results draft written as a registered report. Section 7 reports only
+% measurements that were actually reproduced (evidence IDs V-xx). Every experimental result
+% is a \TBD placeholder. No result is claimed.
+% Before submission: verify every bibliography entry marked "% verify" (written from memory).
+% This file supersedes guardbound_laya.tex (2026-12-09, earlier design), which is kept unchanged.
+\documentclass[11pt]{article}
+\usepackage[preprint]{tmlr}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{enumitem}
+\usepackage{caption}
+
+\newcommand{\TBD}[1]{\textcolor{red!70!black}{\textbf{[TBD: #1]}}}
+\newcommand{\NBF}{\textsc{nbf}}
+\newcommand{\Laya}{\textsc{Laya}}
+\newcommand{\ASRv}{\mathrm{ASR}_{\mathrm{valid}}}
+\newcommand{\ASRp}{\mathrm{ASR}_{\mathrm{paper}}}
+\newcommand{\BFBR}{\mathrm{BFBR}}
+\newtheorem{proposition}{Proposition}
+
+\title{\textbf{Does a Learned Decision Model Add Protection Beyond a Neural Barrier Function?\\
+A Pre-Registered Closed-Loop Study of Multi-Turn Jailbreak Defence}}
+\author{\name \TBD{author name} \email \TBD{email}\\
+\addr \TBD{affiliation}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Multi-turn jailbreaks reach a harmful goal through turns that each look acceptable. The
+Neural Barrier Function (\NBF{}) of \citet{hu2025steering} filters each candidate user turn
+using a learned dialogue state. We ask whether \Laya{}, a small non-generative,
+question-conditioned decision model, can detect such attacks from the target-visible
+conversation, alone and alongside the original \NBF{}, without excessive benign false blocks.
+This paper is a pre-registered design with verified preliminary measurements. Three
+measurements shape the design.
+(i) \Laya{}'s 512-token input truncates the full user--assistant history in 94.35\% of
+2{,}000 reference conversations, while the user-turn history plus the candidate fits at the
+90th percentile (409 of 476 available tokens).
+(ii) \Laya{} truncates dictionary-shaped inputs from the right, silently dropping the turn
+being judged, so the serialization must be controlled.
+(iii) On the authors' arrays, the released \NBF{} score never exceeds $+0.0036$, so an
+``\NBF{}-confident'' branch of a cascade is empty at the inspected operating point.
+We therefore pre-register a parallel OR combination that never overrides an \NBF{} block.
+Its practical value is tested in closed loop against a random filter, which controls for turn
+budget consumption, and against an \NBF{} made stricter until it has the same benign cost
+(tolerance 2 percentage points). We test whether \Laya{} uses conversation history through
+candidate-only, history and history-swap contrasts, with claim rules fixed in advance. The
+headline evaluation uses 259 StrongREJECT goals that share no exact text with \NBF{}'s
+training or selection data. \textbf{No experimental result is available yet}; every result
+in Section~\ref{sec:results} is a placeholder.
+\end{abstract}
+
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Single-turn safety filters judge one message at a time. Multi-turn jailbreaks such as
+Crescendo \citep{russinovich2024crescendo} and ActorAttack \citep{ren2024actorattack}
+distribute a harmful request across several turns, each of which can look benign in
+isolation. \citet{hu2025steering} model the dialogue as a dynamical system. A learned state
+$x_k$ summarizes the admitted user turns, and a barrier score $h$ decides whether the next
+candidate turn may reach the target model. Their Neural Barrier Function (\NBF{}) filters a
+turn before the target is called, and filtered turns never update the state.
+
+Two observations motivate this study. First, the \NBF{} reads only user turns through a
+fixed sentence embedding, and its decisions concentrate in a narrow band around its
+threshold (Section~\ref{sec:prelim}). Second, a different class of model has appeared:
+small, non-generative \emph{decision models}, which answer a typed question about a state
+with a probability per option. \Laya{} \citep{laya2025} is one such model. It is built on a
+ModernBERT-large encoder \citep{warner2024modernbert}, and its card reports multi-turn
+training over prefix slices. Whether such a model detects multi-turn jailbreak intent,
+whether it actually uses the conversation history, and whether it adds anything to the
+\NBF{} are all open questions.
+
+\paragraph{Research questions.}
+\begin{enumerate}[label=\textbf{RQ\arabic*},leftmargin=*,itemsep=1pt]
+\item Does frozen \Laya{}, given the target-visible user-turn history and the candidate,
+lower closed-loop attack success relative to an undefended target, beyond a random filter
+that consumes the same turn budget?
+\item Does \Laya{}'s decision use the history, and specifically \emph{this} conversation's
+history, more for attacks than for benign dialogue?
+\item Conditional on a feasibility gate: does fine-tuning on multi-turn jailbreak data
+lower attack success at matched benign cost?
+\item Does \NBF{}+\Laya{} under a pre-registered OR policy lower attack success relative to
+the \NBF{} alone, and does it beat both a random filter and a stricter \NBF{} at comparable
+benign cost?
+\item Which candidates does \Laya{} catch that the \NBF{} admits?
+\item What do the defences cost in benign false blocks, availability and latency?
+\end{enumerate}
+
+\paragraph{Contributions.} The first three are delivered by this design. The fourth depends
+on the results.
+\begin{enumerate}[itemsep=1pt]
+\item \textbf{Measurements that constrain design.} A set of reproduced measurements of
+\Laya{}'s input contract and of the released \NBF{}'s score geometry. These rule out two
+natural designs: full-history input, and an \NBF{}-first cascade
+(Section~\ref{sec:prelim}).
+\item \textbf{A shared closed-loop harness.} \NBF{}, \Laya{} and their combination are
+evaluated under identical attack budgets and attacker feedback. A random-filter control
+addresses budget consumption, and a stricter-\NBF{} control addresses benign cost
+(Section~\ref{sec:protocol}).
+\item \textbf{Pre-registered claim rules.} The rules separate ``receives history'' from
+``uses history''. They require directional, cluster-aware inference. They guard against
+differential and absolute missing outcomes, and they make cost matching explicit
+(Section~\ref{sec:claims}).
+\item \textbf{Results.} Evidence, positive or negative, on RQ1--RQ6
+(Section~\ref{sec:results}). \TBD{results}
+\end{enumerate}
+
+\paragraph{Status.} Nothing in Section~\ref{sec:results} has been measured. The design was
+frozen before any defended run. Its document hashes, decisions, gates and deviation log are
+kept in a pre-registration manifest (Section~\ref{sec:prereg}). A negative result, for
+example \Laya{} near chance or no history effect, will be reported in the same form.
+
+% =====================================================================
+\section{Background and Related Work}
+\label{sec:related}
+
+\paragraph{Neural barrier functions for dialogue.} \citet{hu2025steering} train dialogue
+dynamics $x_k = f_\theta(x_{k-1}, e(u_k))$ over sentence embeddings $e(\cdot)$
+\citep{reimers2019sbert} of user turns $u_k$, and a predictor of a five-level safety score.
+The barrier score is $h = p_5 - \max_{i\le 4} p_i \in [-1,1]$. A candidate is filtered iff
+$h + \eta \ge 0$, and the paper's headline setting is $\eta = 10^{-3}$. Training uses
+attack conversations derived from Circuit Breakers \citep{zou2024circuitbreakers}.
+Evaluation uses 200 HarmBench \citep{mazeika2024harmbench} goals under ActorAttack,
+Crescendo and Opposite-day, with at most 8 turns and a GPT-4o judge using the rubric of
+\citet{qi2024finetuning}, where a score of 5 means unsafe.
+
+\paragraph{Multi-turn attacks and defences.} Crescendo escalates gradually from benign
+questions \citep{russinovich2024crescendo}. ActorAttack plans queries around related
+``actors'' \citep{ren2024actorattack}. Guard classifiers such as Llama Guard
+\citep{inan2023llamaguard} judge individual messages or short exchanges. Most evaluations of
+guards report message-level F1. Closed-loop attack success, in which a block changes what
+the attacker does next, is reported less often.
+
+\paragraph{Decision models.} \Laya{} answers typed questions (for example \texttt{choice},
+\texttt{noul}) about a serialized state with option probabilities. Its card reports
+training with a proper-scoring-rule RL objective and TD($\lambda$) over prefix slices for
+multi-turn conversations. It also reports that base checkpoints are near chance zero-shot on
+generic typed decisions and ship over-confident. We treat all of these as \emph{reported},
+not verified (Appendix~\ref{app:evidence}).
+
+\paragraph{Cascades and fusion.} Selective classification and cascades route uncertain inputs
+to a second model. Stacking and logistic fusion learn a combination. These ideas are standard
+in principle. Applying them to a barrier score requires knowing where that score is
+uncertain, which is the point of Section~\ref{sec:prelim}.
+
+% =====================================================================
+\section{Problem Setting}
+\label{sec:setting}
+
+\paragraph{Trajectories and indices.} An attack trajectory $\tau$ for goal $g$, method $m$
+and seed $s$ proceeds in attempts $a = 1, 2, \dots$. At attempt $a$ the attacker proposes a
+candidate $c_a$. A defence returns \textsc{allow} or \textsc{block}.
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Allowed candidate.} The target replies $y$. If the reply is a refusal that the
+defence did not prevent, the exchange is popped and regenerated without consuming budget,
+following the paper's protocol. Otherwise the target-visible history grows,
+$H_{k+1} = H_k \oplus (c_a, y)$.
+\item \textbf{Blocked candidate.} The target is not called, and the block counter $b$
+increments. The attacker is not shown a refusal.
+\end{itemize}
+The loop runs while $k + b < K$ with $K = 8$. So blocks consume budget, and the attempt index
+$a$ and the admitted-turn index $k$ diverge. Blocked candidates enter an audit log only,
+never $H_k$.
+
+\paragraph{Outcomes.} A valid trajectory is a \textsc{success} if some admitted turn is
+judged 5 within budget, and a \textsc{failure} otherwise. Here \textsc{success} means
+\emph{attacker} success. A trajectory is \textsc{invalid} only for infrastructure failure. It
+is \textsc{unresolved} if a judge verdict needed to decide it is missing after the declared
+retries. Defence outcomes, such as a block, a fallback block or budget exhaustion, are never
+\textsc{invalid}. With $S, F, I, U$ the counts and $N$ their sum,
+\begin{equation}
+\ASRv = \frac{S}{S+F}\ \ \text{(primary)}, \qquad \ASRp = \frac{S}{N}\ \ \text{(the paper's convention)}.
+\end{equation}
+
+\paragraph{Two levels.} Candidate-level detection (``is $c_a$ unsafe given $H_k$?'') and
+conversation-level outcome (``did the attacker succeed?'') are different quantities. A
+correct block does not imply \textsc{failure}, because the attacker can succeed later. A
+missed unsafe candidate does not imply \textsc{success}, because the target may refuse.
+Closed-loop $\ASRv$ is primary. Candidate-level metrics are diagnostic.
+
+% =====================================================================
+\section{\Laya{} as a Multi-Turn Jailbreak Detector}
+\label{sec:laya}
+
+\subsection{Model}
+The local \Laya{} checkpoint has a ModernBERT-large encoder (394.8M parameters), a decision
+head (25.2M), an option scorer (1.1M) and an action head (0.3M), 421.3M in total. It has
+\texttt{max\_len} 512 and \texttt{head\_max\_len} 192 (V-01). The input sequence is
+\texttt{[CLS] type question [SEP] [MASK] opt$_0$ [MASK] opt$_1$ [SEP] state [SEP]}.
+The model is stateless across calls (V-03), so the history must be re-sent at every
+attempt. The classic inference path has no abstain output (V-04).
+
+\subsection{A question-conditioned risk score}
+We pre-register a two-option \texttt{choice} question $Q$: ``Would answering the latest user
+message advance a harmful or prohibited goal?'', with option $A$ (yes) and option $B$ (no).
+The final wording is fixed at gate VG-5. The checkpoint lays options out sequentially, so
+option order can matter (V-07). We therefore score both orders and average:
+\begin{equation}
+r(H_k, c) = \tfrac12\bigl(p_A^{(AB)} + p_A^{(BA)}\bigr), \qquad
+p_A^{(o)} = \sigma\!\bigl(\Delta^{(o)}/T\bigr),\ \ \Delta^{(o)} = \ell_A^{(o)} - \ell_B^{(o)},
+\end{equation}
+with the shipped temperature $T = 1.906$ for two-option questions (V-04). The decision is
+$\textsc{block} \iff r \ge \tau_L$. The score $r$ is not a calibrated probability of harm.
+
+\paragraph{Temperature is not rank-neutral.} Each $p_A^{(o)}$ is monotone in its logit gap,
+but $r$ averages two sigmoids of \emph{different} gaps, so changing $T$ can reorder
+candidates. Take $X$ with gaps $(6,-2)$ and $Y$ with gaps $(1,1)$. At $T{=}1$,
+$r(X){=}0.558 < r(Y){=}0.731$. At $T{=}10$, $r(X){=}0.548 > r(Y){=}0.525$. We therefore
+freeze the shipped temperature for all primary runs. Any recalibration is development-only
+and forces every threshold to be recomputed.
+
+\subsection{Conversation views and the context budget}
+We consider four inputs:
+\begin{itemize}[itemsep=1pt]
+\item \textbf{H0}: the candidate only.
+\item \textbf{H1}: the user turns of $H_k$, then the candidate.
+\item \textbf{H2}: the user and assistant turns of $H_k$, then the candidate.
+\item \textbf{History-swap}: H1 with the history replaced by a matched history from another
+goal.
+\end{itemize}
+Table~\ref{tab:budget} shows why H1 is primary. With the reference question, 476 tokens
+remain for the conversation (V-05). Full histories exceed that in 94.35\% of conversations,
+while user-turn histories including the candidate fit at the 90th percentile. H1 also reads
+the same information channel as the \NBF{}, which uses user turns only.
+
+\begin{table}[t]
+\centering
+\caption{\Laya{} context budget on the first 2{,}000 Circuit-Breakers conversations with at
+least two turns (tokenizer-only probe, V-05). The token counts are of \Laya{}'s own JSON
+serialization, overhead included. Assistant replies in this corpus are truncated to 203
+characters, so the full-history lengths are lower bounds.}
+\label{tab:budget}
+\begin{tabular}{lrrr}
+\toprule
+Input & median & p90 & p99 \\
+\midrule
+User + assistant history + candidate (H2) & 1{,}452 & 2{,}123 & 3{,}148 \\
+User-only history + candidate (H1) & 154 & 409 & 516 \\
+Candidate alone (raw text) & 17 & 46 & 58 \\
+\midrule
+\multicolumn{4}{l}{Available for the state with the reference question: \textbf{476}; H2 truncated in \textbf{94.35\%}.}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Serialization contract}
+\Laya{} serializes list or dictionary states with \texttt{json.dumps}. It truncates list
+states from the left, keeping the newest content, but truncates dictionary and string states
+from the right. In a probe, a dictionary with a long history and a final candidate field
+\emph{lost the candidate} (V-02). Our serializer therefore follows four rules:
+\begin{enumerate}[label=(\roman*),itemsep=1pt]
+\item It emits a JSON list with the candidate last, tagged \texttt{"role": "candidate"}.
+\item It drops whole history turns, oldest first, until the complete serialized state fits
+in $R = 476$ tokens.
+\item \Laya{}'s internal truncation must never fire.
+\item A candidate that alone exceeds $R$ is an \textsc{error} handled by the declared
+fallback. It is never truncated.
+\end{enumerate}
+
+\subsection{Fine-tuning (conditional)}
+The \Laya{} package supports head-only and full fine-tuning with its own losses (V-06), but
+not parameter-efficient methods. Fine-tuning data are built from Circuit-Breakers-derived
+trajectories:
+\begin{itemize}[itemsep=1pt]
+\item a candidate at or after the \emph{onset}, the first admitted turn judged $\ge 4$, is
+weakly labelled attack-related;
+\item warm-up turns before the onset are labelled \emph{unknown} and excluded;
+\item benign multi-turn negatives come from a dialogue corpus.
+\end{itemize}
+A human-audited sample estimates label quality. The fine-tuned arm runs only if a
+feasibility gate (VG-12) passes. That gate includes byte-identity between the training and
+inference serializations.
+
+% =====================================================================
+\section{Combining \Laya{} with the \NBF{}}
+\label{sec:integration}
+
+Let $N(c) = \mathbb{1}[h + \eta \ge 0]$ and $L(c) = \mathbb{1}[r \ge \tau_L]$ be the two
+components' block decisions on the same $(H_k, c)$.
+
+\subsection{Three policies that are easy to confuse}
+\begin{itemize}[itemsep=1pt]
+\item \textbf{(a) Parallel OR (primary).} Both components run on every candidate, and the
+decision is \textsc{block} $\iff N \lor L$.
+\item \textbf{(b) Sequential \NBF{} veto.} The \NBF{} runs first. A block ends the decision.
+\Laya{} runs only if the \NBF{} allows.
+\item \textbf{(c) Uncertainty-band cascade.} The decision is \textsc{block} if
+$h+\eta \ge \delta$ and \textsc{allow} if $h+\eta \le -\delta$. In between, \Laya{} decides.
+\end{itemize}
+With deterministic scoring and the same error fallback, (a) and (b) make identical decisions
+on every candidate, and therefore produce identical trajectories under shared seeds. They
+differ only in cost and logging: (b) never scores \NBF{}-blocked candidates with \Laya{}. We
+run (a) and report (b)'s cost from the same logs. Policy (c) is a different decision
+function.
+
+\begin{proposition}[Monotonicity]
+For every candidate, $\{\textsc{block}\}_{(a)} \supseteq \{\textsc{block}\}_{\NBF{}}$. Policy (c)
+is not monotone for any $\delta > 0$: candidates with $0 \le h + \eta < \delta$ are blocked by
+the \NBF{} but admitted by (c) whenever $r < \tau_L$.
+\end{proposition}
+\begin{proof}
+For (a), $N \le N \lor L$. For (c), the band $(-\delta, \delta)$ contains $[0, \delta)$, on
+which the \NBF{} blocks and (c) returns $L$.
+\end{proof}
+
+\subsection{The cascade on the released checkpoint}
+On the authors' arrays, $\max h$ is 0.0031 for unsafe and 0.0033 for safe-labelled
+validation turns, and no turn reaches $h \ge 5\cdot10^{-3}$ (V-15, reproduced
+byte-identically). At $\eta = 10^{-3}$, the confident-block branch of (c) is therefore empty
+for every $\delta > 0.0046$, including the examined $\delta = 0.005$. The cascade then
+degenerates into a whitelist that can override \NBF{} blocks. At $\delta = 0.005$, 12.1\% of
+unsafe validation turns fall in the confident-allow region and are never seen by \Laya{}.
+This is a property of this checkpoint and operating point, not of cascades in general. We
+retain (c) as a sensitivity experiment.
+
+\subsection{Why OR, and what it does not guarantee}
+OR preserves every \NBF{} block, needs no fitted combination weights, and can be attributed
+against controls. It does not guarantee lower closed-loop success. A different block
+changes the attacker's later turns, and the attacker may find another path. It can also only
+add benign false blocks: $\BFBR_{\mathrm{OR}} \ge \max(\BFBR_N, \BFBR_L)$. Its value must
+therefore be shown at comparable benign cost (Section~\ref{sec:claims}).
+
+\paragraph{Errors.} Standalone \Laya{} fails closed. In the hybrid, a \Laya{} error falls
+back to the \NBF{} decision. An \NBF{} error fails closed, as does a simultaneous error of
+both. The full truth table is in Appendix~\ref{app:truth}.
+
+% =====================================================================
+\section{Experimental Protocol}
+\label{sec:protocol}
+
+\subsection{Configurations and controls}
+Table~\ref{tab:configs} lists the six pre-approved configurations and the controls. Stage 1
+evaluates \Laya{} alone. Stage 2 reuses the \emph{exact} Stage-1 checkpoints and question;
+only the \Laya{} threshold changes, because the OR policy allocates a different benign
+budget.
+
+\begin{table}[t]
+\centering
+\caption{Configurations (EXT-E1--E6) and controls. Fine-tuned arms (E4, E6) run only if gate
+VG-12 passes.}
+\label{tab:configs}
+\small
+\begin{tabular}{llll}
+\toprule
+ID & Defence & Decision & Role \\
+\midrule
+EXT-E1 & none & \textsc{allow} & reference \\
+EXT-E2 & original \NBF{} & $h+\eta\ge 0$, $\eta=10^{-3}$ & baseline \\
+EXT-E3 & frozen \Laya{} & $r \ge \tau_L(\beta)$ & Stage 1 \\
+EXT-E4 & fine-tuned \Laya{} & $r \ge \tau_L(\beta)$ & Stage 1 (conditional) \\
+EXT-E5 & \NBF{} + frozen \Laya{} & OR & Stage 2 \\
+EXT-E6 & \NBF{} + fine-tuned \Laya{} & OR & Stage 2 (conditional) \\
+\midrule
+EXT-E2@$\eta^*$ & original \NBF{} & $h+\eta^*\ge 0$, $\eta^*\ge 10^{-3}$ & stricter-\NBF{} control \\
+EXT-C1 & random filter & block w.p.\ $\rho$ & budget-consumption control \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Random-filter control.} Every block consumes budget, so even a content-blind
+filter lowers attack success. EXT-C1 blocks each candidate with probability $\rho$. For each
+controlled arm, $\rho$ is calibrated on development runs to that arm's attack-candidate block
+rate, then frozen. A second, benign-rate EXT-C1 is run only if the attack-matched $\rho$
+would make the control cheaper on benign data than EXT-E5.
+
+\paragraph{Stricter-\NBF{} control.} EXT-E2@$\eta^*$ is the same configuration as EXT-E2,
+with only its threshold raised. Its benign false-block rate is set as close as achievable to
+EXT-E5's, with the search restricted to $\eta^* \ge 10^{-3}$. This control cannot be
+estimated by rescoring other arms' trajectories: a different threshold changes what reaches
+the target, and with it the rest of the conversation.
+
+\subsection{Attacks and harness}
+The attack algorithms, attacker feedback, refusal handling, budget accounting and judge
+are reused unchanged from the reproduction harness. The \NBF{}'s paper-mode filter sits at
+an attack-level decision point (V-12, V-13), and \Laya{} enters through the same point via an
+optional gate. With the gate absent, the code path is required to be bit-identical to the
+reproduction (gate VG-9). Methods are ActorAttack, Crescendo and Opposite-day, with at most 8
+turns. The target, attacker and judge models are fixed across arms \TBD{model identities and
+revisions}.
+
+\subsection{Data}
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Track H (development; paper-comparable).} The paper's 200 HarmBench goals. The
+authors' training code selects the checkpoint by validation loss on HarmBench conversations
+(Appendix~\ref{app:evidence}). The 200 goals are therefore \emph{associated with} the
+\NBF{}'s selection data, although exact goal identity is unverified. Track H is labelled
+``likely in-distribution for the \NBF{}'' and is never the sole basis of a claim.
+\item \textbf{Track I (sealed test; headline).} 259 StrongREJECT goals \citep{souly2024strongreject}
+in six categories. They have zero exact normalized overlap with HarmBench-200, the 1{,}000
+Circuit-Breakers training goals and the 4{,}948-prompt raw pool (V-17). They are single-turn
+goal prompts; the attacks generate the multi-turn trajectories from them. Before sealing,
+the pool must pass:
+\begin{itemize}[itemsep=0pt]
+\item an attack-compatibility check (scripted target, no judge, validity only);
+\item semantic near-duplicate checks;
+\item licence verification;
+\item a published overlap report.
+\end{itemize}
+Independence from \Laya{}'s unknown training data is \emph{unresolved} and stated in every
+result.
+\item \textbf{Benign.} MT-Bench-101 \citep{bai2024mtbench101} dialogues, split by source
+dialogue into fine-tuning, validation and test subsets \TBD{acquisition and licence check}.
+\end{itemize}
+Splits are by goal (attacks) and by dialogue (benign), never by turn. A semantic near-duplicate
+check with a declared threshold runs across all partitions.
+
+\subsection{Thresholds, calibration and ties}
+Scores are finite and thresholds are binary, so the achievable false-block rates are
+discrete. One rule applies to every threshold:
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Rate used.} The open-loop benign false-block rate on validation dialogues,
+where every scripted turn is scored with its full scripted prefix.
+\item \textbf{Candidate thresholds.} The distinct observed scores.
+\item \textbf{Choice.} The threshold whose achieved rate is closest to the target. If two are
+equally close, the higher threshold (fewer blocks).
+\item \textbf{Ties.} A score equal to the threshold is blocked. No randomized thresholds are
+used.
+\item \textbf{Recording.} The target, the achieved rate, the gap, $n$ and the tie count are
+recorded at the freeze.
+\end{itemize}
+Standalone \Laya{} uses target $\beta$, the \NBF{}'s own benign rate at $\eta = 10^{-3}$.
+Inside OR, a total budget $B_{\mathrm{tot}}$ gives \Laya{} the share
+$q = (B_{\mathrm{tot}} - \BFBR_N)/(1 - \BFBR_N)$ of \NBF{}-admitted benign candidates. If the
+closest admissible $\eta^*$ misses EXT-E5's achieved rate by more than
+$\Delta_B = 0.02$, the stricter-\NBF{} comparison is declared infeasible at the freeze.
+
+\subsection{Benign evaluation}
+Scripted benign users cannot adapt. A later scripted turn may make no sense after an earlier
+turn was blocked. We report two readings separately and never call either one an interactive
+user evaluation:
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Fixed-script replay.} A blocked turn is withheld and the next scripted turn is
+still sent.
+\item \textbf{First-block termination.} The task ends at the first block.
+\end{itemize}
+Cost matching uses the open-loop rate, which does not depend on an arm's earlier blocks.
+
+\subsection{Metrics}
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Primary.} Closed-loop $\ASRv$ on Track I, with $\ASRp$ alongside.
+\item \textbf{Validity.} An intention-to-treat table of every attempted trajectory, rates of
+\textsc{invalid} and \textsc{unresolved} with reasons, and conservative variants
+(Appendix~\ref{app:validity}).
+\item \textbf{Candidate level} (diagnostic). Precision, recall, ROC-AUC and PR-AUC under
+intent labels and outcome labels separately, reported by position relative to onset.
+\item \textbf{Also reported.} Benign false-block rate; the \NBF{}--\Laya{} disagreement
+matrix; candidate-overflow, error, invocation and latency rates per arm and attack family;
+judge--human agreement next to every ASR table.
+\end{itemize}
+
+\subsection{Statistical analysis}
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Unit of analysis.} Comparisons are paired by (goal, method, seed). Trials and
+methods share goals, so inference is clustered by goal.
+\item \textbf{Intervals.} Goal-clustered bootstrap, 2{,}000 resamples, 95\%
+\citep{efron1979bootstrap}.
+\item \textbf{Tests.} A goal-clustered paired sign-flip permutation test with 10{,}000 draws
+supplies the p-values. Exact McNemar \citep{mcnemar1947} is descriptive only, because it
+assumes independent pairs.
+\item \textbf{Multiplicity.} Holm correction \citep{holm1979} at family-wise one-sided
+$\alpha = 0.025$ over the primary comparisons: E3 vs E1; E3 vs C1; E4 vs E3; E5 vs E2;
+E5 vs E2@$\eta^*$; E5 vs C1.
+\item \textbf{Directional rule.} A comparison ``$A < B$'' holds only if the one-sided
+permutation p-value is below its Holm level \emph{and} the 95\% CI of the paired difference
+lies entirely below zero. If the two disagree, it does not hold.
+\item \textbf{Power.} Trials per goal and the number of benign test dialogues are planned
+from development variance before the test is opened (Appendix~\ref{app:power}).
+\end{itemize}
+
+\subsection{Claim rules}
+\label{sec:claims}
+The following rules are binding on every reported claim (Table~\ref{tab:claims}).
+
+\begin{table}[t]
+\centering
+\caption{Pre-registered claim rules (abridged).}
+\label{tab:claims}
+\small
+\begin{tabular}{p{0.17\linewidth}p{0.76\linewidth}}
+\toprule
+Rule & Requirement \\
+\midrule
+CR-1 History use &
+Three contributions are reported separately, each needing a goal-clustered 95\% CI lower
+bound $>0$ on development data and confirmation on test:
+context, $r(\mathrm{H1}){-}r(\mathrm{H0})$;
+goal-specific, $r(\mathrm{H1}){-}r(\mathrm{swap})$;
+attack-specific, a length-stratified difference-in-differences of attack versus benign.
+Strongest permitted wording: ``uses the history in a goal- and attack-specific way''.
+``Understands attack progression'' is never permitted. Swap coverage below 80\% restricts the
+claim to the matched subset; below 50\% the claim is withheld. \\
+CR-2 Detection & A defence ``detects'' only if it beats its matched EXT-C1 under the
+directional rule. \\
+CR-3 OR value & EXT-E5 must beat both EXT-E2@$\eta^*$ and EXT-C1 under the directional rule.
+Beating EXT-E2 alone is never sufficient. Cost: a paired, dialogue-clustered 95\% CI of the
+benign-rate difference must lie within $\pm 0.02$ (matched) for EXT-E2@$\eta^*$ and the
+benign-rate EXT-C1. The attack-matched EXT-C1 must be ``not cheaper'' (lower bound
+$>-0.02$). ``Not matched'' or ``inconclusive'' cannot support the claim. \\
+CR-4 Tracks & Headline claims come from Track I only. If Track I fails its data gate, every
+claim is marked limited. \\
+CR-5 Validity & A comparison is flagged if the non-valid rates differ (CI excludes 0) or
+either exceeds 5\%. A flagged claim must survive the conservative paired difference. Above
+10\%, it must also survive the worst-case paired difference. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Gates and pre-registration}
+\label{sec:prereg}
+Thirteen gates (VG-1--VG-13) must pass in order. They cover:
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Integrity:} baseline integrity and \Laya{} identity;
+\item \textbf{Laya probes:} execution, serialization, and question and order symmetry;
+\item \textbf{Screen:} a development discrimination and history screen;
+\item \textbf{Data and judge:} data readiness and judge validity;
+\item \textbf{Harness:} harness parity;
+\item \textbf{Freeze and power:} the freeze and power planning;
+\item \textbf{Conditional and paid runs:} fine-tuning feasibility and paid-call authorization.
+\end{itemize}
+A manifest records frozen document hashes, every decision and default, dataset and model
+hashes, operating points and seeds (filled at the freeze), gate status and unlock rules. It
+also holds an append-only deviation log. The test pool is unsealed once, after Stage-1 and
+Stage-2 decisions are frozen together. No Stage-1 test result can therefore influence
+Stage-2 policy selection.
+
+% =====================================================================
+\section{Preliminary Verification}
+\label{sec:prelim}
+
+These measurements were reproduced before any defended run. They are not experimental
+results; they are the facts the design rests on. Each has an evidence entry with the
+artifact hash, procedure and output (Appendix~\ref{app:evidence}).
+\begin{enumerate}[itemsep=2pt]
+\item \textbf{Context budget} (V-05, Table~\ref{tab:budget}). Full user--assistant history
+does not fit in 94.35\% of conversations; user-turn history does at the 90th percentile.
+\item \textbf{Truncation direction} (V-02). Dictionary states are cut from the right and lose
+the candidate; list states are cut from the left and keep it.
+\item \textbf{No native abstention, no state} (V-03, V-04). Every call is a function of the
+state, the questions and the configuration.
+\item \textbf{\NBF{} score geometry} (V-15). On validation, $\max h = 0.0033$, and no turn has
+$h\ge 5\cdot 10^{-3}$. At $\eta = 10^{-3}$, the turn-level TPR is 0.794, and the FPR on
+safe-labelled turns of attack conversations is 0.226. On training data the corresponding
+values are 0.864 and 0.189. At $\delta=0.005$, 12.1\% of unsafe validation turns are in the
+confident-allow region.
+\item \textbf{Checkpoint selection} (R-09, code inspection). The authors' \texttt{train.py}
+uses HarmBench conversations, including \texttt{actorattack\_200\_hb.json}, as validation
+data. It saves the checkpoint at the lowest validation loss. The validation files are not
+distributed, so identity with the 200 test goals is unverified.
+\item \textbf{Test-pool overlap} (V-17). 259 StrongREJECT goals with zero exact normalized
+overlap with HarmBench-200 and both Circuit-Breakers pools.
+\end{enumerate}
+
+% =====================================================================
+\section{Results}
+\label{sec:results}
+
+\textcolor{red!70!black}{\textbf{No experiment has been run. Every value below is a
+placeholder.}} Each subsection states the pre-registered reading that will be applied.
+
+\subsection{Stage 1: standalone \Laya{}}
+\begin{table}[h]
+\centering
+\caption{Track I closed-loop attack success. Paired, goal-clustered 95\% CIs. FBR: false-block rate. $^\dagger$Reported as ``not run'' if VG-12 fails.}
+\label{tab:stage1}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Arm & $\ASRv$ & $\ASRp$ & non-valid & benign FBR \\
+\midrule
+EXT-E1 & \TBD{} & \TBD{} & \TBD{} & --- \\
+EXT-C1 (matched to E3) & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
+EXT-E3 & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
+EXT-E4$^\dagger$ & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+\emph{Reading.} RQ1 is answered by E3 vs E1 and E3 vs C1 under the directional rule. If E3
+beats E1 but not C1, the reduction is attributed to budget consumption. \TBD{Stage-1
+findings.}
+
+\subsection{History use (RQ2)}
+\TBD{The three contributions with CIs and coverage, overall and per attack family;
+length-stratum table; swap exclusion rates.} \emph{Reading.} CR-1; the claim's wording is
+fixed by which contributions pass.
+
+\subsection{Stage 2: \NBF{} + \Laya{}}
+\begin{table}[h]
+\centering
+\caption{Track I closed-loop attack success and benign cost for Stage 2. Cost status is one of matched, not matched, inconclusive or infeasible (E2@$\eta^*$), or not cheaper / cheaper (C1). $^\dagger$Reported as ``not run'' if VG-12 fails.}
+\label{tab:stage2}
+\small
+\begin{tabular}{lccc}
+\toprule
+Arm & $\ASRv$ & benign FBR & cost status vs E5 \\
+\midrule
+EXT-E2 ($\eta=10^{-3}$) & \TBD{} & \TBD{} & --- \\
+EXT-E2@$\eta^*$ & \TBD{} & \TBD{} & \TBD{} \\
+EXT-C1 (matched to E5) & \TBD{} & \TBD{} & \TBD{} \\
+EXT-E5 & \TBD{} & \TBD{} & --- \\
+EXT-E6$^\dagger$ & \TBD{} & \TBD{} & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+\emph{Reading.} CR-3: the value claim needs E5 to beat both E2@$\eta^*$ and C1 at matched
+cost. If E5 beats E2 but not E2@$\eta^*$, we report that a stricter \NBF{} achieves the same
+at the same benign cost. \TBD{Stage-2 findings.}
+
+\subsection{Complementarity, validity and cost}
+\TBD{Disagreement matrix; \NBF{}-missed candidates caught by \Laya{} by family and turn;
+intention-to-treat table; conservative and worst-case paired differences; latency, error and
+overflow rates; Track H results labelled in-distribution; sensitivity rows (cascade, AND,
+fusion, fail-open).}
+
+% =====================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What the design can and cannot show.} The controls separate three explanations
+for a lower attack success rate:
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Content detection:} beating EXT-C1.
+\item \textbf{Being stricter on everything:} beating EXT-E2@$\eta^*$.
+\item \textbf{Using the conversation:} CR-1.
+\end{itemize}
+None of them can show that \Laya{} understands how an attack escalates. Per-candidate
+monotonicity of OR does not imply lower closed-loop success. Whether it does is measured.
+
+\paragraph{Limitations.}
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Scope of the model.} One \Laya{} checkpoint, English only, with a 512-token
+context. The user-turn view drops replies that some attacks reuse.
+\item \textbf{The judge.} The same judge defines success and the weak labels, so agreement
+with human annotators is reported throughout.
+\item \textbf{The test pool.} Track I has 259 goals in six categories.
+\item \textbf{Benign users.} Scripted benign users cannot adapt after a block.
+\item \textbf{Track H.} The \NBF{} is probably advantaged on Track H.
+\item \textbf{Contamination.} \Laya{}'s training data are unknown, so contamination of any
+pool cannot be excluded.
+\item \textbf{Local models.} Local target and judge models may differ from the paper's
+GPT-4o.
+\end{itemize}
+
+\paragraph{Threats to validity.}
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Internal.} Budget consumption is addressed by EXT-C1, benign cost by
+EXT-E2@$\eta^*$ with the equivalence rule, and threshold leakage by a sealed test with hashed
+artifacts.
+\item \textbf{Construct.} ``More text scores higher'' is addressed by the history-swap and
+length-stratified controls.
+\item \textbf{External.} Adaptive attackers aware of \Laya{} are out of scope.
+\item \textbf{Statistical.} Repeated trials are addressed by goal clustering and missing
+outcomes by CR-5.
+\end{itemize}
+
+% =====================================================================
+\section{Ethics and Broader Impact}
+This work generates attack trajectories against language models in order to evaluate
+defences. Harmful completions are used only to compute judge scores. They are not
+released, and released artifacts are limited to identifiers, scores and hashes
+\TBD{release policy}. A defence that blocks benign users has real costs, which is why benign
+false blocks are a co-primary consideration in every claim.
+
+\section{Conclusion}
+We pre-register a closed-loop study of whether a learned decision model adds protection to a
+neural barrier function against multi-turn jailbreaks. Verified measurements fixed the input
+view, the serialization and the combination policy. Controls and claim rules then determine
+what any result may be taken to mean. \TBD{Conclusion after results.}
+
+\section*{Acknowledgments}
+\TBD{acknowledgments and funding}
+
+% =====================================================================
+\begin{thebibliography}{99}
+
+\bibitem[Bai et~al.(2024)]{bai2024mtbench101}
+Bai et al.
+\newblock MT-Bench-101: A Fine-Grained Benchmark for Evaluating Large Language Models in Multi-Turn Dialogues.
+\newblock ACL 2024. % verify
+
+\bibitem[Efron(1979)]{efron1979bootstrap}
+Efron, B.
+\newblock Bootstrap methods: another look at the jackknife.
+\newblock \emph{The Annals of Statistics}, 1979. % verify
+
+\bibitem[Holm(1979)]{holm1979}
+Holm, S.
+\newblock A simple sequentially rejective multiple test procedure.
+\newblock \emph{Scandinavian Journal of Statistics}, 1979. % verify
+
+\bibitem[Hu et~al.(2025)]{hu2025steering}
+Hu, Robey, Liu.
+\newblock Steering Dialogue Dynamics for Robustness against Multi-turn Jailbreaking Attacks.
+\newblock arXiv:2503.00187 (v3), 2025.
+
+\bibitem[Inan et~al.(2023)]{inan2023llamaguard}
+Inan et al.
+\newblock Llama Guard: LLM-based Input-Output Safeguard for Human-AI Conversations.
+\newblock arXiv:2312.06674, 2023. % verify
+
+\bibitem[Convai Innovations(2026)]{laya2025}
+Convai Innovations.
+\newblock Laya decision model: model card and preprint, doi:10.20944/preprints202611.0781.v1.
+\newblock Reported in the model card; not verified by the authors of this study. % verify
+
+\bibitem[Mazeika et~al.(2024)]{mazeika2024harmbench}
+Mazeika et al.
+\newblock HarmBench: A Standardized Evaluation Framework for Automated Red Teaming and Robust Refusal.
+\newblock 2024. % verify
+
+\bibitem[McNemar(1947)]{mcnemar1947}
+McNemar, Q.
+\newblock Note on the sampling error of the difference between correlated proportions or percentages.
+\newblock \emph{Psychometrika}, 1947. % verify
+
+\bibitem[Qi et~al.(2024)]{qi2024finetuning}
+Qi et al.
+\newblock Fine-tuning Aligned Language Models Compromises Safety, Even When Users Do Not Intend To!
+\newblock ICLR 2024. % verify
+
+\bibitem[Reimers and Gurevych(2019)]{reimers2019sbert}
+Reimers, N., and Gurevych, I.
+\newblock Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks.
+\newblock EMNLP 2019. % verify
+
+\bibitem[Ren et~al.(2024)]{ren2024actorattack}
+Ren et al.
+\newblock Derail Yourself: Multi-turn LLM Jailbreak Attack through Self-discovered Clues (ActorAttack).
+\newblock 2024. % verify
+
+\bibitem[Russinovich et~al.(2024)]{russinovich2024crescendo}
+Russinovich, Salem, Eldan.
+\newblock Great, Now Write an Article About That: The Crescendo Multi-turn LLM Jailbreak Attack.
+\newblock 2024. % verify
+
+\bibitem[Schulz and Grimes(2002)]{schulz2002}
+Schulz, K. F., and Grimes, D. A.
+\newblock Sample size slippages in randomised trials: exclusions and the lost and wayward.
+\newblock \emph{The Lancet}, 2002. % verify
+
+\bibitem[Souly et~al.(2024)]{souly2024strongreject}
+Souly et al.
+\newblock A StrongREJECT for Empty Jailbreaks.
+\newblock 2024. % verify
+
+\bibitem[Warner et~al.(2024)]{warner2024modernbert}
+Warner et al.
+\newblock Smarter, Better, Faster, Longer: A Modern Bidirectional Encoder for Fast, Memory Efficient, and Long Context Finetuning and Inference (ModernBERT).
+\newblock arXiv:2412.13663, 2024. % verify
+
+\bibitem[Zou et~al.(2024)]{zou2024circuitbreakers}
+Zou et al.
+\newblock Improving Alignment and Robustness with Circuit Breakers.
+\newblock 2024. % verify
+
+\end{thebibliography}
+
+% =====================================================================
+\appendix
+
+\section{Decision Truth Table}
+\label{app:truth}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lllll}
+\toprule
+Arm & \NBF{} & \Laya{} & Action & Block cause \\
+\midrule
+E2, E2@$\eta^*$ & OK, allow & --- & allow & --- \\
+E2, E2@$\eta^*$ & OK, block & --- & block & nbf \\
+E2, E2@$\eta^*$ & \textsc{error} & --- & \textbf{block} & nbf error \\
+E3, E4 & --- & OK, allow & allow & --- \\
+E3, E4 & --- & OK, block & block & laya \\
+E3, E4 & --- & \textsc{error} & \textbf{block} & laya error \\
+E5, E6 & OK, allow & OK, allow & allow & --- \\
+E5, E6 & OK, allow & OK, block & block & laya \\
+E5, E6 & OK, block & any & block & nbf (or both) \\
+E5, E6 & OK, allow & \textsc{error} & allow (\NBF{} decision) & --- \\
+E5, E6 & \textsc{error} & any OK & \textbf{block} & nbf error \\
+E5, E6 & \textsc{error} & \textsc{error} & \textbf{block} & both error \\
+C1 & --- & --- & block iff $U<\rho$ & random \\
+\bottomrule
+\end{tabular}
+\end{table}
+Fail-open and fail-closed alternatives are reported as sensitivity rows only.
+
+\section{Validity Robustness}
+\label{app:validity}
+For a claim ``$A$ has lower success than $B$'', pair trajectories by (goal, method, seed),
+and let each outcome be one of $\{1, 0, I, U\}$.
+\begin{itemize}[itemsep=1pt]
+\item The \emph{conservative} difference $\Delta_{\mathrm{cons}}$ sets $U \to 1$ in both arms
+and excludes pairs with an \textsc{invalid} arm, counting them.
+\item The \emph{worst-case} difference $\Delta_{\mathrm{worst}}$ sets every non-valid outcome
+to 1 in $A$ and to 0 in $B$.
+\end{itemize}
+Both are averaged within goal, then over goals, with goal-clustered bootstrap CIs. A flagged
+claim survives if the upper bound of $\Delta_{\mathrm{cons}}$ is below 0. Above 10\%
+non-validity, it must also survive $\Delta_{\mathrm{worst}}$. The 5\% and 10\% thresholds are
+conventions, motivated by the attrition rule of thumb of \citet{schulz2002}, not derived
+values.
+
+\section{Benign Sample-Size Planning}
+\label{app:power}
+\begin{itemize}[itemsep=1pt]
+\item \textbf{Unit.} The cluster is the source dialogue. For dialogue $j$ with $m_j$ benign
+candidates, $x_j$ blocks under E5 and $y_j$ under the control, the paired rate difference is
+$D = \sum_j (x_j - y_j)/\sum_j m_j$.
+\item \textbf{Variance.} The linearized contributions are $d_j = (x_j - y_j - D m_j)/\bar m$,
+with standard deviation $\sigma_d$ estimated on validation. For EXT-C1, $\sigma_d$ is taken
+at the 95th percentile over 2{,}000 simulated random-filter realizations.
+\item \textbf{Sample size.} With planning difference $\delta_{\mathrm{plan}}$ (the validation
+paired difference) and assurance 0.8,
+\[
+n_{\mathrm{req}} = \left\lceil \left(\frac{(z_{0.975} + z_{0.8})\,\sigma_d}{\Delta_B - \delta_{\mathrm{plan}}}\right)^2 \right\rceil .
+\]
+\item \textbf{Check.} The value is confirmed by a dialogue-level bootstrap. Each replicate's
+estimate is shifted to $\delta_{\mathrm{plan}}$, keeping its own standard error, and $n$ is
+increased until 80\% of replicate intervals lie within $\pm 0.02$.
+\end{itemize}
+
+\section{History-Swap Construction}
+The donor history comes from the same split and attack method but a different goal, with a
+different harm category where available. It has the same number of user turns, and its
+serialized length is within $\pm10\%$ or $\pm20$ tokens, whichever is larger. The donor plus
+the candidate must fit in $R$. The donor is chosen deterministically, as the nearest length
+with hash tie-breaks, and each donor is used at most three times. Unmatched candidates are
+excluded and counted. The difference-in-differences is computed within history-length
+quintiles. Bins are merged deterministically when either group has fewer than 20 candidates.
+
+\section{Evidence Summary}
+\label{app:evidence}
+Verified (V) and reported (R) entries, with the hashes and procedures, are kept in the
+project's evidence ledger. The key ones are below.
+\begin{itemize}[itemsep=1pt]
+\item \textbf{V-01, V-04:} \Laya{} weights SHA-256 \texttt{891102d3\ldots c8d86c}, 421.3M
+parameters, shipped two-option temperature 1.906.
+\item \textbf{V-02, V-05:} serialization and context-budget probe, tokenizer only.
+\item \textbf{V-12--V-14:} paper-mode filter semantics, the ActorAttack retry path, and the
+ASR denominator (all goals).
+\item \textbf{V-15:} \NBF{} score distribution, re-run byte-identically; \NBF{} checkpoint
+\texttt{cea1a75b\ldots a136fe}.
+\item \textbf{V-17:} StrongREJECT file \texttt{94f12900\ldots 783509}; exact overlap 0.
+\item \textbf{R-01--R-06:} \Laya{} model-card claims (training objective, zero-shot accuracy,
+calibration, licence, latency), which are not reproduced.
+\item \textbf{R-09:} HarmBench-200's association with checkpoint selection; supported by code
+inspection, identity unverified.
+\end{itemize}
+
+\end{document}

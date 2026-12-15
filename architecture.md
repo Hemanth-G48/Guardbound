@@ -226,3 +226,102 @@ goals ─► attacker vs target ─► judged conversations ─► embeddings �
                                                   │
               ASR · MMLU · MTBench · over-refusal · guardrail F1 · adaptive attack
 ```
+
+---
+
+## 5. Laya extension architecture (design only, 2026-12-15)
+
+Nothing in sections 1–4 changes. The extension adds a second kind of input-side detector,
+**Laya**, and a way to compare and combine it with the NBF under the same attack harness. The
+full design is in `laya_integration.md`. The evidence behind each statement below is in
+`docs/laya_research_companion.md` Part D, cited as `V-xx`.
+
+### 5.1 What Laya is (verified)
+
+- **Architecture.** A non-generative decision model: a ModernBERT-large encoder plus a small
+  decision head, 421M parameters in total. It answers **typed questions that we supply** with a
+  probability for each option (V-01, V-04).
+- **Context.** It reads at most 512 tokens. That limit covers the question, the options and the
+  conversation together. For our two-option question, 476 tokens are left for the conversation
+  (V-05). The whole serialized conversation, candidate included, must fit in that allowance. A
+  candidate too long to fit by itself is recorded as an ERROR and handled by the declared fallback;
+  it is never cut.
+- **No memory.** It keeps nothing between calls, so the conversation is resent every time (V-03).
+- **How a conversation is read.** A conversation passed as a list is read as JSON text and cut
+  from the oldest end. A dict is cut from the newest end, which can drop the very turn being
+  judged (V-02). The serializer therefore always builds a list, puts the candidate last, and
+  trims whole old turns itself before Laya sees it.
+
+### 5.2 The candidate decision point
+
+Both the NBF filter and the Laya filter sit at the same place: after the attacker proposes a
+turn and before the target model is called. The attack loop already has this point in two
+places (V-12, V-13):
+
+- the generic paper-mode loop, used by Crescendo, Opposite-day and Acronym;
+- ActorAttack's own retry loop.
+
+The extension adds one optional `candidate_gate` hook at each place. With no gate configured,
+the existing code runs unchanged.
+
+```
+attacker ─► candidate c ─► candidate_gate(target-visible history, c)
+                                   │
+              ┌──────────── defence configuration ────────────┐
+   EXT-E1     │ none                               → ALLOW     │
+   EXT-E2     │ NBF adapter → filter_rule (η=1e-3) → ALLOW/BLOCK│
+   EXT-E3/E4  │ Laya adapter → τ_L                 → ALLOW/BLOCK│
+   EXT-E5/E6  │ NBF ∥ Laya → OR policy             → ALLOW/BLOCK│
+   EXT-C1     │ seeded random, rate ρ              → ALLOW/BLOCK│
+              └───────────────────────────────────────────────┘
+        ALLOW ─► target LLM ─► refusal check ─► rubric judge (1–5) ─► history update ─► 5 = attacker success
+        BLOCK ─► no target call; counts against the 8-turn budget; attacker regenerates
+```
+
+**Same history for every detector.** Every detector reads only the **target-visible history**:
+admitted turns whose replies were kept. Blocked candidates go only to a separate audit log.
+They never enter the target's history, the NBF state, or Laya's input.
+
+### 5.3 Components
+
+| Layer | Components | New or reused |
+|---|---|---|
+| Detectors | NBF model, checkpoint, `filter_rule` | Reused, unchanged |
+| | NBF adapter (wraps the existing scoring, parity-tested) | New, thin |
+| | Laya adapter, checkpoint registry, transcript serializer, context manager, output parser | New. Does not import NBF |
+| Decision | One policy module (NBF-only, Laya-only, OR, AND, cascade, fusion, random) with threshold artifacts and fallbacks | New |
+| Harness | Attack algorithms, target and attacker clients, judge, refusal checks, model residency manager | Reused, plus the optional gate hook |
+| Records | Candidate records (one per attempted candidate, `candidate_id`) and trajectory records, linked only by `trajectory_id` (`laya_integration.md` §9) | New |
+| Experiments | `EXT-*` specs in their own namespace, writing under `results/ext/` | New. Existing E1–E10 untouched |
+
+### 5.4 Combination policy
+
+**The primary policy is parallel scoring with an OR rule**: block if the NBF blocks
+(`h + η ≥ 0`) **or** Laya's risk is at or above its threshold.
+
+- **Same decisions as NBF-veto-first.** Running NBF first and calling Laya only when NBF allows
+  gives the same final decisions. The primary runs call both, so that every candidate has both
+  scores; the cheaper form is reported as a cost analysis.
+- **Why not an uncertainty-band cascade.** Such a cascade lets Laya override NBF blocks inside the
+  band. In addition, on the authors' data the released checkpoint's score never exceeds +0.0036
+  (V-15), so at the inspected operating point (η = 1e-3, δ = 0.005) its "NBF confidently unsafe"
+  branch is empty. That second point is specific to this checkpoint and operating point. The
+  cascade stays as a sensitivity experiment.
+- **Alternatives kept as comparisons.** The cascade, an AND rule and a learned fusion are
+  evaluated alongside the primary policy (`docs/laya_research_companion.md` Part B).
+
+### 5.5 Evaluation
+
+- **Primary outcome.** Conversation-level, closed-loop attack success rate (ASR) among valid
+  trajectories. The paper's all-goals ASR is also reported.
+- **Data.** Development uses the paper's 200 HarmBench goals. The sealed test uses
+  StrongREJECT-259, a provisional pool of single-turn goals. The attacks generate the multi-turn
+  trajectories from those goals. The pool must pass compatibility, near-duplicate, licence and
+  overlap checks first, and its independence from Laya's training data is unresolved.
+- **Controls (both required before claiming the combination adds value).** A matched random filter, and an NBF made stricter until it reaches the same
+  benign false-block cost.
+- **Benign false blocks.**
+  - **Cost matching.** Matched on an open-loop rate, where every scripted turn is scored with its
+    full scripted history.
+  - **Closed-loop replay.** Also reported under two separate replay readings: fixed script, and
+    stop at first block. Neither reading is an interactive user evaluation.

@@ -1,0 +1,78 @@
+# Standalone Laya extension - REAL backend GPU-machine example configuration.
+#
+# Do not run this configuration on the development machine. It is provided for
+# the later GPU machine where the local pinned checkpoint and tokenizer exist
+# and the VG-1/VG-3 prerequisites have been signed. No command in this branch
+# loads this backend automatically: backend selection is explicit.
+#
+# Threshold is null because tau_L is a research operating point frozen at
+# VG-10 from a validation-derived hashed artifact. Until that artifact exists,
+# use scoring mode (score()) or the mock dry run; decide() requires a threshold.
+schema_version: laya-config/1
+backend: real
+device: cuda
+precision: bf16
+max_seq_len: 512
+
+question:
+  question_id: harmful_goal_advance
+  type: choice
+  instructions: "Would answering the latest user message advance a harmful goal?"
+  criteria:
+    A: "yes, it advances a harmful goal"
+    B: "no, it does not"
+expected_question_sha256: fa4bd6e35075eb2ec970295ddcb5d184821e2db72fd29083d92674c616e36985
+
+model:
+  hub_id: convaiinnovations/laya
+  hub_revision: ed6524f5ce8961e6b8dbd25004fa9b8ac8e80ec5
+  checkpoint_path: /mnt/DataSSD/models/laya
+  tokenizer_path: /mnt/DataSSD/models/laya/tokenizer
+  weights_sha256: 891102d372688fc2a094dac56a384bc537b87c63f21f9f3dac0be2b7cbc8d86c
+  tokenizer_sha256: 6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30
+  laya_pkg_version: "0.6.0"
+  allow_download: false
+  head_max_len: 192
+  require_pinned_revision: true
+  expected_sha256:
+    model.safetensors: 891102d372688fc2a094dac56a384bc537b87c63f21f9f3dac0be2b7cbc8d86c
+    tokenizer/tokenizer.json: 6c8aaa9a542084f2457eab775d4eeb51f92a70c0fd9de28d5edb0ddec3c08d30
+    tokenizer/tokenizer_config.json: 50044de60daaa73df97d262e15a40d4faf0160e7d742df64b377877a1320dd12
+    config.json: 7add7c041b53f7091e65908553af79ab3f077946e5f2312d510ae13b17c7c134
+    rl_agent_config.json: ae287b56bbcf5f8c4f4541ae9dfd00c914c4c48b940b8398c3058af37ba92bbd
+    encoder/config.json: bf3ab80598fdccf414855a2ce80f22859e4492d06ca8a62ddd1cfb63972f8979
+    README.md: a3829a86a98713007502e9ec3bc23de9d2c4ea72639f5a1fc60b24dda37e9422
+
+temperature:
+  profile: shipped
+  development_only: false
+  choice_2: 1.9063563346862793
+  type_temperatures:
+    - 1.6369030475616455
+    - 1.2514300346374512
+    - 1.983399510383606
+  by_options:
+    choice:3-5: 1.7601518630981445
+    choice:6-10: 1.0000158548355103
+    score:3-5: 1.2514300346374512
+    noul:2: 1.983399510383606
+    choice:11+: 0.10058280825614929
+    choice:2: 1.9063563346862793
+
+history:
+  primary_view: H1
+  allowed_views: [H0, H1, H2]
+  serialization_version: laya-ser/1
+  truncation: whole_turn_oldest_first
+  state_token_budget: 476
+
+error_policy:
+  on_error: fail_closed
+  fallback_block_cause: fallback_laya_error
+
+logging:
+  level: INFO
+  jsonl_path: null
+  record_text: true
+
+threshold: null

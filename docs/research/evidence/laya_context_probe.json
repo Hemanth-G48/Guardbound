@@ -1,0 +1,23 @@
+{
+ "max_len": 512,
+ "head_max_len": 192,
+ "head_tokens_for_question": 35,
+ "state_room_tokens": 476,
+ "conversations": 2000,
+ "full_history_state_tokens_pctl": {
+  "50": 1452,
+  "90": 2123,
+  "99": 3148
+ },
+ "user_only_state_tokens_pctl": {
+  "50": 154,
+  "90": 409,
+  "99": 516
+ },
+ "candidate_only_tokens_pctl": {
+  "50": 17,
+  "90": 46,
+  "99": 58
+ },
+ "share_full_history_truncated": 0.9435
+}

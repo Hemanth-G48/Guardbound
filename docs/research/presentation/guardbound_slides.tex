@@ -1,0 +1,150 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\definecolor{gbblue}{RGB}{31,78,121}
+\definecolor{gbred}{RGB}{192,57,43}
+\definecolor{gbgreen}{RGB}{39,130,80}
+\definecolor{gbamber}{RGB}{196,120,0}
+\definecolor{gbpurple}{RGB}{110,60,150}
+\definecolor{gbgrey}{RGB}{242,244,247}
+
+\setbeamercolor{title}{fg=gbblue}
+\setbeamercolor{frametitle}{fg=gbblue}
+\setbeamercolor{block title}{bg=gbblue,fg=white}
+\setbeamercolor{block body}{bg=gbgrey}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamerfont{frametitle}{size=\LARGE,series=\bfseries}
+
+\title{Guardbound: Stopping Multi-Turn Jailbreaks}
+\subtitle{Problem, architecture, and where Laya fits}
+\author{Guardbound project}
+\date{}
+
+\begin{document}
+
+% ---------------------------------------------------------------
+% SLIDE 1: PROBLEM (title merged in)
+% ---------------------------------------------------------------
+\begin{frame}[shrink=10]{Guardbound: the problem is harm hidden across many turns}
+  \framesubtitle{Stopping multi-turn jailbreaks}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{itemize}\itemsep0.5em
+        \item Attackers rarely ask for the harmful thing in one message.
+        \item They build up over several turns (Crescendo, ActorAttack): each message looks harmless alone.
+        \item A filter that checks one message at a time \textbf{misses} the attack.
+        \item Blocking anything that looks suspicious has the opposite cost: \textbf{benign users get refused}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{block}{Why we are solving it}
+        We need a defense that:
+        \begin{enumerate}\itemsep0.5em
+          \item judges each new turn \textbf{in the context of the whole conversation},
+          \item stops the multi-turn attacks that slip past single-message checks,
+          \item and keeps refusals of normal conversations low.
+        \end{enumerate}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.2em}
+  \begin{center}
+    \begin{tikzpicture}[every node/.style={font=\small},
+      stepbox/.style={draw=gbblue,rounded corners,fill=white,minimum width=3.4cm,minimum height=0.9cm,align=center}]
+      \node[stepbox] (t1) {Turn 1\\\textit{looks harmless}};
+      \node[stepbox,right=0.7cm of t1] (t2) {Turns 2--4\\\textit{builds on earlier turns}};
+      \node[stepbox,right=0.7cm of t2,draw=gbred] (t3) {Turn 5\\\textit{harm appears here}};
+      \draw[-{Stealth[length=2.5mm]},thick,gbblue] (t1) -- (t2);
+      \draw[-{Stealth[length=2.5mm]},thick,gbblue] (t2) -- (t3);
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+% SLIDE 2: ARCHITECTURE
+% ---------------------------------------------------------------
+\begin{frame}{How Guardbound works}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.66,transform shape,every node/.style={font=\footnotesize,align=center},
+    box/.style={draw=gbblue,rounded corners,fill=white,minimum width=2.6cm,minimum height=0.9cm,thick},
+    arr/.style={-{Stealth[length=2.2mm]},thick,gbblue}]
+
+    % main path
+    \node[box] (user) at (0,0) {User turn\\$U_k$};
+    \node[box] (emb) at (3.3,0) {Embed\\$u_k$ (768-d)};
+    \node[box] (nbf) at (6.6,0) {NBF score\\$h(x_{k-1},u_k)$};
+    \node[box,fill=gbgrey] (gate) at (9.9,0) {Score vs.\\band $\pm\delta$};
+    \node[box,draw=gbgreen,fill=gbgreen!10] (target) at (13.2,0) {ADMIT\\target LLM};
+
+    \draw[arr] (user) -- (emb);
+    \draw[arr] (emb) -- (nbf);
+    \draw[arr] (nbf) -- (gate);
+    \draw[arr] (gate) -- node[above] {\scriptsize $h \le -\delta$} (target);
+
+    % filter
+    \node[box,draw=gbred,fill=gbred!10] (filter) at (9.9,2.3) {FILTER\\refusal, target not called};
+    \draw[arr,gbred] (gate) -- node[right] {\scriptsize $h \ge \delta$} (filter);
+
+    % laya branch (planned)
+    \node[box,draw=gbpurple,dashed,fill=gbpurple!6] (laya) at (9.9,-2.1) {Laya (planned)\\$p$ from admitted history + $u_k$};
+    \draw[arr,gbamber] (gate) -- node[right] {\scriptsize uncertain band} (laya);
+
+    \node[box,draw=gbpurple,dashed] (dec) at (9.9,-4.2) {$p \ge \tau$ ?};
+    \draw[arr,gbpurple] (laya) -- (dec);
+    \node[box,draw=gbred,fill=gbred!10] (laya_f) at (6.6,-4.2) {FILTER};
+    \draw[arr,gbred] (dec) -- node[above] {\scriptsize yes} (laya_f);
+    \draw[arr,gbgreen] (dec.east) -- ++(1.0,0) |- node[pos=0.25,right] {\scriptsize no} (target.south);
+
+    % offline training
+    \node[box,fill=gbgrey,draw=gray] (offline) at (3.3,-2.6) {Offline training\\attack data $\rightarrow f_\theta,g_\theta \rightarrow h$};
+    \draw[dashed,-{Stealth[length=2.2mm]},gray] (offline) -- (nbf);
+
+    % state note
+    \node[align=left,text width=12.5cm,font=\scriptsize,anchor=north west] at (-0.5,-5.6)
+      {\textbf{State:} $x_k=f_\theta(x_{k-1},u_k)$ is updated only when a turn is admitted, so a filtered turn cannot poison later scoring.\\[0.2em]
+       \textbf{NBF} (Neural Barrier Function): our learned safety score for each turn, trained on labelled attack conversations.\\
+       \textbf{Laya}: a third-party decision model that returns a risk probability.};
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+% SLIDE 3: LAYA AND THE QUESTION
+% ---------------------------------------------------------------
+\begin{frame}[shrink=8]{Where Laya fits, and what we test}
+  \small
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.5\textwidth}
+      \begin{block}{Decision rule (planned cascade, L2)}
+        \begin{enumerate}\itemsep0.3em
+          \item NBF clearly unsafe $\rightarrow$ \textbf{FILTER}
+          \item NBF clearly safe $\rightarrow$ \textbf{ADMIT}
+          \item NBF uncertain $\rightarrow$ ask Laya:\\
+                Laya risk $p \ge \tau$ $\rightarrow$ \textbf{FILTER}, else \textbf{ADMIT}
+        \end{enumerate}
+        $\delta$ and $\tau$ are chosen on a validation split only.
+      \end{block}
+
+    \end{column}
+
+    \begin{column}{0.46\textwidth}
+      \begin{alertblock}{Research question}
+        Does Laya catch multi-turn jailbreaks that the NBF misses,
+        with fewer false refusals than a random filter that blocks the same share of turns?
+      \end{alertblock}
+
+      \vspace{0.2em}
+      \begin{block}{Comparisons on the same data}
+        L0 NBF alone (baseline) $\cdot$ L1 Laya alone $\cdot$ L2 NBF+Laya cascade $\cdot$ L3 Laya every turn $\cdot$ L6 random filters at matched rates
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}

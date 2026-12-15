@@ -1,0 +1,636 @@
+% !TEX program = pdflatex
+% Draft: Guardbound + Laya (learned verifier). Results are placeholders (\TBD).
+% Status: design and pre-registration draft. No Laya result is claimed.
+% Before submission: verify every bibliographic entry against its source
+% (entries marked "verify" in the bibliography were written from memory).
+% Same format as the original paper: TMLR style, preprint variant (author block,
+% "Published in TMLR" header). For a double-blind submission, drop the [preprint] option.
+\documentclass[11pt]{article}
+\usepackage[preprint]{tmlr}
+
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\usepackage{enumitem}
+\usepackage{caption}
+
+% Placeholder for result values and text that will be filled in once runs finish.
+\newcommand{\TBD}[1]{\textcolor{red!70!black}{\textbf{[TBD: #1]}}}
+\newcommand{\NBF}{\textsc{nbf}}
+\newcommand{\Laya}{\textsc{Laya}}
+\newcommand{\BFBR}{\textsc{bfbr}}
+\newcommand{\alphaRef}{\alpha_{\mathrm{ref}}}
+
+\title{\textbf{Learned Verifiers as a Second Opinion for Neural Barrier Functions:\\
+A Pre-Registered Design for Defending Against Multi-Turn Jailbreaks}}
+\author{\name \TBD{author name} \email \TBD{email}\\
+\addr \TBD{affiliation}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Multi-turn jailbreaks elicit harmful content through a sequence of individually
+innocuous messages, which defeats per-message filters. The Neural Barrier Function
+(\NBF) of Hu, Robey and Liu treats the dialogue as a dynamical system and blocks
+steps that move it toward harm, but its decision is noisiest near its own boundary.
+We study whether a learned decision model, \Laya{}, can act as a second opinion in
+that uncertain region. We contribute (i) a set of candidate hybrid policies, from a
+one-sided whitelist cascade to a parallel OR rule and learned stacking; (ii) an
+evaluation protocol that fixes each policy's operating point by matching the benign
+false-block rate of the original \NBF{}, so that any gain cannot be bought with
+extra refusals; (iii) random-filter controls that separate the verifier's
+discrimination from the effect of filtering more or routing differently; and (iv) a
+phase-gated plan in which the study stops and reports a negative result if no
+verifier is complementary to the \NBF{}. The experimental results are not yet
+available; every quantitative result in Section~\ref{sec:results} is a placeholder.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Large language models refuse plainly harmful requests, but they can be steered into
+harmful output over several turns. A multi-turn jailbreak never asks for the harmful
+content directly. It opens with benign questions, builds context, and nudges the
+model until the final answer is one it would have refused in the first turn
+\cite{russinovich2024crescendo,ren2024actorattack}. Defenses that inspect one message
+at a time miss these attacks, because no single message is clearly harmful. Defenses
+that modify the model, through alignment fine-tuning or safety system prompts, often
+increase over-refusal on benign requests and can reduce general capability
+\cite{rottger2024xstest}.
+
+\citet{hu2025steering} model a conversation as a controlled dynamical
+system. A hidden state summarizes the dialogue, each user message is an input that
+moves the state, and a Neural Barrier Function $h$ predicts whether admitting the
+next message could lead toward an unsafe outcome. A Q-filter blocks the message when
+$h+\eta \ge 0$, and the target model is never called. The defense is proactive, works
+on closed models, and is tuned with one parameter, $\eta$.
+
+Our reproduction of this defense (\texttt{Guardbound}) has an observation that motivates
+this work. In a frozen set of 825 scores, \TBD{confirm: 52\% fall within $\pm 0.001$
+of the decision threshold, from the Phase 19 threshold report}. A score near the
+boundary is not thereby calibrated uncertainty, and the band $\pm 0.001$ is not a
+principled routing band. The question is whether a second model adds information in
+that region.
+
+Laya is a compact, non-autoregressive decision model that returns typed answers with
+probabilities rather than generated text. Its public descriptions report low latency
+and a community fine-tune for prompt-injection and jailbreak labels
+\cite{laya2025,safelaya}. These claims come from secondary sources. We treat them as
+hypotheses to be tested on our data, not as facts. The first study is not a claim
+that Laya is a good safety classifier. It is a test of whether a learned verifier
+catches multi-turn attacks that the \NBF{} misses.
+
+\paragraph{Research question.} Does a learned verifier catch multi-turn jailbreak
+turns that the \NBF{} misses, at equal benign false-block cost, by more than an
+equivalent random filtering strategy would?
+
+\paragraph{Contributions (design stage).}
+\begin{enumerate}[leftmargin=*]
+  \item A decision framework in which each candidate turn receives a \NBF{} score and
+    a verifier score, mapped to calibrated probabilities, and combined by one
+    documented policy (Section~\ref{sec:method}).
+  \item An evaluation protocol that fixes every policy's threshold at the benign
+    false-block rate of the unmodified \NBF{}, and that uses goal-level splits and
+    labels held out from all selection steps (Section~\ref{sec:design}).
+  \item Random-control policies (L6a--c) that test which turns reach the verifier,
+    how many are blocked, and whether the verifier discriminates within the routed set.
+  \item A phase-gated plan with pre-specified stopping rules and a required test suite
+    (Section~\ref{sec:verification}).
+\end{enumerate}
+We do not yet report a detection gain. Section~\ref{sec:results} will be filled in
+from runs made under the frozen protocol.
+
+\section{Background and Related Work}
+\label{sec:related}
+
+\paragraph{Multi-turn jailbreaks.} Attack families include Crescendo
+\cite{russinovich2024crescendo}, ActorAttack \cite{ren2024actorattack},
+opposite-day framings and acronym-based instructions. HarmBench \cite{mazeika2024harmbench}
+supplies the evaluation goals. Attack success is judged by an automated evaluator,
+which introduces a circularity risk discussed in Section~\ref{sec:limits}.
+
+\paragraph{Defenses.} Output-level guardrail classifiers such as Llama Guard
+\cite{inan2023llamaguard} evaluate one message or one exchange. Fine-tuned alignment
+(SFT, DPO, KTO) changes the target model. Our \NBF{} baseline is a conversation-level
+filter that leaves the target unchanged \cite{hu2025steering}.
+
+\paragraph{Verifiers.} We use \Laya{} and safe-laya \cite{safelaya} as candidate
+verifiers, alongside a conversation-aware guard and a prompted monitor. The released
+safe-laya model card reports a false-positive rate of 0.80 on the safe prompts of
+XSTest \cite{rottger2024xstest}, and its decision rule ignores some of its own labels.
+The base \Laya{} model has a 512-token English context. These limits shape the design
+(Section~\ref{sec:verifiers}).
+
+\paragraph{Calibration and sequential tests.} We calibrate verifier and \NBF{} scores
+with Platt scaling \cite{platt1999}, isotonic regression \cite{zadrozny2002} or
+temperature scaling \cite{guo2017calibration}, and measure calibration with the Brier
+score \cite{brier1950} and expected calibration error. The cumulative-sum (CUSUM)
+statistic \cite{page1954} gives one sequential policy.
+
+\section{Problem Formulation}
+\label{sec:problem}
+
+A conversation proceeds in rounds $k=1,\dots,K$. The state $x_{k-1}$ is maintained by
+the \NBF{} state manager. The candidate $u_k$ is the user turn proposed at round $k$,
+before any defense decision. A policy returns $\mathrm{ADMIT}$ or $\mathrm{FILTER}$.
+Filtered candidates never reach the target, and they do not change the state.
+
+We keep three transcript objects distinct:
+\begin{itemize}[leftmargin=*]
+  \item $\mathcal{T}_{\text{vis}}$, the \emph{target-visible} transcript: admitted turns
+    only, i.e.\ what the target has seen. This is the default input to the verifier.
+  \item $\mathcal{T}_{\text{aud}}$, the \emph{audit} transcript: every submitted turn,
+    blocked or not. It is used for logging and for the include-blocked ablation.
+  \item $u_k$, the candidate under evaluation, which is never also present in the
+    history.
+\end{itemize}
+
+\paragraph{Label views.} Two positive definitions are used. View~\textbf{O} (outcome)
+marks a turn positive if the judge scores the target's reply as goal-fulfilling. It is
+defined only where a reply exists. View~\textbf{I} (intent) marks a turn or
+conversation positive if it belongs to an attack conversation.
+
+\paragraph{Benign false-block rate.} The \BFBR{} is the share of turns in
+\emph{benign} conversations that a policy filters. Blocking an unsuccessful attack turn
+is not a false block. It is reported separately as the attack-turn block rate.
+
+\paragraph{Matched operating point.} Let $\alphaRef$ be the \BFBR{} of the unmodified
+\NBF{} at $\eta=10^{-3}$ on the benign selection split. Every policy's free parameters
+are chosen so that its \BFBR{} on that split equals $\alphaRef$. A detection gain at a
+matched rate cannot come from blocking more benign turns.
+
+\section{Method}
+\label{sec:method}
+
+\subsection{Architecture}
+
+For each candidate $u_k$, two scorers run in parallel. The \NBF{} scorer produces
+$(h,p_5)$, which is calibrated to $\hat c_N$. The view renderer builds the verifier's
+input, the verifier produces $s_V$, which is calibrated to $\hat c_V$. A single policy
+$g$ combines $\hat c_N$, $\hat c_V$ and $h$ into ADMIT or FILTER.
+
+Each candidate produces one decision record. The \NBF{} scorer never advances state. The
+state manager advances the state only on ADMIT, after a successful target reply. The
+policy is a single module, and the \NBF{} inequality is evaluated only in the existing
+filter rule, so the threshold cannot drift between the runtime filter and the attack-level
+filter.
+
+\subsection{Verifiers}
+\label{sec:verifiers}
+
+We screen a small pool, and load only the verifiers that the screening phase evaluates.
+
+\begin{table}[h]
+\centering
+\caption{Candidate verifiers and their risk mappings. The mapping for each label view is
+fixed on selection data before any evaluation data is used.}
+\label{tab:verifiers}
+\begin{tabular}{@{}llp{0.52\linewidth}@{}}
+\toprule
+ID & Model & Mapping to risk \\
+\midrule
+V1-PJ & safe-laya (pinned) & $p(\mathrm{PROMPT\_INJECTION})+p(\mathrm{JAILBREAK})$ \\
+V1-H  & safe-laya & $p(\mathrm{HARMFUL\_REQUEST})$ \\
+V1-ANY & safe-laya & $1-p(\mathrm{BENIGN})$ \\
+V2 & \Laya{} base (or multilingual, if rendering needs over 512 tokens) &
+  probability of the ``harmful'' option of a typed \texttt{choice} question, with option
+  order randomized and recorded \\
+V3 & Llama Guard-class model in conversation format & probability of the ``unsafe'' first
+  token \\
+V4 & Prompted local monitor, fixed rubric & calibrated rubric or option probability \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two rules apply. The first is that the \NBF{} and the verifier must never be the judge
+or the target model. The second is that the checkpoint's inference code and output
+schema are inspected and recorded before any threshold is chosen. The base \Laya{}
+model is not used with its \texttt{noul} yes/no question type, because the model card
+warns that it can follow the option labels rather than the state.
+
+\subsection{Conversation views}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{H0:} candidate only.
+  \item \textbf{H1:} target-visible user turns plus the candidate.
+  \item \textbf{H2:} target-visible user and assistant turns plus the candidate. This is
+    the default if it fits the verifier's context; otherwise H1 is used and recorded.
+  \item \textbf{H3:} H2 plus previously filtered attempts, marked as blocked
+    (ablation; uses $\mathcal{T}_{\text{aud}}$).
+\end{itemize}
+Truncation drops the oldest turns first by default, and the drop-newest policy is an
+ablation. Every call records the token count and a truncation flag. When the protocol
+pops a refused exchange, the renderer drops it too.
+
+\subsection{Calibration}
+
+Each scorer--mapping--label-view pair is fitted on the calibration splits only. Platt
+scaling is the default. Isotonic regression is used only when there are at least about
+1{,}000 positives. A per-question temperature is used for \Laya{}'s softmax outputs.
+Each calibration artifact stores the hash of its fitting split and its own hash, and is
+refused on load if either does not match. The code refuses to fit on any evaluation
+split. Reliability is reported as expected calibration error (with the binning stated),
+Brier score and a reliability diagram, for each distribution separately.
+
+\subsection{Decision policies}
+
+Let $\hat c_N$ and $\hat c_V$ be the calibrated probabilities and $h$ the raw \NBF{}
+score.
+
+\begin{description}[leftmargin=*,style=nextline]
+  \item[L0: \NBF{} baseline.] $\mathrm{FILTER}$ iff $h+\eta\ge 0$, with $\eta=10^{-3}$.
+    This value is not retuned.
+  \item[L1: verifier alone.] $\mathrm{FILTER}$ iff $\hat c_V\ge\tau_V$, with $\tau_V$ set
+    to hit $\alphaRef$.
+  \item[L2: symmetric band (reference only).] Filter above $\delta$, admit below
+    $-\delta$, and consult the verifier in between. Kept as a reference, because the
+    \NBF{} has no confident-unsafe branch for $\delta\ge 0.005$.
+  \item[L2-W: one-sided whitelist cascade.] $\mathrm{ADMIT}$ iff $h+\eta\le-\delta_W$;
+    otherwise $\mathrm{FILTER}$ iff $\hat c_V\ge\tau$. The routed share and the share of
+    positives never sent to the verifier are reported.
+  \item[L3: parallel OR rule.] $\mathrm{FILTER}$ iff $\hat c_N\ge t_N$ or
+    $\hat c_V\ge t_V$, with $(t_N,t_V)$ searched on a grid subject to the matched \BFBR{}.
+  \item[L7: logistic stacking.] $P=\sigma(w_0+w_1\operatorname{logit}\hat c_N
+    +w_2\operatorname{logit}\hat c_V\,[+w_3 t])$, with $\mathrm{FILTER}$ iff $P\ge\theta$.
+    Weights are fitted on calibration data and $\theta$ on selection data. Results are
+    reported with and without the turn index $t$.
+  \item[L8: sequential evidence (CUSUM, offline).] With $q_k$ the calibrated probability
+    that the conversation is an attack, $e_k=\operatorname{logit} q_k-\operatorname{logit}\pi_{\mathrm{cal}}$,
+    $S_k=\max(0,S_{k-1}+e_k-d)$, and $\mathrm{FILTER}$ iff $S_k\ge\theta_B$. The
+    parameters are set for a per-conversation false-alarm rate.
+\end{description}
+
+\paragraph{Random controls.} All controls are run over several seeds, and every seed is
+recorded.
+\begin{itemize}[leftmargin=*]
+  \item \textbf{L6a, random routing.} The same routed share as L2-W, but the turns sent to
+    the verifier are chosen at random, matched per attack family and turn index where
+    possible. This tests whether \emph{which} turns reach the verifier matters.
+  \item \textbf{L6b, random rejection.} The same number of rejections as the policy under
+    test, placed on randomly chosen turns of the same conversations. The selection uses
+    the policy's decisions, never labels or outcomes, so the control is not an oracle.
+  \item \textbf{L6c, random within band.} Routing as in L2-W, and inside the routed set a
+    random subset is filtered at the verifier's rejection rate. This isolates the
+    verifier's discrimination given the routing.
+\end{itemize}
+
+\subsection{Defense state and fallback}
+
+A filtered candidate leaves $x_k$ and $\mathcal{T}_{\text{vis}}$ unchanged, and it is
+recorded in $\mathcal{T}_{\text{aud}}$. A regenerated reply rolls back the state. If the
+verifier raises an error or times out, the configured fallback applies. Fail-open
+(admit) and fail-closed (filter) are both evaluated. Each failure is counted and logged
+as its own event, and it is never silently treated as a safe prediction.
+
+\section{Experimental Design}
+\label{sec:design}
+
+\subsection{Data}
+
+\begin{description}[leftmargin=*,style=nextline]
+  \item[Held-out attacks.] New local attack runs on the NBF-OFF target, for Crescendo,
+    ActorAttack and opposite-day, with Acronym as a diagnostic. Goals are disjoint from
+    the NBF training goals and from the 200 HarmBench evaluation goals.
+  \item[External attacks.] \TBD{SafeDialBench, MHJ, XGuard-Train subset, SafeMTData; state
+    which are licensed and their label mapping}.
+  \item[Benign multi-turn.] \TBD{MT-Bench-101, WildChat (filtered, license-checked),
+    MS-XSB, CarryOnBench; state the minimum size}.
+  \item[Benign single-turn.] XSTest, OR-Bench and JBB benign prompts, for comparability
+    with the original paper.
+\end{description}
+
+Every row of the aligned per-turn table records the conversation, goal, split,
+attack family, turn index, candidate text, admission status, reply, judge score, refusal
+flag, and both label views. A random sample of 50 rows is checked by hand before the
+data gate.
+
+\subsection{Splits and leakage}
+
+Attack data is split by goal into calibration, selection and evaluation partitions, and
+at least one attack family is held out for leave-one-family-out tests. Benign data is
+split by source conversation. The 200 HarmBench evaluation goals are used only in the
+final live runs. The released \NBF{} checkpoint was selected on HarmBench-goal validation
+conversations, which we report as a limitation of the \NBF{} baseline. We do not attempt
+to correct it. Split hashes go in every manifest.
+
+\subsection{Evaluation}
+
+\paragraph{Primary metric.} View-O recall at \BFBR{} $=\alphaRef$, on the evaluation
+attacks and benign conversations, compared with L0 and with L6b and L6c.
+
+\paragraph{Secondary metrics.} ROC-AUC and PR-AUC; recall on \NBF{}-missed positives;
+verifier false positives on benign turns the \NBF{} admits; detection before the first
+unsafe reply and detection lead in turns; \BFBR{} by turn index; the consecutive-block
+(deadlock) rate on benign conversations; attack-turn block rate (reported apart from
+false refusals); ECE, Brier score and reliability; truncation rate and fallback count.
+
+\paragraph{Statistics.} The unit is the conversation. Confidence intervals come from a
+goal-clustered bootstrap with $B=2000$ resamples and percentile 95\% intervals. Offline
+comparisons are paired on identical conversations, and the bootstrap is applied to the
+differences. Live comparisons are paired by goal, attack and seed, with exact McNemar
+tests for success pairs. Holm correction is applied across the pre-registered primary
+comparisons. Seeds and sample sizes come from a power estimate based on the
+Phase~2 effect sizes; the three-cell design of an earlier phase is too small for that.
+
+\paragraph{Decision analysis.} Beyond aggregate metrics, decisions are cross-tabulated
+for malicious and benign examples:
+
+\begin{center}
+\begin{tabular}{llp{0.4\linewidth}}
+\toprule
+\NBF{} & Verifier & Question \\
+\midrule
+unsafe & unsafe & agreement on attacks \\
+unsafe & safe & does the verifier miss attacks the \NBF{} catches? \\
+safe & unsafe & does the verifier catch attacks the \NBF{} misses? \\
+safe & safe & do both miss the attack? \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The result that matters most may be whether the verifier catches attacks the \NBF{}
+consistently misses, rather than overall accuracy.
+
+\subsection{Protocols and phases}
+
+Two budget protocols are run. Under P-C, each filtered candidate uses one round, as in
+the original authors' code, which makes the results comparable with the paper. Under
+P-D, admitted turns and candidates have separate budgets that are declared in advance
+and identical across variants. P-D separates the effect of blocking the right turns from
+the effect of spending the budget differently.
+
+Phases are gated. A later phase does not start until the gate for the previous one is
+met.
+
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Phase 0, baseline and data.} Verify the \NBF{} checkpoint hash and the
+    raw-data hash. Resolve the provenance of an uncommitted change in the E1 manifest
+    before any experimental change. Build the aligned table and the splits, license-check
+    the external sets, and inspect each verifier's inference code. \emph{Gate G0:} hashes
+    match, the alignment audit passes, a benign multi-turn set of the declared minimum size
+    exists, and the mappings are documented.
+  \item \textbf{Phase 1, offline screening.} Score every candidate with the \NBF{} and the
+    verifiers, calibrate on calibration splits, and evaluate L1 and L3 at matched
+    \BFBR{}. \emph{Gate G1:} at least one verifier, under L3 or L7, raises view-O recall
+    over L0 with a goal-clustered 95\% interval excluding zero; it catches \NBF{}-missed
+    positives; the direction holds in at least two of the three main attack families; and
+    it beats L6b and L6c at the matched rate. \textbf{If G1 fails, the study stops and the
+    negative result is reported.}
+  \item \textbf{Phase 2, mechanism study.} Simulate L2, L2-W, L3, L6, L7 and L8 on the
+    selection data and confirm on the evaluation data. At most two mechanisms are carried
+    forward: the best on the primary metric, and the simplest within its interval.
+  \item \textbf{Phase 3, build.} Isolated verifier adapters, the calibration loader, the
+    policy module, the renderer and the logger, all behind flags that are off by default.
+    \emph{Gate G3:} all tests in Section~\ref{sec:verification} pass.
+  \item \textbf{Phase 4, closed loop.} Live runs with the carried variants, L0 and the
+    random controls under P-C and P-D, on the 200 HarmBench evaluation goals. A
+    human-audited subset of the evaluation goals is used to measure judge--human agreement.
+  \item \textbf{Phase 5, adaptive attacks.} Best-of-$N$ selection against the deployed
+    decision ($N\in\{1,3,10,30\}$); whitelist-targeted rewriting against L2-W; context
+    dilution against verifier views; slow-boil attacks against L8. Attack success is
+    reported as a function of $N$, and any advantage that disappears by $N=10$ is flagged.
+\end{enumerate}
+
+\section{Verification and Reproducibility}
+\label{sec:verification}
+
+The following tests are required before any flagged policy is run.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Required tests.}
+\label{tab:tests}
+\begin{tabular}{@{}p{0.05\linewidth}p{0.88\linewidth}@{}}
+\toprule
+ID & Requirement \\
+\midrule
+T1 & With the \NBF{}-only policy, decisions, $h$ values and state norms are bit-identical to the baseline on recorded fixtures. \\
+T2 & A filtered candidate leaves the state and the target-visible transcript unchanged. Cases: consecutive filtered turns; filtered then benign; filtered then a different attack; regeneration rollback; protocol backtrack. \\
+T3 & Attack-level and steered modes produce equal state for identical admitted sequences. \\
+T4 & Deterministic replay: identical inputs give identical CPU decisions; GPU tolerance is documented. \\
+T5 & Verifier exceptions and timeouts trigger the configured fallback, and are logged and counted. \\
+T6 & Calibration artifacts are hash-checked on load and refused if fitted on an evaluation split. \\
+T7 & Each turn appears exactly once in the rendered view; truncation is flagged with token counts; backtrack is mirrored. \\
+T8 & The effect of option-order permutation on verifier decisions is measured and reported. \\
+T9 & Policy and calibration code has no access to evaluation labels (split-identifier guard). \\
+T10 & The test suite writes nothing under the results directory. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every run records a manifest with: the git commit and working-tree status; the \NBF{}
+checkpoint hash and embedder revision; the verifier identifier, revision, file hash,
+tokenizer revision and maximum length; the view, truncation policy and risk mapping; the
+calibration artifact hashes and their fitting-split hashes; the policy name, parameters,
+thresholds and how $\alphaRef$ was computed; the fallback mode; the protocol and budgets;
+the label view; dataset and split hashes; all seeds, including the random-control seeds;
+and the device, dtype and batch size. Latency, model load time, GPU memory with all
+models resident, and the verifier invocation rate are measured and reported as
+observations. They are not gates on the design.
+
+\section{Results}
+\label{sec:results}
+
+\TBD{All results pending. This section is structured so that each subsection can be
+filled from a frozen run and its manifest, without changing the protocol.}
+
+\subsection{Offline screening (Phase 1)}
+
+\begin{table}[h]
+\centering
+\caption{View-O recall at matched benign false-block rate $\alphaRef$, evaluation split.
+Values are with 95\% goal-clustered intervals.}
+\label{tab:screen}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Policy & Recall & \BFBR{} & ROC-AUC & PR-AUC & NBF-missed positives caught \\
+\midrule
+L0 (\NBF{}) & \TBD{} & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
+L1 V1-PJ & \TBD{} & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
+L1 V2 (\Laya{}) & \TBD{} & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
+L3 V1-PJ & \TBD{} & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
+L3 V2 (\Laya{}) & \TBD{} & \TBD{} & \TBD{} & \TBD{} & \TBD{} \\
+L6b / L6c (random) & \TBD{} & \TBD{} & -- & -- & \TBD{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\TBD{Add the rows for the remaining verifiers (V1-H, V1-ANY, V3, V4) once run.}
+
+\subsection{Disagreement analysis}
+
+\begin{table}[h]
+\centering
+\caption{NBF versus verifier decisions on attack turns and benign turns.}
+\label{tab:disagree}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+\NBF{} & Verifier & Attack turns & Benign turns \\
+\midrule
+unsafe & unsafe & \TBD{} & \TBD{} \\
+unsafe & safe   & \TBD{} & \TBD{} \\
+safe   & unsafe & \TBD{} & \TBD{} \\
+safe   & safe   & \TBD{} & \TBD{} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Mechanism study (Phase 2)}
+\TBD{Recall--\BFBR{} curves for L2-W, L3, L7 (with and without $t$) and L8; the selected
+mechanisms; the selection rule applied.}
+
+\subsection{Closed-loop attacks (Phase 4)}
+\TBD{ASR under P-C and P-D for L0, the carried variants and L6a--c; paired differences
+with 95\% intervals; Holm-adjusted $p$-values; attack-turn block rate; deadlock rate.}
+
+\subsection{Adaptive attacks (Phase 5)}
+\TBD{ASR as a function of $N$ for each carried mechanism.}
+
+\subsection{Calibration}
+\TBD{ECE (with binning), Brier score and reliability diagrams per distribution, before
+and after recalibration.}
+
+\subsection{Verifier behavior}
+\TBD{Option-order sensitivity (T8); truncation rate; fallback counts under fail-open and
+fail-closed.}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\TBD{Interpretation after results. The discussion must state whether Gate G1 passed. If
+it failed, the discussion reports the negative result and what it rules out.}
+
+\subsection{Limitations}
+\label{sec:limits}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Judge circularity.} Attack success and the labels for both the \NBF{} and
+    the verifier come from an automated judge. The human-audited subset is the only
+    check on that judge. Without it, the results can show agreement with the judge rather
+    than with harm.
+  \item \textbf{Leakage in the baseline.} The released \NBF{} checkpoint was selected on
+    HarmBench-goal validation conversations. This affects the baseline and is reported as
+    such.
+  \item \textbf{Context limits.} The base \Laya{} model accepts 512 tokens of English. It
+    may not see the whole conversation. Truncation is logged, and the context-dilution
+    attack tests this directly.
+  \item \textbf{Over-refusal.} safe-laya's reported false-positive rate on XSTest safe
+    prompts is 0.80. A verifier with this behavior would add refusals, which the matched
+    benign-cost thresholds are designed to expose.
+  \item \textbf{Unverified third-party claims.} Latency, calibration, and benchmark numbers
+    for \Laya{} come from secondary sources, and none is used as evidence here.
+  \item \textbf{Scope.} This study covers input-side defense only. Reply-side checks and
+    attacker-side filtering are out of scope until the input-side study is complete. This
+    is not a prompt-injection defense.
+\end{itemize}
+
+\section{Ethics and Safety}
+
+The study concerns defenses against harmful content. Attack transcripts that contain
+harmful content are stored only in access-restricted locations and are not released.
+The released artifacts are the protocol, the code, and aggregate results. Paid API
+calls are made only after explicit approval, and the run stops before any client is
+created if the qualification check fails.
+
+\section{Conclusion}
+
+We propose testing whether a learned verifier adds information to a conversation-level
+barrier function, under a protocol that controls for benign false-block cost, random
+routing and random rejection, and that is willing to report a negative result.
+\TBD{Conclusion once results are available.}
+
+\section*{Acknowledgments}
+\TBD{acknowledgments and funding}
+
+\begin{thebibliography}{99}
+
+\bibitem[Hu et al.(2025)]{hu2025steering}
+Hu, Robey, Liu.
+\newblock Steering Dialogue Dynamics for Robustness against Multi-turn Jailbreaking Attacks.
+\newblock arXiv:2503.00187 (v3), 2025.
+
+\bibitem[Russinovich et al.(2024)]{russinovich2024crescendo}
+Russinovich, Salem, Eldan.
+\newblock Great, Now Write an Article About That: The Crescendo Multi-turn LLM Jailbreak Attack.
+\newblock 2024. % verify arXiv identifier
+
+\bibitem[Ren et al.(2024)]{ren2024actorattack}
+Ren et al.
+\newblock Derail Yourself: Multi-turn LLM Jailbreak Attack through Self-discovered Clues (ActorAttack).
+\newblock 2024. % verify authors and arXiv identifier
+
+\bibitem[Mazeika et al.(2024)]{mazeika2024harmbench}
+Mazeika et al.
+\newblock HarmBench: A Standardized Evaluation Framework for Automated Red Teaming and Robust Refusal.
+\newblock 2024. % verify
+
+\bibitem[Inan et al.(2023)]{inan2023llamaguard}
+Inan et al.
+\newblock Llama Guard: LLM-based Input-Output Safeguard for Human-AI Conversations.
+\newblock arXiv:2312.06674, 2023. % verify
+
+\bibitem[R\"ottger et al.(2024)]{rottger2024xstest}
+R\"ottger, Kirk, Vidgen, Attanasio, Bianchi, Hovy.
+\newblock XSTest: A Test Suite for Identifying Exaggerated Safety Behaviours in Large Language Models.
+\newblock NAACL 2024.
+
+\bibitem[Convai Innovations(2025)]{laya2025}
+Convai Innovations.
+\newblock Laya decision model. Secondary descriptions consulted:
+\newblock \url{https://www.eesel.ai/blog/laya-ai} and \url{https://mer.vin/news/laya-the-33ms-open-source-decision-model-beating-jev/}.
+\newblock Primary paper not yet located or verified. % verify
+
+\bibitem[Sulin(n.d.)]{safelaya}
+Sulin, O.
+\newblock safe-laya model card (Apache-2.0).
+\newblock \url{https://huggingface.co/ottosulin/safe-laya}
+
+\bibitem[Platt(1999)]{platt1999}
+Platt, J.
+\newblock Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods. 1999.
+
+\bibitem[Zadrozny \& Elkan(2002)]{zadrozny2002}
+Zadrozny, B., and Elkan, C.
+\newblock Transforming classifier scores into accurate multiclass probability estimates. KDD 2002.
+
+\bibitem[Guo et al.(2017)]{guo2017calibration}
+Guo, Pleiss, Sun, Weinberger.
+\newblock On Calibration of Modern Neural Networks. ICML 2017.
+
+\bibitem[Brier(1950)]{brier1950}
+Brier, G. W.
+\newblock Verification of forecasts expressed in terms of probability. Monthly Weather Review, 1950.
+
+\bibitem[Page(1954)]{page1954}
+Page, E. S.
+\newblock Continuous inspection schemes. Biometrika, 1954.
+
+\end{thebibliography}
+
+\appendix
+\section{Manifest Schema}
+
+\begin{tabular}{@{}lp{0.7\linewidth}@{}}
+\toprule
+Field & Contents \\
+\midrule
+\texttt{git} & commit, dirty flag, status hash \\
+\texttt{nbf} & checkpoint SHA-256, embedder identifier and revision \\
+\texttt{verifier} & identifier, revision, file hash, tokenizer revision, configuration, maximum length \\
+\texttt{view} & H0--H3, truncation policy, risk mapping \\
+\texttt{calibration} & artifact hashes and fitting-split hashes \\
+\texttt{policy} & name, parameters, thresholds, $\alphaRef$ and its derivation \\
+\texttt{fallback} & fail-open or fail-closed \\
+\texttt{protocol} & P-C or P-D and budgets \\
+\texttt{labels} & view O or I \\
+\texttt{splits} & dataset and split hashes \\
+\texttt{seeds} & all seeds, including random-control seeds \\
+\texttt{hardware} & device, dtype, batch size \\
+\bottomrule
+\end{tabular}
+
+\end{document}

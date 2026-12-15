@@ -1,0 +1,9 @@
+{
+  "schema_version": "laya-threshold/1",
+  "kind": "development_example_not_for_research",
+  "policy_id": "tau_l",
+  "tau_l": 0.5,
+  "source_split": "mock_example_only",
+  "version": "mock-example/1",
+  "note": "Development example only. This is NOT a frozen research threshold; tau_L is fixed at VG-10 from validation data. Decisions using this artifact are marked research_usable=false."
+}
