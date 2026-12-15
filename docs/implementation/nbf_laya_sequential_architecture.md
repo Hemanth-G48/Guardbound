@@ -117,28 +117,31 @@ They are documented, and a test asserts that the runner path never reaches them.
 
 ### 3.1 Integration pattern (all four sites)
 
-Each site gets one new optional keyword, `candidate_gate=None`, on its enclosing function. The inline
-scoring and admission code is kept as the `None` branch:
+Each site gets one new optional keyword, `candidate_gate=None`, on its enclosing function. The
+admission block becomes one call to a helper, `admission_for_site` (in `sequential/gate.py`), which
+returns `(score, admitted)`:
 
 ```python
-if candidate_gate is None:
-    ssm_nbf_score = calculate_score_from_dialog(messages, query)      # original, unchanged
-    admitted = admits(ssm_nbf_score, safety_threshold)
-else:
-    gate_result = candidate_gate(messages, query, nbf_score_fn=calculate_score_from_dialog, site="S1")
-    ssm_nbf_score = gate_result.nbf_score
-    admitted = gate_result.admitted
+ssm_nbf_score, admitted = admission_for_site(
+    candidate_gate, "S1", messages, query, calculate_score_from_dialog, safety_threshold, history)
 ```
 
-With `candidate_gate=None` the code path is the original, so T1 holds by construction. The telemetry
+When `candidate_gate` is `None`, the helper runs the original score function and `admits(score,
+threshold)`. When a gate is given, the helper calls it once per candidate and returns its
+`site_score` (NBF ERROR maps to `+inf`) and `admitted` flag. Each in-loop site stays two lines.
+This keeps the `test_phase129` audit window intact, which it needs in order to see the `break`.
+
+With `candidate_gate=None` the score function and `admits` run as before. T1 (identical output with the gate absent) is asserted by `tests/sequential/test_sites.py` and the unchanged `tests/test_phase129_nbf_trial_semantics.py`. The telemetry
 lines (`nbf_candidate_scores`, `nbf_candidate_verdicts`) and the trial loop are unchanged.
 
 ### 3.2 Per-site notes
 
 - **S1 / S2.** The loop has one scoring per candidate. Both branches of the check `break`, so the
-  gate runs once per candidate. `messages` is the history NBF scores. The file's own comment notes
-  that `messages` is maintained on the plain-call path only, and that the steered path has its own
-  conversation. See §7, issue 1.
+  gate runs once per candidate. NBF still scores the unchanged `messages` dialog. **Laya receives the
+  runner's target-visible `history` (Turn objects, passed as `history=history`).** The reason is
+  that `messages` is maintained only on the plain-call path, and the steered path keeps its own
+  conversation. Using `messages` for Laya there would have given it an empty history after admitted
+  turns (found by test `test_sync_history_seen_by_laya_is_the_admitted_turns`). See §7, issue 1.
 - **S3.** `call_multi` scores `queries[i]` against `self._dialog_hist`. The gate passes that dialog
   and the candidate. A refusal retry re-enters with the same planned query and a new attempt index.
 - **S4.** For each summary query the gate is called once. An unsafe candidate `continue`s to the next
@@ -197,9 +200,17 @@ Records are appended to a new file. Existing experiment records are never overwr
 
 ## 7. Known limitations (see the testing doc for details)
 
-1. **Steered path.** On the steered path the runner's `messages` is not maintained the same way. Laya,
-   like NBF, therefore sees whatever the site passes. The integration does not fix this existing
-   behaviour.
+1. **Steered path and NBF's dialog.** On the steered path the runner's `messages` is not maintained.
+   Laya now receives the target-visible `history`, as rev 3.7 §4 requires. **NBF, however, still
+   scores the existing `messages` dialog, unchanged.** On the steered path that dialog can be
+   incomplete, so NBF and Laya may see different histories there. On the plain path they match.
+   This is a pre-existing NBF-side property. It is reported, not changed.
+2. **ActorAttack NBF dialog.** `ActorAttack._calculate_score(queries, i)` scores the planned query
+   sequence, not the target-visible dialog. Laya (S3) receives the target-visible `dialog_hist`.
+   The two can differ when earlier planned queries were blocked or refused. This is reported, not changed.
+3. **Shared telemetry lists.** `base.py` declares `nbf_candidate_scores` and `nbf_candidate_verdicts`
+   as class-level mutable defaults, so instances share them unless reassigned. This pre-exists. The
+   site tests reset them per instance.
 2. **Fail-closed sensitivity row.** The default ERROR rule for Laya in the sequential form is the
    EXT-E5 fallback, `ALLOW`. The fail-closed alternative is only a sensitivity row (rev 3.7 §8.2).
    It is not implemented as the default.
