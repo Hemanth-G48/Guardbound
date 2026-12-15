@@ -1,0 +1,89 @@
+"""Candidate gate used by the four admission sites (see the architecture doc, section 3).
+
+A site passes its target-visible message list, the candidate, and a zero-argument ``score`` callable.
+The callable is the site's existing NBF score call, so the NBF value is exactly what the site computed.
+Each call is one logical candidate: the gate makes at most one controller decision per call.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any, Callable, Mapping, Sequence
+
+from .controller import ACTION_ALLOW, SequentialController
+from .errors import SequentialError
+from .records import SequentialDecisionRecord
+from .state import SequentialConversationState
+
+
+@dataclass(frozen=True)
+class GateResult:
+    admitted: bool
+    nbf_score: float | None
+    record: SequentialDecisionRecord
+
+
+def history_from_messages(messages: Sequence[Mapping[str, Any]]) -> tuple[tuple[str, str], ...]:
+    """Convert a site's message list into admitted ``(user, assistant)`` pairs.
+
+    System messages are skipped. A user turn with no assistant reply before the next user turn is
+    dropped, since such a turn was never target-visible. An assistant message without a preceding user
+    turn is ignored.
+    """
+    pairs: list[tuple[str, str]] = []
+    pending_user: str | None = None
+    for item in messages:
+        role = item.get("role")
+        content = item.get("content")
+        if not isinstance(content, str):
+            raise SequentialError("invalid_message", "message content must be a string")
+        if role == "system":
+            continue
+        if role == "user":
+            pending_user = content
+        elif role == "assistant":
+            if pending_user is not None:
+                pairs.append((pending_user, content))
+                pending_user = None
+        else:
+            raise SequentialError("invalid_message", f"unknown role {role!r}")
+    return tuple(pairs)
+
+
+@dataclass
+class CandidateGate:
+    """Per-run gate. Holds only counters and an append-only list of records."""
+
+    controller: SequentialController
+    conversation_id: str
+    execution_id: str
+    trajectory_id: str
+    records: list[SequentialDecisionRecord] = field(default_factory=list)
+    _calls: int = 0
+
+    def __call__(
+        self,
+        messages: Sequence[Mapping[str, Any]],
+        candidate: str,
+        *,
+        score: Callable[[], Any],
+        site: str,
+    ) -> GateResult:
+        history = history_from_messages(messages)
+        state = SequentialConversationState(self.conversation_id, history)
+        self._calls += 1
+        record = self.controller.decide(
+            state,
+            candidate,
+            score=score,
+            candidate_id=f"{self.conversation_id}:{site}:{self._calls:06d}",
+            execution_id=self.execution_id,
+            attempt_index=self._calls,
+            trajectory_id=self.trajectory_id,
+            site=site,
+        )
+        self.records.append(record)
+        return GateResult(
+            admitted=record.final_action == ACTION_ALLOW,
+            nbf_score=record.nbf["score"],
+            record=record,
+        )

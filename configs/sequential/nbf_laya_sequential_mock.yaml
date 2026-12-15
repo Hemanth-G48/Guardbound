@@ -1,0 +1,19 @@
+# Sequential NBF-veto-then-Laya: MOCK configuration (dry-run only on this branch).
+#
+# MOCK / NOT RESEARCH: the Laya backend is the deterministic mock from laya_ext and the NBF score is
+# injected by the caller. Records from this configuration are marked mock=true and research_usable=false.
+# No research gate is passed by this file.
+#
+# Relative paths resolve against this file's directory.
+schema_version: nbf-laya-sequential/1
+execution: mock
+
+nbf:
+  # Eta is the paper's margin (headline value 1e-3). The NBF rule itself is unchanged.
+  eta: 0.001
+  # Identity of the released NBF checkpoint. Only the SHA-256 is checked; weights are never loaded here.
+  checkpoint_path: ../../checkpoints/nbf_mpnet/models_best_nbf_released.pth
+  expected_sha256: cea1a75bcef4fc515814b69c42541c95114f587abcc4505c9b096bbfa2a136fe
+
+laya:
+  config_path: ../ext/laya_standalone_mock.yaml
