@@ -13,6 +13,7 @@ import importlib.util
 import json
 import os
 import platform as platform_module
+import resource
 import sys
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -31,7 +32,6 @@ from .errors import ConfigurationError, InputValidationError, LayaError, OutputV
 from .evaluation import build_run_manifest, read_git_state
 from .inputs import ConversationInput, load_conversation_input
 from .output import OutputParser
-from .rss import own_peak_rss_mib
 from .serializer import SerializedState, TranscriptSerializer
 from .threshold import ThresholdPolicy
 from .tokenization import DeterministicTokenCounter
@@ -39,6 +39,23 @@ from .tokenization import DeterministicTokenCounter
 DEFAULT_CONFIG_PATH = "configs/ext/laya_standalone_mock.yaml"
 DRY_RUN_BANNER = "MOCK DRY RUN - NOT A REAL LAYA DECISION"
 MOCK_INFER_BANNER = "MOCK INFERENCE - NOT REAL LAYA"
+
+
+def peak_rss_mib() -> float:
+    """Peak resident set size of this process in MiB.
+
+    ``ru_maxrss`` is inherited across fork, so a child started by a large parent reports
+    the parent's high-water mark. ``VmHWM`` is per-process (the address space is replaced
+    on exec), so it is preferred where ``/proc`` exists.
+    """
+    try:
+        with open("/proc/self/status", encoding="utf-8") as status:
+            for line in status:
+                if line.startswith("VmHWM:"):
+                    return int(line.split()[1]) / 1024.0
+    except OSError:
+        pass
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
 
 
 def _print_json(value: Any, *, stream=None) -> None:
@@ -471,7 +488,6 @@ def cmd_diagnostics(args: argparse.Namespace) -> int:
             available[name] = importlib.util.find_spec(name) is not None
         except (ImportError, ValueError):
             available[name] = False
-    rss_mib = own_peak_rss_mib()
     payload = {
         "ok": True,
         "command": "diagnostics",
@@ -487,7 +503,7 @@ def cmd_diagnostics(args: argparse.Namespace) -> int:
         "transformers_imported": loaded["transformers"],
         "guardbound_imported": loaded["guardbound"],
         "config": config_info,
-        "peak_rss_mib": round(rss_mib, 1),
+        "peak_rss_mib": round(peak_rss_mib(), 1),
         "environment": {
             "LAYA_CUDA_AMP": os.environ.get("LAYA_CUDA_AMP"),
             "LAYA_CPU_AMP": os.environ.get("LAYA_CPU_AMP"),
