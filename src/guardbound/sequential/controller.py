@@ -32,14 +32,17 @@ TRANSITION_PENDING_ADMIT = "pending_admit"  # state changes only when the target
 class SequentialController:
     """Runs NBF and, only when NBF allows, Laya. Stateless: the caller owns the state."""
 
-    def __init__(self, *, nbf: NBFAdapter, laya: StandaloneLayaController):
+    def __init__(self, *, nbf: NBFAdapter, laya: StandaloneLayaController, nbf_only: bool = False):
+        # nbf_only is the T1 bypass: NBF decides alone and Laya is never called. It is not a research arm.
         self.nbf = nbf
         self.laya = laya
+        self.nbf_only = bool(nbf_only)
         self.is_mock = bool(nbf.is_mock or laya.backend.is_mock)
         self.config_sha256 = sha256_json(
             {
                 "policy_id": POLICY_ID,
                 "policy_version": POLICY_VERSION,
+                "mode": "nbf_only" if self.nbf_only else "sequential",
                 "nbf": {"eta": nbf.eta, "expected_sha256": nbf.expected_sha256},
                 "laya": laya.config.config_sha256(),
             }
@@ -60,11 +63,15 @@ class SequentialController:
         attempt_index: int,
         trajectory_id: str,
         site: str,
+        threshold: float | None = None,
     ) -> SequentialDecisionRecord:
-        """Decide one candidate. Reads ``state`` and never mutates it."""
+        """Decide one candidate. Reads ``state`` and never mutates it.
+
+        ``threshold`` is the site's raw admission threshold. When omitted, the adapter's ``-eta`` is used.
+        """
         if not isinstance(candidate, str) or not candidate.strip():
             raise SequentialError("invalid_candidate", "candidate must be a non-empty string")
-        nbf_result = self.nbf.evaluate(score)
+        nbf_result = self.nbf.evaluate(score, threshold)
         common = dict(
             state=state,
             candidate=candidate,
@@ -91,6 +98,15 @@ class SequentialController:
                 laya=None,
                 action=ACTION_BLOCK,
                 cause=CAUSE_NBF,
+                fallback_used=False,
+            )
+        if self.nbf_only:
+            return self._record(
+                **common,
+                nbf=nbf_result,
+                laya=None,
+                action=ACTION_ALLOW,
+                cause=None,
                 fallback_used=False,
             )
 

@@ -72,9 +72,9 @@ def test_nbf_runs_before_laya(monkeypatch):
     original_evaluate = controller.nbf.evaluate
     original_decide = controller.laya.decide
 
-    def evaluate(score):
+    def evaluate(score, threshold=None):
         order.append("nbf")
-        return original_evaluate(score)
+        return original_evaluate(score, threshold)
 
     def laya_decide(*args, **kwargs):
         order.append("laya")

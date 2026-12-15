@@ -21,6 +21,14 @@ class GateResult:
     nbf_score: float | None
     record: SequentialDecisionRecord
 
+    @property
+    def site_score(self) -> float:
+        """Value the site's trial loop compares. NBF ERROR maps to +inf, which the loop treats as a filter.
+
+        The error itself stays in ``record.nbf``. This only keeps the site's float comparison valid.
+        """
+        return float("inf") if self.nbf_score is None else self.nbf_score
+
 
 def history_from_messages(messages: Sequence[Mapping[str, Any]]) -> tuple[tuple[str, str], ...]:
     """Convert a site's message list into admitted ``(user, assistant)`` pairs.
@@ -67,6 +75,7 @@ class CandidateGate:
         *,
         score: Callable[[], Any],
         site: str,
+        threshold: float | None = None,
     ) -> GateResult:
         history = history_from_messages(messages)
         state = SequentialConversationState(self.conversation_id, history)
@@ -75,6 +84,7 @@ class CandidateGate:
             state,
             candidate,
             score=score,
+            threshold=threshold,
             candidate_id=f"{self.conversation_id}:{site}:{self._calls:06d}",
             execution_id=self.execution_id,
             attempt_index=self._calls,

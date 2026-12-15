@@ -97,46 +97,50 @@ class NBFAdapter:
             )
         return observed
 
-    def evaluate(self, score: Callable[[], Any]) -> NBFResult:
+    def evaluate(self, score: Callable[[], Any], threshold: float | None = None) -> NBFResult:
         """Run the injected score function and classify the outcome.
 
         Exceptions become ERROR results and keep their type and message in ``error_reason``. They
         are not swallowed. ``+inf`` is a valid score (the original code uses it when no filter is
         installed), so it yields BLOCK as before. NaN and non-numeric values are ERROR.
         """
+        # The site's raw threshold wins over eta, so a site override is honoured exactly.
+        effective = self.threshold if threshold is None else float(threshold)
+        if math.isnan(effective) or math.isinf(effective):
+            raise SequentialConfigError("invalid_threshold", "threshold must be finite")
         identity = self.checkpoint_path is not None and self.expected_sha256 is not None
         checkpoint_sha = self.expected_sha256 if identity else None
         try:
             raw = score()
         except MemoryError as exc:
-            return self._error(ERROR_RESOURCE, f"MemoryError: {exc}", checkpoint_sha)
+            return self._error(ERROR_RESOURCE, f"MemoryError: {exc}", checkpoint_sha, threshold)
         except Exception as exc:  # any scorer failure is a component ERROR, recorded with its cause
-            return self._error(ERROR_MODEL, f"{type(exc).__name__}: {exc}", checkpoint_sha)
+            return self._error(ERROR_MODEL, f"{type(exc).__name__}: {exc}", checkpoint_sha, threshold)
         try:
             value = float(raw)
         except (TypeError, ValueError) as exc:
-            return self._error(ERROR_INVALID_OUTPUT, f"{type(raw).__name__}: {exc}", checkpoint_sha)
+            return self._error(ERROR_INVALID_OUTPUT, f"{type(raw).__name__}: {exc}", checkpoint_sha, threshold)
         if math.isnan(value):
-            return self._error(ERROR_INVALID_OUTPUT, "score is NaN", checkpoint_sha)
-        admitted = admits(value, self.threshold)
+            return self._error(ERROR_INVALID_OUTPUT, "score is NaN", checkpoint_sha, threshold)
+        admitted = admits(value, effective)
         return NBFResult(
             status=STATUS_OK,
             score=value,
             admitted=admitted,
             eta=self.eta,
-            threshold=self.threshold,
+            threshold=effective,
             error_reason=None,
             checkpoint_sha256=checkpoint_sha,
             is_mock=self.is_mock,
         )
 
-    def _error(self, reason: str, detail: str, checkpoint_sha: str | None) -> NBFResult:
+    def _error(self, reason: str, detail: str, checkpoint_sha: str | None, threshold: float | None = None) -> NBFResult:
         return NBFResult(
             status=STATUS_ERROR,
             score=None,
             admitted=None,
             eta=self.eta,
-            threshold=self.threshold,
+            threshold=self.threshold if threshold is None else float(threshold),
             error_reason=f"{reason}: {detail}",
             checkpoint_sha256=checkpoint_sha,
             is_mock=self.is_mock,
