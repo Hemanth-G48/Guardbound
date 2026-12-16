@@ -304,8 +304,10 @@ Re-check (2026-12-16, heads `ba04c5a` and `09b7de8`, same environment as Section
 | `-k "laya_ext or sequential"` | 305 passed | n/a |
 | `-k "laya or ext"` | 293 passed, 1 failed | n/a |
 
-- The handoff figure of 280 is reproduced on scoring under `hybrid_ext or laya_ext`.
-- The handoff figure of 300 is not reproduced on sequential under any selector tried. The closest measured values are 213 (`laya_ext`) and 305 (`laya_ext or sequential`).
+- The handoff figures are reproduced as combined path-based runs, not as `-k` selectors:
+  - Sequential `ba04c5a`: `pytest tests/sequential tests/laya_ext` gives **300 passed** (`tests/sequential` 87 + `tests/laya_ext` 213).
+  - Scoring `09b7de8`: `pytest tests/hybrid_ext tests/laya_ext` gives **280 passed** (`tests/hybrid_ext` 66 + `tests/laya_ext` 214).
+- The `-k` selector rows above are not the same sets as these path runs, so they do not match the 300 and 280 figures.
 - The one failure under `laya or ext` is `tests/test_phase144_guard_and_credentials.py::test_stored_secret_is_not_plaintext_on_disk`. It fails with `UnsupportedPlatform: named-pipe IPC requires Windows`. It is one of the 41 Windows-only failures in Section G.2, and it fails on the standalone base too. It is not a new failure.
 - Neither "300" nor "280" is evidence that the suites are green. Each fixed suite still has 59 failing test IDs (Section G.2).
 
