@@ -99,3 +99,31 @@ Status codes:
 | EXT-C1 control | NI | Not addressed in this branch |
 
 **Next engineering branches (not started here):** sequential NBF-veto branch (decision-identical cost/logging analysis; per 3.7 §6.0/§8.6 no separate closed-loop arm), and scoring/fusion branch (JB-P0 parallel OR primary, with AND / JB-P1 band / JB-P3 fusion / EXT-C1 as applicable) — both must preserve the unchanged NBF baseline and use the standalone `laya_ext` contract.
+---
+
+## Phase 2 cross-branch audit rows
+
+Added by the Phase 2 audit (`audit/laya-cross-branch-phase-2`). Full evidence: `docs/implementation/phase-2-cross-branch-audit.md`. Integration code lives on `feature/laya-sequential` and `feature/laya-scoring`, not this branch. Status codes as above, plus **OWN** (owner decision required) and **REF** (refused by design).
+
+| # | Requirement | Spec source | Implementation (sequential / scoring) | Status | Verifying test(s) | Evidence |
+|---|---|---|---|---|---|---|
+| P2-01 | Every admission path discovered and classified | §7.3, brief §3 | Doc §C.2 (AP-01 … AP-13) | DOC | — | Recount: six `admits` sites on `6f7e2b3`; probe for class-local reachability |
+| P2-02 | OR-block decision (JB-P0) | §6.2, §8.1 | scoring `src/guardbound/ext/hybrid.py` `combine_or_block`, `HybridCandidateGate.decide` | IMPL (mock) | `tests/hybrid_ext/test_or_block_policy.py` | Regression `09b7de8`: 0 new failures |
+| P2-03 | Sequential NBF-veto then Laya (form b) | §6.0(b), §8.1 | sequential `src/guardbound/sequential/controller.py` `decide` | IMPL (mock) | `tests/sequential/test_controller.py` | Regression `ba04c5a`: 0 new failures |
+| P2-04 | NBF ERROR → BLOCK (fail-closed) | §8.1 (E2/E5) | sequential `controller.py`; scoring `combine_or_block` | IMPL (mock) | seq `test_state.py::test_decision_does_not_mutate_state_on_nbf_error`; scoring `test_nbf_non_finite_score_is_a_typed_error_that_blocks` | Typed error kept in record |
+| P2-05 | Laya ERROR → NBF decision (fallback logged) | §8.1 EXT-E5 row | sequential `controller.py` (ALLOW, `fallback_used`); scoring `combine_or_block` | IMPL (mock) | scoring `test_laya_timeout_is_reported_not_admitted_silently` | Spec-consistent; see Doc §E.2 |
+| P2-06 | Steered mode excluded until U-07 | §7.3, VG-9 | `runner.py` `_check_candidate_gate` (both branches) | REF | seq `tests/sequential/test_admission_guards.py`; scoring `tests/hybrid_ext/test_sites.py::test_runner_refuses_steered_gate_before_scoring` | Sequential refusal added in `ba04c5a` |
+| P2-07 | Runner candidate filter (S1 sync, S2 async) | §7.3 point 1 | `runner.py` S1/S2 sites | IMPL (mock) | seq `test_sites.py`; scoring `test_sites.py` | — |
+| P2-08 | ActorAttack candidate filter (S3, S4) | §7.3 point 2, V-13 | `actor_attack.py` S3/S4; composite `runner.py` `run_actor_attack_composite` | IMPL (mock), **OWN** for NBF input | seq `test_sites.py`, `test_admission_guards.py::test_composite_wires_…`; scoring `test_admission_audit.py::test_composite_hands_…` | Doc §D |
+| P2-09 | ActorAttack NBF input (planned sequence vs admitted history) | §5.3, §2 row 9, V-13 | seq: planned (original); scoring: admitted when gated | **OWN** | — | Spec does not settle this. Doc §D.4 |
+| P2-10 | Target-visible history = admitted turns only | §5.3, §2 row 9 | `sequential/gate.py::history_from_messages`; scoring `target_visible_pairs` | IMPL (mock) | seq `test_state.py`; scoring `test_actor_state_uses_only_admitted_target_visible_turns` | Doc §F rows 1–2 |
+| P2-11 | Laya input excludes blocked candidates | §6.1 | both | IMPL (mock) | scoring `test_actor_blocked_candidate_never_reaches_target_or_state` | Doc §F |
+| P2-12 | Acronym class filter is training-only | §7.2 table, V-14 vs §7.3 | Acronym class `_filter_prompt_with_nbf` (not reached on runner) | OWN (confirm) | seq and scoring `test_class_local_*` | Doc §C.2 AP-06 |
+| P2-13 | Opposite-day class filter not in hybrid path | §7.3 | `opposite_day.py` `next_query` path | REF (not reachable) | seq `test_admission_guards.py`; scoring `test_admission_audit.py` | Probe: 0 calls on gated runner |
+| P2-14 | Flag-off reproduces NBF-only exactly | §9, T1 | `admission_for_site(None, …)`, `admission_verdict(None, …)` | IMPL (verified) | seq T1 tests in `test_sites.py`; scoring `test_admission_verdict_without_gate_is_original_rule` | Regression: pass |
+| P2-15 | Hybrid off by default | §9 | `candidate_gate=None` default | IMPL (verified) | scoring `test_gate_is_none_by_default_for_site_attacks` | — |
+| P2-16 | Scoring CLI does not read a hybrid flag | §9 config | none (code-only gate) | NI (documented limitation) | — | `git grep hybrid scripts` finds no config key |
+| P2-17 | Standalone Laya NBF-free and independent | §5.1, §5.4, §10 | `src/laya_ext/` | IMPL (mock/local) | `tests/laya_ext/` (211/213 base; 213 seq; 214 scoring pass) | Regression Doc §G |
+| P2-18 | Laya-only arm EXT-E3 runner admission | §6.3, §8.1 | no runner point | NI (research-phase harness) | — | Doc §C.2 AP-12 |
+| P2-19 | Original NBF unchanged (checkpoint, config, source) | EXT-E2 | no file change | VERIFIED | `git diff --name-only 6f7e2b3 <rev>` over NBF paths: 0 files | checkpoint `cea1a75b…136fe` |
+| P2-20 | Research gates (VG-1 freeze and beyond) | §8.6, Man | not signed | BLOCKED (owner) | — | Not authorized by this phase |
