@@ -2,9 +2,21 @@
 
 **Audit branch:** `audit/laya-cross-branch-phase-2`
 **Audit base:** `feature/laya-standalone` @ `6f7e2b3` (the audit branch was created from it, and its HEAD is `6f7e2b3` at baseline)
-**Status:** in progress. Sections are appended as each audit stage is committed.
+**Status:** audit stages complete (sections A–L). Owner decisions remain open (see §J). Nothing pushed, merged or opened as a PR.
 
 Evidence labels used throughout: **VERIFIED** (checked directly against source, tests or hashes in this session), **VERIFIED WITH LIMITATIONS**, **NOT VERIFIED**, **BLOCKED**, **DEFERRED**. Worker reports from earlier sessions are treated as leads only; where a lead is confirmed or refuted, the section says so.
+
+---
+
+## A. Executive summary
+
+- **Overall readiness: NOT READY for a combined pass.** Neither integration is implementation-ready until the owner decides the ActorAttack NBF input (§D.4). No single overall PASS is given.
+- **Branch verdicts (§K):** `feature/laya-standalone` IMPLEMENTATION READY WITH DOCUMENTED LIMITATIONS; `feature/laya-sequential` BLOCKED BY OWNER DECISION; `feature/laya-scoring` BLOCKED BY OWNER DECISION.
+- **Major defects found and fixed (sequential only):** the sequential gate was silently bypassed in three ways. Steered mode ran an ungated NBF filter, ActorAttack on the backtracking runner accepted a gate it never consulted, and the ActorAttack composite never received the gate in production. Fixed in `ba04c5a` by refusal and wiring, as the scoring branch already does. Scoring's refusals were already correct.
+- **Claims refuted:** the Opposite-day and Acronym class-local filters are **not** reached on the gated runner path (probe: 0 calls). The earlier draft's bypass claim was wrong and is corrected in §C.2.
+- **Regression:** 59 failing test IDs are common to every revision, including the standalone base. They are environment-bound (Windows IPC, missing local weights, GPU, dependency versions) or historical hash records. Two more fail only on the base. No failure is introduced by either integration. The brief's "67" could not be reproduced.
+- **Remaining owner decisions (BLOCKED):** (1) ActorAttack NBF input (§D.4); (2) Acronym class filter scope, which the spec states two ways (§C.2 AP-06); (3) truth-table `block_cause` for the "E | E" row (§E.3).
+- **Not done (by scope):** no research run, no weights loaded, no VG-1 signature, no gate passed, no push, no PR, no merge. The Laya-only arm (EXT-E3) has no runner admission point (AP-12), which belongs to the research phase.
 
 ---
 
