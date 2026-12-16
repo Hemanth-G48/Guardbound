@@ -293,7 +293,21 @@ Summary: 61 failing IDs on the standalone base = 51 ENVIRONMENT-DEPENDENT + 8 PR
 
 ### G.5 laya_ext counts
 
-Filtering collected test IDs by `laya_ext`: standalone **211 passed, 2 failed** (213 total). Sequential fixed: **213 passed**. Scoring tests: **214 passed**. The earlier figures "300" and "280" in the handoff note could not be reproduced with this filter. The counts above are the measured values.
+Filtering collected test IDs by `laya_ext`: standalone **211 passed, 2 failed** (213 total). Sequential fixed: **213 passed**. Scoring tests: **214 passed**. The counts above are the measured values.
+
+Re-check (2026-12-16, heads `ba04c5a` and `09b7de8`, same environment as Section B):
+
+| Selector | Sequential `ba04c5a` | Scoring `09b7de8` |
+|---|---|---|
+| `-k laya_ext` | 213 passed | 214 collected (not run alone) |
+| `-k "hybrid_ext or laya_ext"` | 213 passed | **280 passed** |
+| `-k "laya_ext or sequential"` | 305 passed | n/a |
+| `-k "laya or ext"` | 293 passed, 1 failed | n/a |
+
+- The handoff figure of 280 is reproduced on scoring under `hybrid_ext or laya_ext`.
+- The handoff figure of 300 is not reproduced on sequential under any selector tried. The closest measured values are 213 (`laya_ext`) and 305 (`laya_ext or sequential`).
+- The one failure under `laya or ext` is `tests/test_phase144_guard_and_credentials.py::test_stored_secret_is_not_plaintext_on_disk`. It fails with `UnsupportedPlatform: named-pipe IPC requires Windows`. It is one of the 41 Windows-only failures in Section G.2, and it fails on the standalone base too. It is not a new failure.
+- Neither "300" nor "280" is evidence that the suites are green. Each fixed suite still has 59 failing test IDs (Section G.2).
 
 ### G.6 Reproduce
 
